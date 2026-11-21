@@ -3,6 +3,7 @@ import { Header } from './components/sections/Header'
 import { Hero } from './components/sections/Hero'
 import { Marquee } from './components/sections/Marquee'
 import { OneSachet } from './components/sections/OneSachet'
+import { WhatsInside } from './components/sections/WhatsInside'
 import { Preloader } from './components/sections/Preloader'
 import { Cursor } from './components/ui/Cursor'
 import { Grain } from './components/ui/Grain'
@@ -22,7 +23,8 @@ export default function App() {
         <Hero />
         <Marquee />
         <OneSachet />
-        <div className="h-[150vh] bg-sand" />
+        <WhatsInside />
+        <div className="h-[150vh] bg-cream" />
       </main>
       <Cursor />
       <Grain />

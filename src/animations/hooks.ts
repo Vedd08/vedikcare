@@ -2,17 +2,21 @@ import { useEffect, useState, type RefObject } from 'react'
 import { CONDITIONS, DUR, EASE, gsap, ScrollTrigger, SplitText } from './gsap'
 import { useMotion } from './useMotion'
 
-/** Live `prefers-reduced-motion` value for components that branch in JSX. */
-export function useReducedMotion() {
-  const [reduce, setReduce] = useState(() => matchMedia(CONDITIONS.reduceMotion).matches)
+/** Live media-query match for components that need to branch in JSX. */
+export function useMediaQuery(query: string) {
+  const [match, setMatch] = useState(() => matchMedia(query).matches)
   useEffect(() => {
-    const mq = matchMedia(CONDITIONS.reduceMotion)
-    const on = () => setReduce(mq.matches)
+    const mq = matchMedia(query)
+    const on = () => setMatch(mq.matches)
+    on()
     mq.addEventListener('change', on)
     return () => mq.removeEventListener('change', on)
-  }, [])
-  return reduce
+  }, [query])
+  return match
 }
+
+/** Live `prefers-reduced-motion` value. */
+export const useReducedMotion = () => useMediaQuery(CONDITIONS.reduceMotion)
 
 type RevealOptions = { selector?: string; y?: number; stagger?: number; start?: string }
 
