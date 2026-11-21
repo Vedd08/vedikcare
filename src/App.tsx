@@ -1,0 +1,27 @@
+import { SmoothScroll } from './animations'
+import { Header } from './components/sections/Header'
+import { Hero } from './components/sections/Hero'
+import { Preloader } from './components/sections/Preloader'
+import { Cursor } from './components/ui/Cursor'
+import { Grain } from './components/ui/Grain'
+
+export default function App() {
+  return (
+    <SmoothScroll>
+      <a
+        href="#main"
+        className="sr-only z-[110] rounded-full bg-cocoa px-5 py-3 text-cream focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Skip to content
+      </a>
+      <Preloader />
+      <Header />
+      <main id="main">
+        <Hero />
+        <div className="h-[150vh] bg-sand" />
+      </main>
+      <Cursor />
+      <Grain />
+    </SmoothScroll>
+  )
+}
