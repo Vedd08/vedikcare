@@ -1,4 +1,4 @@
-export { CONDITIONS, DUR, EASE, gsap, hideStrokes, ScrollTrigger, SplitText, useGSAP } from './gsap'
+export { CONDITIONS, DRAW, DUR, EASE, gsap, hideStrokes, ScrollTrigger, SplitText, useGSAP } from './gsap'
 export type { MotionConditions } from './gsap'
 export { useMotion } from './useMotion'
 export { useCountUp, useMagnetic, useParallax, useReducedMotion, useReveal, useSplitReveal } from './hooks'

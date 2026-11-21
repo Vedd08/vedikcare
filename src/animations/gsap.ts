@@ -32,9 +32,15 @@ export const CONDITIONS = {
 
 export type MotionConditions = { [K in keyof typeof CONDITIONS]: boolean }
 
-/** Prepares SVG shapes that use pathLength="1" for a stroke-draw animation. */
+/**
+ * Stroke drawing for SVG shapes that carry pathLength="1".
+ * Uses the SVG *attribute* (not CSS) because CSSPlugin rounds px values,
+ * which would make a 1 → 0 dash offset snap instead of draw.
+ */
 export function hideStrokes(targets: gsap.TweenTarget) {
-  gsap.set(targets, { strokeDasharray: 1, strokeDashoffset: 1 })
+  gsap.set(targets, { attr: { 'stroke-dasharray': 1, 'stroke-dashoffset': 1 } })
 }
+/** Spread into a tween to draw strokes in: gsap.to(paths, { ...DRAW, duration: 1 }) */
+export const DRAW = { attr: { 'stroke-dashoffset': 0 } } as const
 
 export { gsap, ScrollTrigger, SplitText, useGSAP }

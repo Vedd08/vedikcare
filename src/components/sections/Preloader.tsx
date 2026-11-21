@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { CONDITIONS, getLenis, gsap, markIntroDone, useGSAP } from '../../animations'
+import { CONDITIONS, DRAW, getLenis, gsap, markIntroDone, useGSAP } from '../../animations'
 import { Logo } from '../ui/Logo'
 
 /**
@@ -32,7 +32,7 @@ export function Preloader() {
           },
         })
         .from('[data-pl-logo]', { autoAlpha: 0, scale: 0.9, duration: 0.35 })
-        .fromTo('[data-pl-ring]', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.6, ease: 'power3.inOut' }, 0.1)
+        .fromTo('[data-pl-ring]', { attr: { 'stroke-dashoffset': 1 } }, { ...DRAW, duration: 0.6, ease: 'power3.inOut' }, 0.1)
         .to('[data-pl-inner]', { autoAlpha: 0, y: -24, duration: 0.25, ease: 'power2.in' }, 0.7)
         .to(ref.current, { yPercent: -100, duration: 0.5, ease: 'expo.inOut' }, 0.7)
         .add(markIntroDone, 0.82)

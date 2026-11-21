@@ -70,6 +70,11 @@ export function Hero() {
         const r = sachet.getBoundingClientRect()
         return innerWidth / 2 - (r.left + r.width / 2)
       }
+      // Lands just below the fold, on top of the marquee strip that follows.
+      const toBelowFold = () => {
+        const r = sachet.getBoundingClientRect()
+        return innerHeight + 70 - (r.top + r.height / 2)
+      }
       gsap
         .timeline({
           scrollTrigger: {
@@ -81,8 +86,8 @@ export function Hero() {
             invalidateOnRefresh: true,
           },
         })
-        .to(sachet, { x: toCenterX, y: () => innerHeight * 0.46, scale: 0.55, ease: 'power1.inOut' }, 0)
-        .to(q('[data-hero-copy]'), { y: -90, autoAlpha: 0, ease: 'power1.in' }, 0)
+        .to(sachet, { x: toCenterX, y: toBelowFold, scale: 0.55, ease: 'power1.inOut' }, 0)
+        .to(q('[data-hero-copy]'), { y: -60, ease: 'none' }, 0)
         .to(q('[data-band-scroll]'), { xPercent: 100, ease: 'power2.in' }, 0)
         .to(q('[data-badge-wrap]'), { autoAlpha: 0, scale: 0.5, ease: 'power1.in' }, 0)
         .to(q('[data-scroll-cue]'), { autoAlpha: 0, duration: 0.2 }, 0)
@@ -100,7 +105,7 @@ export function Hero() {
       id="top"
       ref={root}
       aria-labelledby="hero-title"
-      className="relative isolate overflow-hidden bg-cream lg:h-svh lg:min-h-[700px]"
+      className="relative isolate z-10 overflow-x-clip bg-cream lg:h-svh lg:min-h-[700px]"
     >
       {/* Desktop chocolate band (echoes the pack's stripe) */}
       <div data-band-scroll className="absolute inset-y-0 right-0 hidden w-[33%] lg:block">
