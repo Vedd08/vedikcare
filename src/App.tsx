@@ -1,8 +1,10 @@
 import { SmoothScroll } from './animations'
+import { Footer } from './components/sections/Footer'
 import { Header } from './components/sections/Header'
 import { Hero } from './components/sections/Hero'
 import { HowToUse } from './components/sections/HowToUse'
 import { Marquee } from './components/sections/Marquee'
+import { Shop } from './components/sections/Shop'
 import { WhenToUse } from './components/sections/WhenToUse'
 import { Nutrition } from './components/sections/Nutrition'
 import { OneSachet } from './components/sections/OneSachet'
@@ -32,8 +34,9 @@ export default function App() {
         <WhoItsFor />
         <HowToUse />
         <WhenToUse />
-        <div className="h-[150vh] bg-cream" />
+        <Shop />
       </main>
+      <Footer />
       <Cursor />
       <Grain />
     </SmoothScroll>
