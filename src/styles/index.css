@@ -1,0 +1,158 @@
+@import 'tailwindcss';
+@import 'lenis/dist/lenis.css';
+
+/* ── Fonts (self-hosted, preloaded in index.html) ───────────────────────── */
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-opsz.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-italic.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('/fonts/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * ── Design tokens ─────────────────────────────────────────────────────────
+ * Tailwind v4 keeps its config in CSS. Every token below becomes a utility,
+ * e.g. --color-cocoa → bg-cocoa / text-cocoa, --font-display → font-display.
+ * Change brand colours here.
+ */
+@theme {
+  --color-cocoa: #4a2416; /* chocolate brown — primary dark */
+  --color-cocoa-deep: #2b140b; /* deep cocoa */
+  --color-cocoa-soft: #6e4b3b; /* muted body text on cream/sand (AA) */
+  --color-gold: #c9962b; /* decoration, rings, rules (not body text on cream) */
+  --color-gold-ink: #8a6417; /* gold for small text on cream (AA 4.6:1) */
+  --color-gold-light: #e7c77e;
+  --color-leaf: #2f6b2e;
+  --color-cream: #f6eee4; /* page background */
+  --color-warm: #fffbf6; /* warm white */
+  --color-sand: #e9dccb;
+
+  --font-display: 'Fraunces', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-power3-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-spin-slow: spin 22s linear infinite;
+}
+
+@layer base {
+  html {
+    background: var(--color-cream);
+    color: var(--color-cocoa);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-cream);
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--color-cocoa);
+    color: var(--color-cream);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-ink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-gold-light);
+  }
+  img {
+    user-select: none;
+  }
+}
+
+@layer components {
+  /* Line mask for headline reveals; padding keeps descenders from clipping. */
+  .line-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+  .line-mask > span {
+    display: block;
+    will-change: transform;
+  }
+
+  .eyebrow {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+  }
+
+  /* Placeholder for assets that haven't been delivered yet. */
+  .asset-placeholder {
+    background-color: color-mix(in oklab, var(--color-sand) 70%, white);
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 10px,
+      color-mix(in oklab, var(--color-gold) 14%, transparent) 10px 11px
+    );
+    border: 1.5px dashed color-mix(in oklab, var(--color-gold-ink) 70%, transparent);
+  }
+}
+
+/* Hide scrollbars on the mobile ingredient carousel. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(200%);
+  }
+}
+
+html.is-loading,
+html.is-loading body {
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
