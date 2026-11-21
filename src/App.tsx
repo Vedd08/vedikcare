@@ -2,6 +2,7 @@ import { SmoothScroll } from './animations'
 import { Header } from './components/sections/Header'
 import { Hero } from './components/sections/Hero'
 import { Marquee } from './components/sections/Marquee'
+import { Nutrition } from './components/sections/Nutrition'
 import { OneSachet } from './components/sections/OneSachet'
 import { WhatsInside } from './components/sections/WhatsInside'
 import { Preloader } from './components/sections/Preloader'
@@ -24,7 +25,8 @@ export default function App() {
         <Marquee />
         <OneSachet />
         <WhatsInside />
-        <div className="h-[150vh] bg-cream" />
+        <Nutrition />
+        <div className="h-[150vh] bg-cocoa" />
       </main>
       <Cursor />
       <Grain />
