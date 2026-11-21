@@ -98,7 +98,7 @@ export function Hero() {
       bob.kill()
       if (onMove) root.current?.removeEventListener('pointermove', onMove)
     }
-  })
+  }, [], { defer: false })
 
   return (
     <section

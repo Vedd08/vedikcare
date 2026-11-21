@@ -104,7 +104,13 @@ export function WhatsInside() {
     }
   }, [pinned])
 
+  // Layout mode changed after mount (resize across breakpoint / motion setting) → re-measure.
+  const firstRender = useRef(true)
   useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
     ScrollTrigger.refresh()
   }, [pinned])
 

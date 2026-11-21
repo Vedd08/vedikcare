@@ -28,8 +28,11 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
     if (!mq.matches) start()
     mq.addEventListener('change', onChange)
 
-    // Fonts change line heights → re-measure all triggers once they're in.
-    document.fonts?.ready.then(() => ScrollTrigger.refresh())
+    // Fonts change line heights → re-measure, unless the window "load" refresh
+    // (which ScrollTrigger does automatically) is still to come.
+    document.fonts?.ready.then(() => {
+      if (document.readyState === 'complete') ScrollTrigger.refresh()
+    })
 
     return () => {
       mq.removeEventListener('change', onChange)

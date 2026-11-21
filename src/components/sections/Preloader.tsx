@@ -36,6 +36,8 @@ export function Preloader() {
         .to('[data-pl-inner]', { autoAlpha: 0, y: -24, duration: 0.25, ease: 'power2.in' }, 0.7)
         .to(ref.current, { yPercent: -100, duration: 0.5, ease: 'expo.inOut' }, 0.7)
         .add(markIntroDone, 0.82)
+        // Mobile: same sequence, shorter (≈0.75 s) so content paints sooner.
+        .timeScale(matchMedia(CONDITIONS.isMobile).matches ? 1.6 : 1)
       return finish
     },
     { scope: ref },
