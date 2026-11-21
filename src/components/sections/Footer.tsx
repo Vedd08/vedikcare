@@ -4,6 +4,7 @@ import { site } from '../../content/site'
 import { MagneticButton } from '../ui/MagneticButton'
 
 const { company, footer, brand } = site
+const YEAR = new Date().getFullYear()
 
 /** Cocoa footer: CTA, legal/FSSAI details, allergen + caution, giant wordmark revealing on scroll. */
 export function Footer() {
@@ -110,7 +111,7 @@ export function Footer() {
       <div className="border-t border-cream/10">
         <div className="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-6 text-xs text-cream/70 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
           <p>
-            © {new Date().getFullYear()} {company.marketedBy.name} · {brand.name} — {brand.tagline}
+            © {YEAR} {company.marketedBy.name} · {brand.name} — {brand.tagline}
           </p>
           <a href="#top" onClick={(e) => go(e, '#top')} className="transition-colors hover:text-gold-light">
             Back to top ↑

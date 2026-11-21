@@ -10,5 +10,6 @@ export {
   useReveal,
   useSplitReveal,
 } from './hooks'
-export { getLenis, scrollToHash, SmoothScroll } from './SmoothScroll'
+export { getLenis, scrollToHash } from './lenis'
+export { SmoothScroll } from './SmoothScroll'
 export { markIntroDone, onIntro } from './intro'

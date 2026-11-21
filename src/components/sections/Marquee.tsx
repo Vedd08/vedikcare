@@ -2,6 +2,23 @@ import { useRef } from 'react'
 import { gsap, ScrollTrigger, useMotion } from '../../animations'
 import { site } from '../../content/site'
 
+const items = [...site.marquee, ...site.marquee]
+
+function Row() {
+  return (
+    <div className="flex shrink-0 items-center">
+      {items.map((t, i) => (
+        <span key={i} className="flex items-center">
+          <span className="whitespace-nowrap px-6 font-display text-[clamp(1.75rem,3.8vw,3.5rem)] font-normal tracking-tight text-cream sm:px-9">
+            {t}
+          </span>
+          <span className="text-[clamp(1rem,1.8vw,1.6rem)] text-gold">✦</span>
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /**
  * Infinite ticker. Slows on hover; flips direction and speeds up with scroll velocity.
  * Static, wrapped list when reduced motion is on.
@@ -53,20 +70,6 @@ export function Marquee() {
       root.current?.removeEventListener('pointerleave', leave)
     }
   })
-
-  const items = [...site.marquee, ...site.marquee]
-  const Row = () => (
-    <div className="flex shrink-0 items-center">
-      {items.map((t, i) => (
-        <span key={i} className="flex items-center">
-          <span className="whitespace-nowrap px-6 font-display text-[clamp(1.75rem,3.8vw,3.5rem)] font-normal tracking-tight text-cream sm:px-9">
-            {t}
-          </span>
-          <span className="text-[clamp(1rem,1.8vw,1.6rem)] text-gold">✦</span>
-        </span>
-      ))}
-    </div>
-  )
 
   return (
     <section ref={root} aria-label="Product promises" className="relative z-0 overflow-x-clip bg-cream py-14 lg:py-20">

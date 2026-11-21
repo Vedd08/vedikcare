@@ -6,6 +6,10 @@ import { LeafLine } from '../svg/Decor'
 import { Eyebrow } from '../ui/Eyebrow'
 
 const { inside } = site
+// Running card number across all groups (01…12).
+const groupOffsets = inside.groups.map((_, gi) =>
+  inside.groups.slice(0, gi).reduce((sum, g) => sum + g.items.length, 0),
+)
 const PINNED = `${CONDITIONS.isDesktop} and (prefers-reduced-motion: no-preference)`
 
 /**
@@ -104,8 +108,6 @@ export function WhatsInside() {
     ScrollTrigger.refresh()
   }, [pinned])
 
-  let n = 0
-
   return (
     <section id="ingredients" ref={root} aria-labelledby="wi-title" className="relative overflow-x-clip bg-sand">
       <div data-wi-pin className={`relative flex flex-col py-20 ${pinned ? 'h-svh min-h-[720px] justify-center py-0' : 'lg:py-28'}`}>
@@ -171,8 +173,8 @@ export function WhatsInside() {
                 </div>
 
                 <ul className="contents">
-                  {g.items.map((it) => {
-                    n += 1
+                  {g.items.map((it, ii) => {
+                    const n = groupOffsets[gi] + ii + 1
                     return (
                       <li
                         key={it.name}

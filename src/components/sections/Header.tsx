@@ -11,7 +11,9 @@ export function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const openRef = useRef(open)
-  openRef.current = open
+  useEffect(() => {
+    openRef.current = open
+  }, [open])
 
   useGSAP(
     () => {
@@ -52,7 +54,9 @@ export function Header() {
     document.documentElement.style.overflow = 'hidden'
     const links = menuRef.current?.querySelectorAll('[data-menu-item]')
     const tw =
-      links && gsap.fromTo(links, { yPercent: 100, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, stagger: 0.06, duration: 0.8, ease: 'expo.out' })
+      links &&
+      // opacity (not autoAlpha) so links stay focusable while they animate in
+      gsap.fromTo(links, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, stagger: 0.06, duration: 0.8, ease: 'expo.out' })
     menuRef.current?.querySelector<HTMLElement>('a')?.focus()
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', onKey)
