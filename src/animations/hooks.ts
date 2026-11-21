@@ -67,6 +67,9 @@ export function useSplitReveal(scope: RefObject<Element | null>, opts: SplitOpti
       SplitText.create(el, {
         type,
         mask: type,
+        linesClass: 'split-line',
+        wordsClass: 'split-word',
+        charsClass: 'split-char',
         autoSplit: true,
         aria: 'auto',
         onSplit: (self) =>

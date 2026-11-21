@@ -104,6 +104,13 @@
     display: block;
     will-change: transform;
   }
+  /* SplitText mask wrappers (see useSplitReveal) get the same descender room. */
+  .split-line-mask,
+  .split-word-mask,
+  .split-char-mask {
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
 
   .eyebrow {
     font-size: 0.72rem;
@@ -122,6 +129,30 @@
     );
     border: 1.5px dashed color-mix(in oklab, var(--color-gold-ink) 70%, transparent);
   }
+}
+
+/* ── Icon hover micro-animations (Who It's For tiles) ───────────────────── */
+.tile .ico-a,
+.tile .ico-b {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.8s var(--ease-expo-out);
+}
+.tile:hover [data-icon='people'] .ico-a {
+  transform: translateY(-3px);
+}
+.tile:hover [data-icon='people'] .ico-b {
+  transform: translateY(-5px);
+  transition-delay: 0.08s;
+}
+.tile:hover [data-icon='drop'] .ico-a {
+  transform: translateY(-3px) scale(1.08);
+}
+.tile:hover [data-icon='sun'] .ico-a {
+  transform: rotate(45deg) scale(1.1);
+}
+.tile:hover [data-icon='scoop'] .ico-a {
+  transform: translateY(-5px);
 }
 
 /* Hide scrollbars on the mobile ingredient carousel. */
