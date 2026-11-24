@@ -27,3 +27,6 @@ dist-ssr
 design-source/*
 !design-source/approved-design/
 !design-source/video/
+
+# Review screenshot sheets (local only)
+design-source/review/
