@@ -48,6 +48,10 @@ Shared UI: `src/components/ui/` (`SectionHeading`, `Swoosh`, `Button`/`ButtonLin
 The page title, meta description, Open Graph tags and Product JSON-LD are generated from it at build time
 ([`vite.config.ts`](vite.config.ts)).
 
+**Pricing** (client-confirmed) is stored as integer paise in `site.ts`: `MRP_PAISE = 279900` (₹2,799),
+`DISCOUNT_PERCENT = 20`, `PRICE_PAISE = 223920` (₹2,239.20), `SAVE_PAISE` (₹559.80). Format with `formatPaise()`;
+never use floats for money.
+
 Compliance: only facts from the pack/catalogue. Keep **"Helps maintain healthy blood sugar levels"** word for word.
 No cures/treats/diabetes claims, no invented ratings or badges.
 
@@ -99,14 +103,14 @@ Everything shared lives in [`src/animations/`](src/animations).
 
 ## 6. Cart (stub for the checkout phase)
 
-`src/store/cart.ts` — Zustand, persisted to `localStorage` (`vedikcare-cart`). `add(qty)` merges into the line,
+`src/store/cart.ts` — Zustand, persisted to `localStorage` (`vedikcare-cart`, v2). Lines keep `unitPricePaise` and
+`mrpPaise`, so Razorpay's `amount` (paise) is `selectTotalPaise(state)`. `add(qty)` merges into the line,
 `buyNow(qty)` replaces the cart and sets `checkoutRequested`. Buy now also dispatches a `vc:checkout` window event.
 The cart page, sticky header cart icon and Razorpay checkout are the next phase.
 
 ---
 
 ## 7. Open TODOs
-- [ ] Confirm the **price** (`PRICE` in `site.ts`, ₹2,499 from the box mockup).
 - [ ] Confirm the **production domain** (`site.seo.siteUrl`).
 - [ ] New **share image** (1200×630) based on the new hero.
 - [ ] Hi-res **ingredient images** (same filenames).

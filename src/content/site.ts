@@ -10,18 +10,34 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-// TODO: confirm with client — the box mockup shows MRP ₹2,499 for 28 sachets.
-export const PRICE = {
-  amount: 2499,
-  currency: 'INR',
-  symbol: '₹',
-  label: 'MRP',
-} as const
+/*
+ * Pricing (client-confirmed). Money is kept as integer paise — never floats —
+ * so totals stay exact and Razorpay can take `amount` in paise directly.
+ */
+export const CURRENCY = 'INR'
+/** MRP per box of 28 sachets: ₹2,799.00 */
+export const MRP_PAISE = 279900
+export const DISCOUNT_PERCENT = 20
+/** Selling price per box: ₹2,239.20 (MRP − 20%) */
+export const PRICE_PAISE = 223920
+/** ₹559.80 */
+export const SAVE_PAISE = MRP_PAISE - PRICE_PAISE
 
 export const SACHETS_PER_BOX = 28
 export const MAX_QTY = 10
 
-export const formatINR = (n: number) => new Intl.NumberFormat('en-IN').format(n)
+const inr = new Intl.NumberFormat('en-IN')
+/**
+ * "₹2,239.20" from paise. `decimals: 'always'` keeps two decimals (selling price, savings);
+ * `'never'` shows whole rupees (MRP). Pure integer maths — no float rounding.
+ */
+export function formatPaise(paise: number, decimals: 'always' | 'never' = 'always') {
+  const rupees = Math.trunc(paise / 100)
+  if (decimals === 'never') return `₹${inr.format(Math.round(paise / 100))}`
+  return `₹${inr.format(rupees)}.${String(Math.abs(paise % 100)).padStart(2, '0')}`
+}
+/** "2239.20" — decimal string for structured data. */
+export const paiseToDecimal = (paise: number) => `${Math.trunc(paise / 100)}.${String(paise % 100).padStart(2, '0')}`
 
 /** Every image the homepage uses. All files live in /public/assets/. */
 export const assets = {
@@ -261,7 +277,14 @@ export const site = {
     titleLines: ['VedikCare Protein Powder'],
     titleAccent: 'Chocolate flavour',
     packLine: 'Box of 28 sachets × 36 g (1,008 g) · 24 g protein per sachet',
-    perSachet: (each: number) => `≈ ₹${each} per sachet · MRP`,
+    price: {
+      sellingLabel: 'Selling price',
+      mrpLabel: 'Original price (MRP)',
+      mrpNote: 'MRP (incl. of all taxes)',
+      badge: `${DISCOUNT_PERCENT}% OFF`,
+      save: (amount: string) => `You save ${amount}`,
+      perSachet: (amount: string) => `· ≈ ${amount} per sachet`,
+    },
     tags: ['No added sugar', 'No artificial sweeteners', 'No fillers'],
     vegTag: 'Vegetarian',
     sachetsAlt: 'VedikCare Protein Powder sachets',

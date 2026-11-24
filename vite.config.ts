@@ -1,7 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite'
-import { assets, PRICE, site } from './src/content/site.ts'
+import { assets, CURRENCY, paiseToDecimal, PRICE_PAISE, site } from './src/content/site.ts'
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -37,8 +37,8 @@ function seoFromContent(): Plugin {
         ],
         offers: {
           '@type': 'Offer',
-          price: PRICE.amount,
-          priceCurrency: PRICE.currency,
+          price: paiseToDecimal(PRICE_PAISE),
+          priceCurrency: CURRENCY,
           url: url + '/#shop',
           seller: { '@type': 'Organization', name: site.company.marketedBy.name },
         },

@@ -1,0 +1,13 @@
+<!-- Approved Shop price block (design reference, DC format holes: {{sale}} {{mrp}} {{save}}) -->
+<div class="rv" style="transition-delay: .3s; margin-top: 24px">
+          <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+            <span aria-label="Selling price ₹{{sale}}" style="font: 800 48px Montserrat, sans-serif; line-height: 1; color: #3B1D10">₹{{sale}}</span>
+            <span style="display: inline-flex; flex-direction: column; gap: 3px">
+              <span aria-label="MRP ₹{{mrp}}" style="font: 600 19px Montserrat, sans-serif; color: #7D6450; text-decoration: line-through; text-decoration-color: #A3392B; text-decoration-thickness: 2px">₹{{mrp}}</span>
+              <span style="font: 600 11.5px Montserrat, sans-serif; color: #6E4B30">MRP (incl. of all taxes)</span>
+            </span>
+            <span style="background: #2F6B2E; color: #FFFFFF; font: 800 13px Montserrat, sans-serif; letter-spacing: .06em; padding: 8px 14px; border-radius: 999px">20% OFF</span>
+          </div>
+          <p style="margin: 10px 0 0; font: 700 14px Montserrat, sans-serif; color: #2F6B2E">You save ₹{{save}} <span style="color: #6E4B30; font-weight: 600">· ≈ ₹80 per sachet</span></p>
+        </div>
+<!-- sale = 2239.20 × qty (2 decimals), mrp = 2799 × qty, save = 559.80 × qty -->

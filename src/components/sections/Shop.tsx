@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useSectionReveal } from '../../animations'
-import { assets, formatINR, MAX_QTY, PRICE, SACHETS_PER_BOX, site } from '../../content/site'
+import { assets, formatPaise, MAX_QTY, MRP_PAISE, PRICE_PAISE, SACHETS_PER_BOX, SAVE_PAISE, site } from '../../content/site'
 import { selectCount, useCart } from '../../store/cart'
 import { Button } from '../ui/Button'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -10,7 +10,8 @@ import { Img } from '../ui/Img'
 
 const { shop } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
-const perSachet = Math.round(PRICE.amount / SACHETS_PER_BOX)
+/** ≈ ₹80 — selling price per sachet, rounded to whole rupees. */
+const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 
 /** Shop: 3 sachets fan out on enter, price × quantity, Add to cart / Buy now wired to the cart store. */
 export function Shop() {
@@ -87,12 +88,28 @@ export function Shop() {
           <p data-reveal="up" style={d(0.2)} className="mt-[18px] text-base font-semibold text-body">
             {shop.packLine}
           </p>
-          <div data-reveal="up" style={d(0.3)} className="mt-6 flex flex-wrap items-baseline gap-3.5">
-            <span className="text-[38px] font-extrabold text-ink md:text-[44px]">
-              {PRICE.symbol}
-              {formatINR(PRICE.amount * qty)}
-            </span>
-            <span className="text-sm font-semibold text-muted">{shop.perSachet(perSachet)}</span>
+          {/* Price block (Shop_PriceBlock_snippet.html): all three amounts scale with the quantity */}
+          <div data-reveal="up" style={d(0.3)} className="mt-6">
+            <div className="flex flex-wrap items-center gap-3.5">
+              <span className="text-[40px] font-extrabold leading-none text-ink md:text-[48px]">
+                <span className="sr-only">{shop.price.sellingLabel} </span>
+                {formatPaise(PRICE_PAISE * qty)}
+              </span>
+              <span className="inline-flex flex-col gap-[3px]">
+                <s className="text-[19px] font-semibold text-[#7D6450] decoration-[#A3392B] decoration-2">
+                  <span className="sr-only">{shop.price.mrpLabel} </span>
+                  {formatPaise(MRP_PAISE * qty, 'never')}
+                </s>
+                <span className="text-[11.5px] font-semibold text-muted">{shop.price.mrpNote}</span>
+              </span>
+              <span className="rounded-full bg-veg px-3.5 py-2 text-[13px] font-extrabold tracking-[.06em] text-white">
+                {shop.price.badge}
+              </span>
+            </div>
+            <p className="mt-2.5 text-sm font-bold text-veg">
+              {shop.price.save(formatPaise(SAVE_PAISE * qty))}{' '}
+              <span className="font-semibold text-muted">{shop.price.perSachet(`₹${perSachetRupees}`)}</span>
+            </p>
           </div>
           <ul data-reveal="up" style={d(0.35)} className="m-0 mt-[18px] flex list-none flex-wrap gap-2 p-0">
             {shop.tags.map((t) => (

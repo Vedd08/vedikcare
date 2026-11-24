@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import { MAX_QTY, PRICE, site } from '../content/site'
+import { MAX_QTY, MRP_PAISE, PRICE_PAISE, site } from '../content/site'
 
 /**
  * Cart store (persisted to localStorage). Only the store exists for now:
@@ -12,8 +12,10 @@ export const PRODUCT_SKU = 'vc-protein-chocolate-28x36g'
 export type CartItem = {
   sku: string
   name: string
-  /** Price of one box (28 sachets), in rupees. */
-  unitPrice: number
+  /** Selling price of one box (28 sachets), in paise — Razorpay takes `amount` in paise. */
+  unitPricePaise: number
+  /** MRP of one box, in paise. */
+  mrpPaise: number
   /** Number of boxes. */
   qty: number
 }
@@ -34,7 +36,8 @@ const clampQty = (n: number) => Math.max(1, Math.min(MAX_QTY, Math.round(n)))
 const product = (qty: number): CartItem => ({
   sku: PRODUCT_SKU,
   name: site.product.fullName,
-  unitPrice: PRICE.amount,
+  unitPricePaise: PRICE_PAISE,
+  mrpPaise: MRP_PAISE,
   qty: clampQty(qty),
 })
 
@@ -48,7 +51,7 @@ export const useCart = create<CartState>()(
           const existing = s.items.find((i) => i.sku === PRODUCT_SKU)
           if (!existing) return { items: [...s.items, product(qty)] }
           return {
-            items: s.items.map((i) => (i.sku === PRODUCT_SKU ? { ...i, unitPrice: PRICE.amount, qty: clampQty(i.qty + qty) } : i)),
+            items: s.items.map((i) => (i.sku === PRODUCT_SKU ? { ...i, unitPricePaise: PRICE_PAISE, mrpPaise: MRP_PAISE, qty: clampQty(i.qty + qty) } : i)),
           }
         }),
       buyNow: (qty) => set({ items: [product(qty)], checkoutRequested: true }),
@@ -58,7 +61,15 @@ export const useCart = create<CartState>()(
     }),
     {
       name: 'vedikcare-cart',
-      version: 1,
+      version: 2,
+      // v1 stored rupees (`unitPrice`); v2 stores paise. Re-price old lines at today's price.
+      migrate: (persisted, version) => {
+        const state = persisted as { items?: { sku: string; name: string; qty: number }[]; checkoutRequested?: boolean }
+        if (version < 2) {
+          state.items = (state.items ?? []).map((i) => ({ sku: i.sku, name: i.name, qty: clampQty(i.qty), unitPricePaise: PRICE_PAISE, mrpPaise: MRP_PAISE }))
+        }
+        return state as CartState
+      },
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ items: s.items, checkoutRequested: s.checkoutRequested }),
     },
@@ -67,5 +78,7 @@ export const useCart = create<CartState>()(
 
 /** Total boxes in the cart. */
 export const selectCount = (s: CartState) => s.items.reduce((n, i) => n + i.qty, 0)
-/** Cart total in rupees. */
-export const selectTotal = (s: CartState) => s.items.reduce((n, i) => n + i.qty * i.unitPrice, 0)
+/** Cart total in paise (selling price). */
+export const selectTotalPaise = (s: CartState) => s.items.reduce((n, i) => n + i.qty * i.unitPricePaise, 0)
+/** Total savings against MRP, in paise. */
+export const selectSavingsPaise = (s: CartState) => s.items.reduce((n, i) => n + i.qty * (i.mrpPaise - i.unitPricePaise), 0)
