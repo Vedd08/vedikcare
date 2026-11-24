@@ -1,6 +1,7 @@
 import { introWillPlay, SmoothScroll } from './animations'
 import { Header } from './components/hero/Header'
 import { Hero } from './components/hero/Hero'
+import { HowToUse } from './components/howto/HowToUse'
 import { IntroLoader } from './components/intro/IntroLoader'
 import { SachetAdvantage } from './components/sections/SachetAdvantage'
 import { WhatsInside } from './components/sections/WhatsInside'
@@ -25,6 +26,7 @@ export default function App() {
           <WhatsInside />
           <Nutrition />
           <WhyVedikCare />
+          <HowToUse />
         </main>
       </div>
     </SmoothScroll>
