@@ -21,7 +21,11 @@ export function useSectionReveal(scope: RefObject<HTMLElement | null>, onEnter?:
     const enter = () => {
       if (el.classList.contains('is-in')) return
       el.classList.add('is-in')
-      cb.current?.(c.reduceMotion)
+      // Run outside the GSAP context: ScrollTrigger callbacks are context-aware, so
+      // tweens created synchronously here would be reverted (e.g. counts reset to 0)
+      // whenever matchMedia re-runs on resize — and the reveal only plays once.
+      const reduce = c.reduceMotion
+      Promise.resolve().then(() => cb.current?.(reduce))
     }
     if (c.reduceMotion) {
       enter()

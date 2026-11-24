@@ -4,6 +4,7 @@ import { Hero } from './components/hero/Hero'
 import { IntroLoader } from './components/intro/IntroLoader'
 import { SachetAdvantage } from './components/sections/SachetAdvantage'
 import { WhatsInside } from './components/sections/WhatsInside'
+import { Nutrition } from './components/sections/Nutrition'
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
           <Hero />
           <SachetAdvantage />
           <WhatsInside />
+          <Nutrition />
         </main>
       </div>
     </SmoothScroll>
