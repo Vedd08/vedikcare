@@ -1,29 +1,39 @@
-import { useState } from 'react'
 import { assets, site } from '../../content/site'
 
 /**
- * Renders /public/assets/logo.png. Until the client's logo file arrives, a plain
- * serif text wordmark stands in (the real logo is never redrawn).
+ * VC mark + wordmark. The mark carries data-header-mark when it is the header
+ * logo, so the intro can fly its own mark to that exact spot.
  */
-export function Logo({ className = '', tone = 'dark' }: { className?: string; tone?: 'dark' | 'light' }) {
-  const [failed, setFailed] = useState(false)
-  if (failed) {
-    return (
-      <span
-        className={`font-display text-[1.6rem] font-semibold leading-none tracking-tight ${tone === 'light' ? 'text-cream' : 'text-cocoa'} ${className}`}
-        title="Logo placeholder — add /public/assets/logo.png"
-      >
-        {site.brand.name}
-      </span>
-    )
-  }
+export function Logo({
+  tone = 'dark',
+  markClass = 'h-[52px]',
+  wordClass = 'h-7',
+  headerMark = false,
+}: {
+  tone?: 'dark' | 'light'
+  markClass?: string
+  wordClass?: string
+  headerMark?: boolean
+}) {
   return (
-    <img
-      src={assets.logo.src}
-      alt={site.brand.name}
-      onError={() => setFailed(true)}
-      className={`block h-10 w-auto ${className}`}
-      draggable={false}
-    />
+    <span className="flex items-center gap-2.5">
+      <img
+        src={assets.logoMark}
+        alt=""
+        width={326}
+        height={220}
+        className={`${markClass} w-auto`}
+        data-header-mark={headerMark || undefined}
+        draggable={false}
+      />
+      <img
+        src={tone === 'light' ? assets.wordmarkCream : assets.wordmark}
+        alt={site.brand.name}
+        width={559}
+        height={110}
+        className={`${wordClass} w-auto`}
+        draggable={false}
+      />
+    </span>
   )
 }

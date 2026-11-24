@@ -19,7 +19,7 @@ function seoFromContent(): Plugin {
         '@type': 'Product',
         name: p.fullName,
         description,
-        image: [url + assets.sachetFront.src, url + assets.box.src],
+        image: [url + assets.sachetFront, url + assets.ogImage],
         brand: { '@type': 'Brand', name: site.brand.name },
         manufacturer: {
           '@type': 'Organization',
@@ -29,9 +29,11 @@ function seoFromContent(): Plugin {
         size: `${p.sachetsPerBox} sachets × ${p.sachetGrams} g (${p.netGrams} g)`,
         additionalProperty: [
           { '@type': 'PropertyValue', name: 'Protein per sachet', value: `${p.proteinPerSachet} g` },
+          { '@type': 'PropertyValue', name: 'Energy per sachet', value: `${p.kcalPerSachet} kcal` },
           { '@type': 'PropertyValue', name: 'Added sugar', value: '0 g' },
+          { '@type': 'PropertyValue', name: 'Probiotic', value: 'Bacillus coagulans (MTCC 5856), 1 billion CFU per serving' },
           { '@type': 'PropertyValue', name: 'Diet', value: 'Vegetarian' },
-          { '@type': 'PropertyValue', name: 'Flavour', value: p.flavour },
+          { '@type': 'PropertyValue', name: 'Flavour', value: 'Chocolate' },
         ],
         offers: {
           '@type': 'Offer',
@@ -50,10 +52,10 @@ function seoFromContent(): Plugin {
         `<meta property="og:title" content="${esc(title)}" />`,
         `<meta property="og:description" content="${esc(description)}" />`,
         `<meta property="og:url" content="${url}/" />`,
-        `<meta property="og:image" content="${url}${assets.ogImage.src}" />`,
+        `<meta property="og:image" content="${url}${assets.ogImage}" />`,
         `<meta property="og:locale" content="${locale}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
-        `<link rel="preload" as="image" href="${assets.sachetFront.src}" fetchpriority="high" />`,
+        `<link rel="preload" as="image" href="${assets.sachetTornBody}" fetchpriority="high" />`,
         `<script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, '\\u003c')}</script>`,
       ]
       return html.replace('<!--SEO-->', tags.join('\n    '))
@@ -61,6 +63,19 @@ function seoFromContent(): Plugin {
   }
 }
 
+/** design-source/ holds prototypes, PDFs and video — fail the build if anything imports from it. */
+function guardDesignSource(): Plugin {
+  return {
+    name: 'vedikcare-guard-design-source',
+    enforce: 'pre',
+    load(id) {
+      if (id.replace(/\\/g, '/').includes('/design-source/')) {
+        throw new Error(`design-source/ must never be bundled (imported: ${id})`)
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), seoFromContent()],
+  plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent()],
 })

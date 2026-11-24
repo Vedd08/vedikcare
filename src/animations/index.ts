@@ -1,15 +1,9 @@
-export { CONDITIONS, DRAW, DUR, EASE, gsap, hideStrokes, ScrollTrigger, SplitText, useGSAP } from './gsap'
+export { CONDITIONS, EASE, gsap, prefersReducedMotion, ScrollTrigger, useGSAP } from './gsap'
 export type { MotionConditions } from './gsap'
 export { useMotion } from './useMotion'
-export {
-  useCountUp,
-  useMagnetic,
-  useMediaQuery,
-  useParallax,
-  useReducedMotion,
-  useReveal,
-  useSplitReveal,
-} from './hooks'
+export { useSectionReveal } from './useSectionReveal'
+export { countUp, useIsMobile, useMediaQuery, useReducedMotion } from './hooks'
 export { getLenis, scrollToHash } from './lenis'
 export { SmoothScroll } from './SmoothScroll'
-export { markIntroDone, onIntro } from './intro'
+export { emitIntro, introWillPlay, markIntroSeen, onIntro } from './intro'
+export type { IntroPhase } from './intro'

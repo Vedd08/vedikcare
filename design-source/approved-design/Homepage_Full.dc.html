@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VedikCare homepage — full scroll</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,600;1,700&amp;family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EADC}
+a{color:#4A2416}a:hover{color:#2B140B}
+*{box-sizing:border-box}
+.rv,.rvl,.rvr{opacity:0;transition:opacity .9s cubic-bezier(.19,1,.22,1),transform .9s cubic-bezier(.19,1,.22,1)}
+.rv{transform:translateY(28px)}.rvl{transform:translateX(-36px)}.rvr{transform:translateX(36px)}
+.in .rv,.in .rvl,.in .rvr{opacity:1;transform:none}
+.mask2{display:block;overflow:hidden;padding-bottom:.06em}
+.mask2>span{display:inline-block;transform:translateY(110%);transition:transform 1s cubic-bezier(.19,1,.22,1)}
+.in .mask2>span{transform:none}
+.sw path{stroke-dasharray:260;stroke-dashoffset:260;transition:stroke-dashoffset 1.3s .35s cubic-bezier(.65,0,.35,1)}
+.in .sw path{stroke-dashoffset:0}
+.fan{position:absolute;left:30%;top:6%;width:40%;transition:transform 1.3s cubic-bezier(.19,1,.22,1)}
+.in .fan1{transform:translateX(-58%) rotate(-14deg)}
+.in .fan3{transform:translateX(58%) rotate(14deg)}
+.in .fan2{transform:translateY(-4%)}
+.card{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.card:hover{transform:translateY(-6px);box-shadow:0 18px 40px rgba(74,36,22,.14)}
+.flink{text-decoration:none;color:#E9D3B0;font:500 14px Montserrat,sans-serif}
+.flink:hover{color:#FFF3DA}
+.usp{transition:opacity .5s, transform .5s}
+@keyframes fall2{0%{transform:translate(0,0);opacity:0}10%{opacity:1}92%{opacity:1}100%{transform:translate(var(--dx),var(--fd));opacity:0}}
+@keyframes wig{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
+@keyframes bub{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion: reduce){.rv,.rvl,.rvr,.mask2>span,.fan,.sw path,.howpath{transition:none!important;opacity:1;transform:none;stroke-dashoffset:0}}
+</style>
+</helmet>
+
+<div style="width: 100%; font-family: Montserrat, sans-serif; color: #3B1D10; background: #F3EADC">
+
+  <dc-import name="Intro_BotanicalSwirl_v2" show-replay="{{ false }}" hint-size="100%,900px"></dc-import>
+  <section ref="{{r2}}" class="{{c2}}" aria-labelledby="h-adv" style="position: relative; padding: 130px 0 120px; background: #F3EADC">
+    <div style="max-width: 1440px; margin: 0 auto; padding: 0 6%; display: flex; flex-wrap: wrap; gap: 60px; align-items: flex-start">
+      <div style="flex: 1 1 420px; position: sticky; top: 90px; display: flex; flex-direction: column; align-items: flex-start">
+        <p class="rv" style="margin: 0 0 16px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #7A5812; text-transform: uppercase">The sachet advantage</p>
+        <h2 id="h-adv" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(38px, 4vw, 60px); line-height: 1.06">
+          <span class="mask2"><span>One sachet.</span></span>
+          <span class="mask2"><span style="transition-delay: .1s">One serving.</span></span>
+          <span class="mask2"><span style="transition-delay: .2s; font-style: italic; color: #6B3218">Total convenience.</span></span>
+        </h2>
+        <svg class="sw" aria-hidden="true" width="230" height="26" viewBox="0 0 230 26" style="display: block; margin: 8px 0 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <div class="rv" style="transition-delay: .3s; position: relative; width: min(340px, 80%); margin-top: 36px">
+          <div aria-hidden="true" style="position: absolute; left: 10%; right: 10%; bottom: -14px; height: 26px; border-radius: 50%; background: radial-gradient(closest-side, rgba(60,35,18,.32), rgba(60,35,18,0))"></div>
+          <img src="/assets/product/sachet-front.webp" alt="VedikCare Protein Powder chocolate sachet, 36 g" style="position: relative; width: 100%; height: auto; display: block; transform: {{advTilt}}; transition: transform .9s cubic-bezier(.19,1,.22,1); filter: drop-shadow(0 20px 26px rgba(74,36,22,.2))">
+        </div>
+      </div>
+      <div style="flex: 1 1 520px; display: flex; flex-direction: column; gap: 0; padding-top: 30px">
+        <sc-for list="{{usps}}" as="u" hint-placeholder-count="5">
+          <div ref="{{u.ref}}" class="rv" style="transition-delay: {{u.delay}}; display: flex; gap: 26px; align-items: flex-start; padding: 34px 0; border-bottom: 1px solid rgba(122,88,18,.22)">
+            <div style="font-family: 'Playfair Display', serif; font-weight: 800; font-size: 44px; line-height: 1; min-width: 70px; color: {{u.numColor}}; transition: color .5s">{{u.num}}</div>
+            <div style="width: 56px; height: 56px; flex: none; border-radius: 50%; border: 1.5px solid #C9962B; display: flex; align-items: center; justify-content: center; background: {{u.iconBg}}; transition: background .5s">
+              <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{u.icon}}"></path></svg>
+            </div>
+            <div>
+              <h3 style="margin: 0; font: 700 22px Montserrat, sans-serif; color: #3B1D10">{{u.title}}</h3>
+              <p style="margin: 8px 0 0; font: 500 16px/1.6 Montserrat, sans-serif; color: #5A3B26; max-width: 440px">{{u.text}}</p>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+  </section>
+  <section ref="{{r3}}" class="{{c3}}" aria-labelledby="h-inside" style="position: relative; padding: 120px 0; background: linear-gradient(180deg, #EFE3D2 0%, #F3EADC 100%)">
+    <div style="max-width: 1440px; margin: 0 auto; padding: 0 6%">
+      <div style="text-align: center; display: flex; flex-direction: column; align-items: center">
+        <p class="rv" style="margin: 0 0 14px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #7A5812; text-transform: uppercase">What’s inside</p>
+        <h2 id="h-inside" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(38px, 4vw, 60px); line-height: 1.06">
+          <span class="mask2"><span>Proteins, herbs</span></span>
+          <span class="mask2"><span style="transition-delay: .1s; font-style: italic; color: #6B3218">&amp; probiotics.</span></span>
+        </h2>
+        <svg class="sw" aria-hidden="true" width="230" height="26" viewBox="0 0 230 26" style="display: block; margin: 8px auto 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <p class="rv" style="transition-delay: .2s; margin: 18px 0 0; font: 500 18px/1.6 Montserrat, sans-serif; color: #5A3B26; max-width: 560px">A powerful blend of plant and dairy proteins, traditional Indian botanicals and a probiotic — sweetened naturally with monk fruit.</p>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center; margin-top: 64px">
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 18px">
+          <sc-for list="{{ingLeft}}" as="g" hint-placeholder-count="4">
+            <div class="rvl card" style="transition-delay: {{g.delay}}; display: flex; gap: 16px; align-items: center; background: #FFFBF6; border: 1px solid rgba(201,150,43,.28); border-radius: 22px; padding: 14px 18px">
+              <img src="{{g.src}}" alt="" style="width: 72px; height: 72px; border-radius: 50%; flex: none">
+              <div><h3 style="margin: 0; font: 700 17px Montserrat, sans-serif">{{g.name}}</h3><p style="margin: 4px 0 0; font: 500 14px/1.5 Montserrat, sans-serif; color: #5A3B26">{{g.text}}</p></div>
+            </div>
+          </sc-for>
+        </div>
+        <div class="rv" style="flex: 0 1 300px; display: flex; justify-content: center; transition-delay: .15s">
+          <div style="position: relative; width: 260px">
+            <div aria-hidden="true" style="position: absolute; inset: -18%; border-radius: 50%; border: 1.5px dashed rgba(201,150,43,.45)"></div>
+            <img src="/assets/product/sachet-front.webp" alt="VedikCare Protein Powder sachet" style="position: relative; width: 100%; height: auto; display: block; filter: drop-shadow(0 22px 28px rgba(74,36,22,.22))">
+          </div>
+        </div>
+        <div style="flex: 1 1 300px; display: flex; flex-direction: column; gap: 18px">
+          <sc-for list="{{ingRight}}" as="g" hint-placeholder-count="4">
+            <div class="rvr card" style="transition-delay: {{g.delay}}; display: flex; gap: 16px; align-items: center; background: #FFFBF6; border: 1px solid rgba(201,150,43,.28); border-radius: 22px; padding: 14px 18px">
+              <sc-if value="{{g.src}}" hint-placeholder-val="{{ true }}"><img src="{{g.src}}" alt="" style="width: 72px; height: 72px; border-radius: 50%; flex: none"></sc-if>
+              <sc-if value="{{g.badge}}" hint-placeholder-val="{{ false }}"><div style="width: 72px; height: 72px; border-radius: 50%; flex: none; background: #4A2416; color: #F3D9A6; display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 15px Montserrat, sans-serif; line-height: 1">1B<span style="font: 700 9px Montserrat, sans-serif; letter-spacing: .12em; margin-top: 3px">CFU</span></div></sc-if>
+              <div><h3 style="margin: 0; font: 700 17px Montserrat, sans-serif">{{g.name}}</h3><p style="margin: 4px 0 0; font: 500 14px/1.5 Montserrat, sans-serif; color: #5A3B26">{{g.text}}</p></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div class="rv" style="transition-delay: .5s; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 56px">
+        <span style="border: 1px solid rgba(122,88,18,.4); border-radius: 999px; padding: 10px 18px; font: 700 13px Montserrat, sans-serif; color: #4A2416">Multi-source protein blend</span>
+        <span style="border: 1px solid rgba(122,88,18,.4); border-radius: 999px; padding: 10px 18px; font: 700 13px Montserrat, sans-serif; color: #4A2416">Herbal goodness</span>
+        <span style="border: 1px solid rgba(122,88,18,.4); border-radius: 999px; padding: 10px 18px; font: 700 13px Montserrat, sans-serif; color: #4A2416">Naturally sweetened with monk fruit</span>
+        <span style="border: 1px solid rgba(122,88,18,.4); border-radius: 999px; padding: 10px 18px; font: 700 13px Montserrat, sans-serif; color: #4A2416">Probiotic support</span>
+      </div>
+    </div>
+  </section>
+  <section ref="{{r4}}" class="{{c4}}" aria-labelledby="h-nut" style="position: relative; padding: 120px 0; background: radial-gradient(ellipse 70% 80% at 30% 30%, #5A2C16 0%, #3A1B0E 55%, #2B140B 100%); color: #F3E3C8">
+    <div style="max-width: 1440px; margin: 0 auto; padding: 0 6%; display: flex; flex-wrap: wrap; gap: 60px; align-items: center">
+      <div style="flex: 1 1 420px">
+        <p class="rv" style="margin: 0 0 14px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #E9C46A; text-transform: uppercase">Nutrition per 36 g sachet</p>
+        <h2 id="h-nut" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(38px, 4vw, 60px); line-height: 1.06; color: #FFF3DA">
+          <span class="mask2"><span>Complete nutrition</span></span>
+          <span class="mask2"><span style="transition-delay: .1s; font-style: italic; color: #E3B07A">in every serve.</span></span>
+        </h2>
+        <svg class="sw" aria-hidden="true" width="230" height="26" viewBox="0 0 230 26" style="display: block; margin: 8px 0 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 30px; margin-top: 44px; max-width: 520px">
+          <div class="rv" style="transition-delay: .15s"><div style="font: 800 54px Montserrat, sans-serif; color: #E9C46A; line-height: 1">{{n1}}g</div><div style="font: 600 14px Montserrat, sans-serif; color: #D8BF98; margin-top: 8px">Protein</div></div>
+          <div class="rv" style="transition-delay: .25s"><div style="font: 800 54px Montserrat, sans-serif; color: #E9C46A; line-height: 1">{{n2}}</div><div style="font: 600 14px Montserrat, sans-serif; color: #D8BF98; margin-top: 8px">kcal energy</div></div>
+          <div class="rv" style="transition-delay: .35s"><div style="font: 800 54px Montserrat, sans-serif; color: #E9C46A; line-height: 1">0g</div><div style="font: 600 14px Montserrat, sans-serif; color: #D8BF98; margin-top: 8px">Added sugar</div></div>
+          <div class="rv" style="transition-delay: .45s"><div style="font: 800 54px Montserrat, sans-serif; color: #E9C46A; line-height: 1">1 billion</div><div style="font: 600 14px Montserrat, sans-serif; color: #D8BF98; margin-top: 8px">Probiotic CFU</div></div>
+        </div>
+      </div>
+      <div class="rv" style="flex: 1 1 520px; transition-delay: .2s">
+        <div style="background: #FBF5EC; color: #3B1D10; border-radius: 26px; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.35)">
+          <div style="background: #4A2416; color: #FFF3DA; padding: 18px 26px; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px">
+            <span style="font: 800 18px Montserrat, sans-serif; letter-spacing: .06em">NUTRITION INFORMATION</span>
+            <span style="font: 600 12px Montserrat, sans-serif; color: #E9C46A">Serving size: 36 g · 28 per pack</span>
+          </div>
+          <div style="overflow-x: auto">
+            <table style="width: 100%; border-collapse: collapse; font: 500 14px Montserrat, sans-serif; min-width: 460px">
+              <thead><tr style="text-align: left; color: #6E4B30; font-size: 12px; letter-spacing: .06em"><th scope="col" style="padding: 14px 26px 10px; font-weight: 700">NUTRIENT</th><th scope="col" style="padding: 14px 12px 10px; font-weight: 700; text-align: right">PER 100 G</th><th scope="col" style="padding: 14px 12px 10px; font-weight: 700; text-align: right">PER SERVE</th><th scope="col" style="padding: 14px 26px 10px 12px; font-weight: 700; text-align: right">%RDA</th></tr></thead>
+              <tbody>
+                <sc-for list="{{nut}}" as="r" hint-placeholder-count="12">
+                  <tr style="border-top: 1px solid rgba(122,88,18,.16); opacity: {{r.o}}; transform: {{r.t}}; transition: opacity .6s {{r.d}}, transform .6s {{r.d}}">
+                    <th scope="row" style="padding: 9px 26px; text-align: left; font-weight: {{r.w}}">{{r.k}}</th><td style="padding: 9px 12px; text-align: right">{{r.a}}</td><td style="padding: 9px 12px; text-align: right; font-weight: 700">{{r.b}}</td><td style="padding: 9px 26px 9px 12px; text-align: right; color: #6E4B30">{{r.c}}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin: 0; padding: 14px 26px 20px; font: 500 11.5px/1.5 Montserrat, sans-serif; color: #6E4B30; border-top: 1px solid rgba(122,88,18,.16)">%RDA calculated as per 2000 kcal diet for men at sedentary work as per ICMR-NIN 2020 Guidelines. ** %RDA value not established.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section ref="{{r5}}" class="{{c5}}" aria-labelledby="h-ben" style="position: relative; padding: 120px 0; background: #F3EADC">
+    <div style="max-width: 1440px; margin: 0 auto; padding: 0 6%">
+      <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px">
+        <div>
+          <p class="rv" style="margin: 0 0 14px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #7A5812; text-transform: uppercase">Why VedikCare</p>
+          <h2 id="h-ben" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(38px, 4vw, 60px); line-height: 1.06">
+            <span class="mask2"><span>Protein for your</span></span>
+            <span class="mask2"><span style="transition-delay: .1s; font-style: italic; color: #6B3218">everyday wellness.</span></span>
+          </h2>
+          <svg class="sw" aria-hidden="true" width="230" height="26" viewBox="0 0 230 26" style="display: block; margin: 8px 0 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        </div>
+        <p class="rv" style="transition-delay: .2s; margin: 0; font: 500 17px/1.6 Montserrat, sans-serif; color: #5A3B26; max-width: 420px">High-quality proteins, natural herbs and a probiotic blend to support your daily nutrition and active lifestyle.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 22px; margin-top: 56px">
+        <sc-for list="{{benefits}}" as="b" hint-placeholder-count="4">
+          <div class="rv card" style="transition-delay: {{b.delay}}; background: #FFFBF6; border: 1px solid rgba(201,150,43,.28); border-radius: 26px; padding: 30px 26px 32px">
+            <div style="width: 60px; height: 60px; border-radius: 50%; background: #F3E3C8; display: flex; align-items: center; justify-content: center">
+              <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{b.icon}}"></path></svg>
+            </div>
+            <h3 style="margin: 22px 0 0; font: 700 21px Montserrat, sans-serif">{{b.title}}</h3>
+            <p style="margin: 8px 0 0; font: 500 15px/1.6 Montserrat, sans-serif; color: #5A3B26">{{b.text}}</p>
+          </div>
+        </sc-for>
+      </div>
+      <div class="rv" style="transition-delay: .5s; margin-top: 48px; background: #4A2416; color: #F3E3C8; border-radius: 26px; padding: 26px 30px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px 34px">
+        <span style="font: 800 13px Montserrat, sans-serif; letter-spacing: .22em; color: #E9C46A">WHO CAN USE IT</span>
+        <span style="font: 600 15px Montserrat, sans-serif">For men &amp; women</span>
+        <span aria-hidden="true" style="color: #C9962B">•</span>
+        <span style="font: 600 15px Montserrat, sans-serif">Helps maintain healthy blood sugar levels</span>
+        <span aria-hidden="true" style="color: #C9962B">•</span>
+        <span style="font: 600 15px Montserrat, sans-serif">Supports daily energy</span>
+        <span aria-hidden="true" style="color: #C9962B">•</span>
+        <span style="font: 600 15px Montserrat, sans-serif">Supports a protein diet</span>
+      </div>
+    </div>
+  </section>
+  <section ref="{{r6}}" class="{{c6}}" aria-labelledby="h-how" style="position: relative; height: 2700px; background: {{howBg}}">
+    <div style="position: sticky; top: 0; height: 900px; overflow: hidden">
+
+      <div aria-hidden="true" style="position: absolute; left: 0; top: 50%; white-space: nowrap; font-family: 'Playfair Display', serif; font-weight: 800; font-style: italic; font-size: 260px; line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgba(122,88,18,.16); transform: translate({{stripX}}, -50%)">Pour · Shake · Enjoy · Pour · Shake · Enjoy · Pour · Shake · Enjoy ·</div>
+      <div aria-hidden="true" style="position: absolute; left: calc(50% + 40px); top: 500px; width: 620px; height: 620px; margin: -310px 0 0 -310px; border-radius: 50%; background: radial-gradient(closest-side, rgba(201,150,43,{{glowA}}), rgba(201,150,43,0))"></div>
+
+      <div style="position: relative; z-index: 2; text-align: center; padding-top: 64px; display: flex; flex-direction: column; align-items: center">
+        <p class="rv" style="margin: 0 0 12px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #7A5812; text-transform: uppercase">How to use</p>
+        <h2 id="h-how" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(36px, 3.6vw, 54px); line-height: 1.06">
+          <span class="mask2"><span>Make your shake.</span></span>
+        </h2>
+        <svg class="sw" aria-hidden="true" width="200" height="22" viewBox="0 0 230 26" style="display: block; margin: 6px auto 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+      </div>
+
+      <div style="position: absolute; z-index: 3; left: 6%; top: 250px; display: flex; gap: 28px; align-items: flex-start">
+        <div aria-hidden="true" style="position: relative; width: 3px; height: 330px; border-radius: 3px; background: rgba(122,88,18,.18); margin-top: 8px">
+          <div style="position: absolute; left: 0; top: 0; width: 3px; border-radius: 3px; height: {{railH}}; background: linear-gradient(180deg, #C9962B, #E9C46A)"></div>
+          <sc-for list="{{nodes}}" as="nd" hint-placeholder-count="3">
+            <span style="position: absolute; left: -7px; top: {{nd.top}}; width: 17px; height: 17px; border-radius: 50%; background: {{nd.bg}}; border: 2px solid #C9962B; transition: background .3s, transform .3s; transform: scale({{nd.s}})"></span>
+          </sc-for>
+        </div>
+        <div aria-live="polite" style="position: relative; width: 340px; height: 340px">
+          <sc-for list="{{steps}}" as="st" hint-placeholder-count="3">
+            <div style="position: absolute; left: 0; top: 0; width: 100%; opacity: {{st.o}}; transform: translateY({{st.y}}); transition: opacity .45s, transform .6s cubic-bezier(.19,1,.22,1)">
+              <div style="font-family: 'Playfair Display', serif; font-weight: 800; font-size: 120px; line-height: .9; color: transparent; -webkit-text-stroke: 2px #C9962B">{{st.num}}</div>
+              <h3 style="margin: 8px 0 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 64px; line-height: 1; color: #3B1D10">{{st.title}}<span style="color: #C9962B">.</span></h3>
+              <p style="margin: 16px 0 0; font: 500 18px/1.6 Montserrat, sans-serif; color: #5A3B26; max-width: 320px">{{st.text}}</p>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="position: absolute; z-index: 2; left: 50%; top: 0; width: 0; height: 100%">
+        <div style="position: absolute; left: 40px; top: 500px; width: 250px; transform: translate(-50%, -50%) scale({{glassS}})">
+          <div role="img" aria-label="Cocoa powder pouring into a glass of milk and blending into a creamy chocolate shake" style="position: relative; width: 100%; aspect-ratio: 416 / 915">
+            <sc-for list="{{howFrames}}" as="fr" hint-placeholder-count="46">
+              <img src="{{fr.src}}" alt="" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; opacity: {{fr.o}}">
+            </sc-for>
+          </div>
+          <p style="margin: -4px 0 0; text-align: center; font: 500 11px Montserrat, sans-serif; color: #7D6450">Serving suggestion</p>
+        </div>
+
+        <sc-if value="{{pouringNow}}" hint-placeholder-val="{{ false }}">
+          <div aria-hidden="true" style="position: absolute; left: 54px; top: 200px; width: 22px; height: 1px; --fd: {{fd}}px">
+            <sc-for list="{{powder}}" as="pw" hint-placeholder-count="22">
+              <span style="position: absolute; top: 0; border-radius: 50%; background: #7A4526; animation: fall2 .9s linear infinite; {{pw.style}}"></span>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <div style="position: absolute; left: 0; top: 540px; width: 176px; transform: translate(-50%, -50%) translate({{sx}}px, {{sy}}px) rotate({{sr}}deg)">
+          <img src="/assets/product/sachet-torn-body.webp" alt="Opened VedikCare sachet" style="width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 22px rgba(74,36,22,.22))">
+        </div>
+
+        <div style="position: absolute; left: 270px; top: 290px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px">
+          <sc-for list="{{pills}}" as="pl" hint-placeholder-count="3">
+            <div style="opacity: {{pl.o}}; transform: translateX({{pl.x}}) scale({{pl.s}}); transition: opacity .5s, transform .6s cubic-bezier(.34,1.56,.64,1); background: #FFFBF6; border: 1px solid rgba(201,150,43,.5); border-radius: 999px; padding: 10px 18px; box-shadow: 0 10px 24px rgba(74,36,22,.12); white-space: nowrap">
+              <span style="font: 800 20px Montserrat, sans-serif; color: #3B1D10">{{pl.big}}</span>
+              <span style="font: 600 11px Montserrat, sans-serif; color: #6E4B30; letter-spacing: .08em; margin-left: 6px">{{pl.small}}</span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="position: absolute; z-index: 3; left: calc(50% + 270px); top: 500px; width: min(360px, 40%); display: flex; flex-direction: column; gap: 12px; opacity: {{whenO}}; transform: translateY({{whenY}}); transition: opacity .5s, transform .7s cubic-bezier(.19,1,.22,1)">
+        <div style="background: rgba(255,251,246,.92); border: 1px solid rgba(201,150,43,.3); border-radius: 20px; padding: 16px 20px"><p style="margin: 0; font: 800 11px Montserrat, sans-serif; letter-spacing: .2em; color: #7A5812">WHEN TO USE</p><h4 style="margin: 6px 0 0; font: 700 17px Montserrat, sans-serif">After workout</h4><p style="margin: 4px 0 0; font: 500 14px/1.5 Montserrat, sans-serif; color: #5A3B26">Supports your post-workout nutrition.</p></div>
+        <div style="background: rgba(255,251,246,.92); border: 1px solid rgba(201,150,43,.3); border-radius: 20px; padding: 16px 20px"><p style="margin: 0; font: 800 11px Montserrat, sans-serif; letter-spacing: .2em; color: #7A5812">WHEN TO USE</p><h4 style="margin: 6px 0 0; font: 700 17px Montserrat, sans-serif">In the morning</h4><p style="margin: 4px 0 0; font: 500 14px/1.5 Montserrat, sans-serif; color: #5A3B26">A protein-rich start to your day.</p></div>
+        <div style="background: rgba(255,251,246,.92); border: 1px solid rgba(201,150,43,.3); border-radius: 20px; padding: 16px 20px"><p style="margin: 0; font: 800 11px Montserrat, sans-serif; letter-spacing: .2em; color: #7A5812">WHEN TO USE</p><h4 style="margin: 6px 0 0; font: 700 17px Montserrat, sans-serif">As a healthy snack</h4><p style="margin: 4px 0 0; font: 500 14px/1.5 Montserrat, sans-serif; color: #5A3B26">A convenient and nourishing option anytime.</p></div>
+      </div>
+
+      <p aria-hidden="true" style="position: absolute; z-index: 3; left: 0; right: 0; bottom: 56px; margin: 0; text-align: center; font: 700 12px Montserrat, sans-serif; letter-spacing: .2em; color: #7A5812; opacity: {{hintO}}; transition: opacity .3s">SCROLL TO MAKE YOUR SHAKE ↓</p>
+    </div>
+  </section>
+  <section ref="{{r7}}" class="{{c7}}" aria-labelledby="h-shop" style="position: relative; padding: 120px 0 130px; background: #F3EADC">
+    <div style="max-width: 1440px; margin: 0 auto; padding: 0 6%; display: flex; flex-wrap: wrap; gap: 60px; align-items: center">
+      <div style="flex: 1 1 460px; position: relative; aspect-ratio: 1 / .85; max-width: 620px">
+        <div aria-hidden="true" style="position: absolute; left: 8%; right: 8%; top: 8%; bottom: 2%; border-radius: 50%; background: radial-gradient(closest-side, rgba(201,150,43,.22), rgba(201,150,43,0))"></div>
+        <img class="fan fan1" src="/assets/product/sachet-front.webp" alt="" style="filter: drop-shadow(0 18px 24px rgba(74,36,22,.18))">
+        <img class="fan fan3" src="/assets/product/sachet-front.webp" alt="" style="filter: drop-shadow(0 18px 24px rgba(74,36,22,.18))">
+        <img class="fan fan2" src="/assets/product/sachet-front.webp" alt="VedikCare Protein Powder sachets" style="filter: drop-shadow(0 24px 30px rgba(74,36,22,.26))">
+      </div>
+      <div style="flex: 1 1 440px; max-width: 560px">
+        <p class="rv" style="margin: 0 0 14px; font: 700 13px Montserrat, sans-serif; letter-spacing: .22em; color: #7A5812; text-transform: uppercase">Shop</p>
+        <h2 id="h-shop" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(36px, 3.6vw, 54px); line-height: 1.08">
+          <span class="mask2"><span>VedikCare Protein Powder</span></span>
+          <span class="mask2"><span style="transition-delay: .1s; font-style: italic; color: #6B3218">Chocolate flavour</span></span>
+        </h2>
+        <p class="rv" style="transition-delay: .2s; margin: 18px 0 0; font: 600 16px Montserrat, sans-serif; color: #5A3B26">Box of 28 sachets × 36 g (1,008 g) · 24 g protein per sachet</p>
+        <div class="rv" style="transition-delay: .3s; display: flex; align-items: baseline; gap: 14px; margin-top: 24px; flex-wrap: wrap">
+          <span style="font: 800 44px Montserrat, sans-serif; color: #3B1D10">₹{{total}}</span>
+          <span style="font: 600 14px Montserrat, sans-serif; color: #6E4B30">≈ ₹89 per sachet · MRP</span>
+        </div>
+        <div class="rv" style="transition-delay: .35s; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px">
+          <span style="background: #FFFBF6; border: 1px solid rgba(201,150,43,.35); border-radius: 999px; padding: 7px 14px; font: 700 12px Montserrat, sans-serif">No added sugar</span>
+          <span style="background: #FFFBF6; border: 1px solid rgba(201,150,43,.35); border-radius: 999px; padding: 7px 14px; font: 700 12px Montserrat, sans-serif">No artificial sweeteners</span>
+          <span style="background: #FFFBF6; border: 1px solid rgba(201,150,43,.35); border-radius: 999px; padding: 7px 14px; font: 700 12px Montserrat, sans-serif">No fillers</span>
+          <span style="background: #FFFBF6; border: 1px solid rgba(201,150,43,.35); border-radius: 999px; padding: 7px 14px; font: 700 12px Montserrat, sans-serif; display: inline-flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 12px; height: 12px; border: 1.5px solid #2F6B2E; display: inline-flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2F6B2E"></span></span>Vegetarian</span>
+        </div>
+        <div class="rv" style="transition-delay: .45s; display: flex; gap: 14px; margin-top: 30px; flex-wrap: wrap; align-items: center">
+          <div style="display: flex; align-items: center; border: 2px solid #4A2416; border-radius: 999px; height: 56px">
+            <button type="button" aria-label="Decrease quantity" onClick="{{dec}}" style="width: 52px; height: 52px; background: transparent; border: 0; font: 700 22px Montserrat, sans-serif; color: #4A2416; cursor: pointer">−</button>
+            <span aria-live="polite" style="min-width: 34px; text-align: center; font: 800 18px Montserrat, sans-serif">{{qty}}</span>
+            <button type="button" aria-label="Increase quantity" onClick="{{inc}}" style="width: 52px; height: 52px; background: transparent; border: 0; font: 700 22px Montserrat, sans-serif; color: #4A2416; cursor: pointer">+</button>
+          </div>
+          <a href="#" style="text-decoration: none; background: #4A2416; color: #F6EEE4; font: 700 16px Montserrat, sans-serif; padding: 18px 32px; border-radius: 999px">Add to cart</a>
+          <a href="#" style="text-decoration: none; border: 2px solid #4A2416; color: #4A2416; font: 700 16px Montserrat, sans-serif; padding: 16px 28px; border-radius: 999px">Buy now</a>
+        </div>
+        <p class="rv" style="transition-delay: .55s; margin: 18px 0 0; font: 500 13px Montserrat, sans-serif; color: #6E4B30">Sold as a box of 28 — sachets are not sold individually. Secure payment via Razorpay.</p>
+      </div>
+    </div>
+  </section>
+  <footer ref="{{r8}}" class="{{c8}}" style="position: relative; background: #2B140B; color: #E9D3B0; padding: 0 0 36px; overflow: hidden">
+    <svg aria-hidden="true" width="100%" height="28" viewBox="0 0 1440 28" preserveAspectRatio="none" style="display: block; background: #F3EADC"><path d="M0 28 Q 720 -6 1440 28 Z" fill="#2B140B"></path><path d="M0 26 Q 720 -8 1440 26" fill="none" stroke="#C9962B" stroke-width="2.5"></path></svg>
+    <div style="max-width: 1440px; margin: 0 auto; padding: 60px 6% 0">
+      <div style="display: flex; flex-wrap: wrap; gap: 48px; justify-content: space-between">
+        <div class="rv" style="flex: 1 1 280px; max-width: 360px">
+          <div style="display: flex; align-items: center; gap: 10px"><img src="/assets/brand/logo-mark.webp" alt="" style="height: 48px; width: auto"><img src="/assets/brand/logo-wordmark-cream.webp" alt="VedikCare" style="height: 26px; width: auto"></div>
+          <p style="margin: 18px 0 0; font: 500 14px/1.6 Montserrat, sans-serif; color: #D8BF98">Natural Wellness &amp; Diet Support. Protein powder crafted with high-quality proteins, Indian botanicals and a probiotic.</p>
+        </div>
+        <nav aria-label="Footer" class="rv" style="transition-delay: .1s; flex: 0 1 180px; display: flex; flex-direction: column; gap: 12px">
+          <span style="font: 800 12px Montserrat, sans-serif; letter-spacing: .2em; color: #E9C46A">EXPLORE</span>
+          <a class="flink" href="#">Benefits</a><a class="flink" href="#">Ingredients</a><a class="flink" href="#">Nutrition</a><a class="flink" href="#">How to use</a><a class="flink" href="#">Shop</a>
+        </nav>
+        <div class="rv" style="transition-delay: .2s; flex: 1 1 260px; max-width: 320px; font: 500 13px/1.65 Montserrat, sans-serif; color: #D8BF98">
+          <span style="display: block; font: 800 12px Montserrat, sans-serif; letter-spacing: .2em; color: #E9C46A; margin-bottom: 12px">MARKETED BY</span>
+          Vedik Nutra (OPC) Pvt. Ltd.<br>FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Chorasi, SMC, Gujarat 395007<br>FSSAI Lic. No. 10726997001000
+        </div>
+        <div class="rv" style="transition-delay: .3s; flex: 1 1 260px; max-width: 320px; font: 500 13px/1.65 Montserrat, sans-serif; color: #D8BF98">
+          <span style="display: block; font: 800 12px Montserrat, sans-serif; letter-spacing: .2em; color: #E9C46A; margin-bottom: 12px">MANUFACTURED BY</span>
+          S. B. Biotech Herbals Pvt. Ltd.<br>16, G.I.D.C., Kabilpore, Navsari-396424 (Guj.), India<br>FSSAI Lic. No. 10718015000161
+        </div>
+      </div>
+      <div class="rv" style="transition-delay: .35s; margin-top: 44px; padding-top: 22px; border-top: 1px solid rgba(233,196,106,.2); font: 500 12.5px/1.65 Montserrat, sans-serif; color: #C9AE86; max-width: 980px">
+        <strong style="color: #E9D3B0">Allergen information:</strong> Contains milk. May contain traces of soy &amp; nuts. <strong style="color: #E9D3B0">Caution:</strong> Do not exceed the recommended daily usage. Pregnant or lactating women, individuals with food allergies or medical conditions should consult a healthcare professional before use. Keep out of reach of children.
+      </div>
+      <div aria-hidden="true" style="margin-top: 40px; overflow: hidden">
+        <div style="font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(80px, 15vw, 230px); line-height: .85; letter-spacing: -.02em; color: #3E1F10; transform: {{wordT}}; transition: transform 1.4s cubic-bezier(.19,1,.22,1); white-space: nowrap">VedikCare</div>
+      </div>
+      <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; font: 500 12px Montserrat, sans-serif; color: #A88E6A">
+        <span>© 2026 Vedik Nutra (OPC) Pvt. Ltd. All rights reserved.</span>
+        <span>Privacy · Terms · Shipping &amp; Returns</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":8450}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { seen: {}, active: 0, n1: 0, n2: 0, qty: 1, howP: 0 };
+    this.onScroll = () => {
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => {
+        this.raf = null;
+        const el = this.els.s6; if (!el) return;
+        const r = el.getBoundingClientRect();
+        const span = r.height - window.innerHeight;
+        const p = span <= 0 ? 1 : Math.min(1, Math.max(0, -r.top / span));
+        if (Math.abs(p - this.state.howP) > 0.002) this.setState({ howP: p });
+      });
+    };
+    this.els = {};
+    this.rowEls = [];
+    this.refs2 = {};
+    ['s2', 's3', 's4', 's5', 's6', 's7', 's8'].forEach((k) => { this.refs2[k] = (el) => { if (el) this.els[k] = el; }; });
+    this.rowRefs = [0, 1, 2, 3, 4].map((i) => (el) => { if (el) this.rowEls[i] = el; });
+  }
+  componentDidMount() {
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { this.setState({ howP: 1 }); } else { window.addEventListener('scroll', this.onScroll, { passive: true }); window.addEventListener('resize', this.onScroll); this.onScroll(); }
+    if (typeof IntersectionObserver === 'undefined') {
+      this.setState({ seen: { s2: 1, s3: 1, s4: 1, s5: 1, s6: 1, s7: 1, s8: 1 } }); this.countUp(); return;
+    }
+    this.io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const key = Object.keys(this.els).find((k) => this.els[k] === en.target);
+        if (key && !this.state.seen[key]) {
+          this.setState({ seen: Object.assign({}, this.state.seen, { [key]: 1 }) });
+          if (key === 's4') this.countUp();
+          this.io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.18 });
+    Object.values(this.els).forEach((el) => this.io.observe(el));
+    this.rowIo = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (en.isIntersecting) { const i = this.rowEls.indexOf(en.target); if (i >= 0) this.setState({ active: i }); }
+      });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    this.rowEls.forEach((el) => el && this.rowIo.observe(el));
+  }
+  componentWillUnmount() { window.removeEventListener('scroll', this.onScroll); window.removeEventListener('resize', this.onScroll); this.raf && cancelAnimationFrame(this.raf); this.io && this.io.disconnect(); this.rowIo && this.rowIo.disconnect(); clearInterval(this.cnt); }
+  countUp() {
+    const t0 = Date.now();
+    clearInterval(this.cnt);
+    this.cnt = setInterval(() => {
+      const k = Math.min(1, (Date.now() - t0 - 300) / 1300);
+      if (k < 0) return;
+      const e = 1 - Math.pow(1 - k, 3);
+      this.setState({ n1: Math.round(24 * e), n2: Math.round(138 * e) });
+      if (k >= 1) clearInterval(this.cnt);
+    }, 40);
+  }
+  renderVals() {
+    const { seen, active } = this.state;
+    const cls = (k) => (seen[k] ? 'in' : '');
+    const icons = {
+      scoop: 'M4 14h9a4 4 0 0 0 4-4V7H4v7zM17 9h3M3 3l18 18',
+      bag: 'M4 8h16v12H4zM9 8V5h6v3M4 13h16',
+      shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5L16 9.5',
+      cal: 'M4 6h16v14H4zM8 3v5M16 3v5M4 10h16M9 15l2 2 4-4',
+      clock: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M10 3h4M3 9h3M2 13h4',
+      bolt: 'M13 2L4 14h7l-1 8 9-12h-7l1-8z',
+      muscle: 'M6 15c0-5 3-9 7-9 2 0 3 1 3 3s-2 2-3 2c3 0 6 2 6 6 0 3-3 5-7 5H9c-2 0-3-1-3-3z',
+      leaf: 'M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7',
+      gut: 'M8 4c-3 0-4 3-4 5s2 3 4 3 4 1 4 3-2 3-4 3M16 4c3 0 4 3 4 5s-2 3-4 3-4 1-4 3 2 3 4 3'
+    };
+    const uspData = [
+      ['scoop', 'No measuring hassle', 'Pre-measured 36 g serving in every sachet — no scoop, no spills, no guesswork.'],
+      ['bag', 'Easy to carry', 'Slip one in your bag for travel, office or the gym.'],
+      ['shield', 'Hygienically packed', 'Individually sealed to keep every serve fresh and clean.'],
+      ['cal', 'Portion control', 'The right amount, every time — 24 g protein per sachet.'],
+      ['clock', 'Quick & easy', 'Just mix, shake and enjoy.']
+    ];
+    const usps = uspData.map(([ic, title, text], i) => ({
+      num: '0' + (i + 1), icon: icons[ic], title, text, ref: this.rowRefs[i], delay: (0.12 + i * 0.08).toFixed(2) + 's',
+      numColor: active === i ? '#C9962B' : 'rgba(122,88,18,.3)', iconBg: active === i ? '#F3E3C8' : 'transparent'
+    }));
+    const L = [
+      ['/assets/ingredients/pea.webp', 'Pea Protein Isolate', 'A high-quality plant protein source.'],
+      ['/assets/ingredients/mung.webp', 'Mung Bean Protein', 'A natural & light protein for daily nutrition.'],
+      ['/assets/ingredients/whey.webp', 'Whey Protein Concentrate', 'A complete protein with essential amino acids.'],
+      ['/assets/ingredients/moringa.webp', 'Moringa Powder', 'A nutrient-rich superfood.']
+    ];
+    const R = [
+      ['/assets/ingredients/monk.webp', 'Monk Fruit', 'A plant-based, zero-calorie natural sweetener.'],
+      ['/assets/ingredients/pumpkin.webp', 'Pumpkin Seed Powder', 'A natural source of protein and nutrients.'],
+      ['/assets/ingredients/fenugreek.webp', 'Fenugreek & Vijaysar', 'Valued traditional herbs in Indian wellness routines.'],
+      ['', 'Probiotic Blend', 'Bacillus coagulans (MTCC 5856), 1 billion CFU per serving.']
+    ];
+    const ingLeft = L.map(([src, name, text], i) => ({ src, name, text, delay: (0.2 + i * 0.1).toFixed(2) + 's' }));
+    const ingRight = R.map(([src, name, text], i) => ({ src: src || false, badge: !src, name, text, delay: (0.25 + i * 0.1).toFixed(2) + 's' }));
+    const rows = [
+      ['Energy', '384 kcal', '138 kcal', '6.9%'], ['Protein', '66.6 g', '24 g', '44.44%'], ['Carbohydrate', '14.3 g', '5.2 g', '1.73%'],
+      ['Total sugar', '3.5 g', '1.3 g', '**'], ['Added sugar', '0 g', '0 g', '0.0%'], ['Dietary fibre', '5.3 g', '1.9 g', '6.33%'],
+      ['Total fat', '6.8 g', '2.4 g', '3.58%'], ['Saturated fat', '2.0 g', '0.7 g', '3.18%'], ['Trans fat', '0 g', '0 g', '0.0%'],
+      ['Cholesterol', '18 mg', '6.5 mg', '**'], ['Sodium', '60 mg', '22 mg', '1.1%'], ['Probiotic (B. coagulans)', '2.77 billion CFU', '1 billion CFU', '**']
+    ];
+    const s4 = !!seen.s4;
+    const nut = rows.map(([k, a, b, c], i) => ({ k, a, b, c, w: k === 'Protein' ? 800 : 600, o: s4 ? 1 : 0, t: s4 ? 'none' : 'translateY(10px)', d: (0.35 + i * 0.05).toFixed(2) + 's' }));
+    const benData = [
+      ['bolt', 'Energy support', 'A protein-rich serve to keep you going through the day.'],
+      ['muscle', 'Muscle recovery', '24 g protein per sachet for your post-workout nutrition.'],
+      ['leaf', 'Daily nutrition', 'Multi-source proteins plus moringa, pumpkin seed and herbs.'],
+      ['gut', 'Gut friendly', 'With a probiotic — Bacillus coagulans, 1 billion CFU per serving.']
+    ];
+    const benefits = benData.map(([ic, title, text], i) => ({ icon: icons[ic], title, text, delay: (0.15 + i * 0.1).toFixed(2) + 's' }));
+    const p = this.state.howP;
+    const cl = (x) => Math.max(0, Math.min(1, x));
+    const ez = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const l1 = cl(p / 0.33), l2 = cl((p - 0.33) / 0.33), l3 = cl((p - 0.66) / 0.34);
+    const step = p < 0.33 ? 0 : (p < 0.66 ? 1 : 2);
+    let sx, sy, sr;
+    if (step === 0) { const e = ez(cl(l1 / 0.7)); sx = lerp(-420, -56, e); sy = lerp(-300, -384, e); sr = lerp(-18, 110, e); }
+    else if (step === 1) { sx = -56; sy = -384; sr = 110 + Math.sin(l2 * Math.PI * 6) * 2; }
+    else { const e = ez(cl(l3 / 0.4)); sx = lerp(-56, -190, e); sy = lerp(-384, 100, e); sr = lerp(110, -8, e); }
+    const FR = ["/assets/howto/frames/how_00.webp", "/assets/howto/frames/how_01.webp", "/assets/howto/frames/how_02.webp", "/assets/howto/frames/how_03.webp", "/assets/howto/frames/how_04.webp", "/assets/howto/frames/how_05.webp", "/assets/howto/frames/how_06.webp", "/assets/howto/frames/how_07.webp", "/assets/howto/frames/how_08.webp", "/assets/howto/frames/how_09.webp", "/assets/howto/frames/how_10.webp", "/assets/howto/frames/how_11.webp", "/assets/howto/frames/how_12.webp", "/assets/howto/frames/how_13.webp", "/assets/howto/frames/how_14.webp", "/assets/howto/frames/how_15.webp", "/assets/howto/frames/how_16.webp", "/assets/howto/frames/how_17.webp", "/assets/howto/frames/how_18.webp", "/assets/howto/frames/how_19.webp", "/assets/howto/frames/how_20.webp", "/assets/howto/frames/how_21.webp", "/assets/howto/frames/how_22.webp", "/assets/howto/frames/how_23.webp", "/assets/howto/frames/how_24.webp", "/assets/howto/frames/how_25.webp", "/assets/howto/frames/how_26.webp", "/assets/howto/frames/how_27.webp", "/assets/howto/frames/how_28.webp", "/assets/howto/frames/how_29.webp", "/assets/howto/frames/how_30.webp", "/assets/howto/frames/how_31.webp", "/assets/howto/frames/how_32.webp", "/assets/howto/frames/how_33.webp", "/assets/howto/frames/how_34.webp", "/assets/howto/frames/how_35.webp", "/assets/howto/frames/how_36.webp", "/assets/howto/frames/how_37.webp", "/assets/howto/frames/how_38.webp", "/assets/howto/frames/how_39.webp", "/assets/howto/frames/how_40.webp", "/assets/howto/frames/how_41.webp", "/assets/howto/frames/how_42.webp", "/assets/howto/frames/how_43.webp", "/assets/howto/frames/how_44.webp", "/assets/howto/frames/how_45.webp"];
+    const SURF = [589, 589, 589, 589, 589, 589, 586, 586, 586, 586, 582, 582, 576, 574, 574, 572, 572, 564, 560, 552, 548, 540, 530, 520, 518, 506, 502, 496, 494, 490, 490, 486, 486, 484, 484, 484, 484, 484, 484, 484, 484, 484, 484, 484, 484, 484];
+    let jf;
+    if (step === 0) jf = lerp(0, 6, cl((l1 - 0.6) / 0.4));
+    else if (step === 1) jf = lerp(6, 29, l2);
+    else jf = lerp(29, 45, cl(l3 / 0.8));
+    const j = Math.round(jf);
+    const howFrames = FR.map((id, i) => ({ src: id, o: i === j ? 1 : 0 }));
+    const stepData = [['01', 'Pour', 'Empty 1 sachet (approx. 36 g) into 200 ml water or milk.'], ['02', 'Shake', 'Shake well or use a blender to mix.'], ['03', 'Enjoy', 'Your thick & creamy protein shake is ready.']];
+    const steps = stepData.map(([num, title, text], i) => ({ num, title, text, o: step === i ? 1 : 0, y: i < step ? '-30px' : (i > step ? '30px' : '0px') }));
+    const nodes = [0, 0.5, 1].map((t, i) => ({ top: `calc(${t * 100}% - 8px)`, bg: p >= [0, 0.33, 0.66][i] ? '#C9962B' : '#F3EADC', s: step === i ? 1.3 : 1 }));
+    const pillData = [['24g', 'PROTEIN'], ['0g', 'ADDED SUGAR'], ['138', 'KCAL / SERVE']];
+    const pills = pillData.map(([big, small], i) => { const on = l3 > 0.42 + i * 0.12; return { big, small, o: on ? 1 : 0, x: on ? '0px' : '30px', s: on ? 1 : 0.85 }; });
+    const powder = Array.from({ length: 22 }, (_, i) => { const sz = 2 + ((i * 37) % 5) * 0.8; return { style: `left: ${(i * 29) % 100}%; width: ${sz}px; height: ${sz}px; --dx: ${((i * 53) % 17) - 8}px; animation-delay: ${(i * 0.041).toFixed(2)}s` }; });
+    const c0 = [241, 230, 214], c1 = [232, 213, 188];
+    const howBg = `rgb(${c0.map((v, i) => Math.round(lerp(v, c1[i], p))).join(',')})`;
+    const qty = this.state.qty;
+    return {
+      r2: this.refs2.s2, r3: this.refs2.s3, r4: this.refs2.s4, r5: this.refs2.s5, r6: this.refs2.s6, r7: this.refs2.s7, r8: this.refs2.s8,
+      c2: cls('s2'), c3: cls('s3'), c4: cls('s4'), c5: cls('s5'), c6: cls('s6'), c7: cls('s7'), c8: cls('s8'),
+      usps, ingLeft, ingRight, nut, benefits,
+      howBg, steps, nodes, pills, powder,
+      stripX: `${(-p * 38).toFixed(2)}%`,
+      glowA: (0.12 + 0.28 * l3).toFixed(3),
+      railH: `${(p * 100).toFixed(1)}%`,
+      sx: sx.toFixed(1), sy: sy.toFixed(1), sr: sr.toFixed(1),
+      howFrames,
+      fd: Math.round(225 + (SURF[j] - 300) * 0.601 - 200),
+      pouringNow: j >= 1 && j <= 28 && ((step === 0 && l1 > 0.62) || step === 1),
+      glassS: (1 + 0.06 * ez(l3)).toFixed(3),
+      whenO: l3 > 0.72 ? 1 : 0, whenY: l3 > 0.72 ? '0px' : '24px',
+      hintO: p < 0.04 ? 1 : 0,
+      advTilt: `rotate(${(-8 + active * 4).toFixed(0)}deg) translateY(${(active % 2) * -6}px)`,
+      n1: this.state.n1, n2: this.state.n2,
+      qty, total: (2499 * qty).toLocaleString('en-IN'),
+      dec: () => this.setState({ qty: Math.max(1, qty - 1) }),
+      inc: () => this.setState({ qty: Math.min(10, qty + 1) }),
+      wordT: seen.s8 ? 'translateY(0)' : 'translateY(60%)'
+    };
+  }
+}
+</script>
+</body>
+</html>

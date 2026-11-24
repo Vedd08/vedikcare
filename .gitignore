@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Design source: only the approved design + source video are tracked
+design-source/*
+!design-source/approved-design/
+!design-source/video/

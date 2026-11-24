@@ -1,15 +1,16 @@
 /**
  * ─────────────────────────────────────────────────────────────────────────────
  *  VedikCare — all homepage copy, facts and asset paths live here.
- *  Change text in this file; components read from it and never hard-code copy.
+ *  Source of truth: design-source/approved-design/ (client-approved 24 Nov 2026).
+ *  Components read from this file and never hard-code copy.
  *
- *  COMPLIANCE: only facts supplied by the client are used. Do not add
- *  testimonials, ratings, certifications or new health claims.
+ *  COMPLIANCE: only facts from the pack / catalogue. No cures, treatments or
+ *  diabetes claims, no invented ratings or badges.
  *  "Helps maintain healthy blood sugar levels" must stay worded exactly so.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
-// TODO: confirm with client — the box shows MRP ₹2,499 for 28 sachets.
+// TODO: confirm with client — the box mockup shows MRP ₹2,499 for 28 sachets.
 export const PRICE = {
   amount: 2499,
   currency: 'INR',
@@ -17,22 +18,40 @@ export const PRICE = {
   label: 'MRP',
 } as const
 
-// TODO: confirm with client — replace with the real checkout / product URL.
-export const CHECKOUT_URL = '#shop'
+export const SACHETS_PER_BOX = 28
+export const MAX_QTY = 10
 
 export const formatINR = (n: number) => new Intl.NumberFormat('en-IN').format(n)
 
-/** Drop files into /public/assets/ with exactly these names. */
+/** Every image the homepage uses. All files live in /public/assets/. */
 export const assets = {
-  logo: { src: '/assets/logo.png', label: 'Logo', ratio: '3 / 1' },
-  sachetFront: { src: '/assets/sachet-front.webp', label: 'Front sachet (transparent)', ratio: '11 / 16' },
-  sachetBack: { src: '/assets/sachet-back.webp', label: 'Back sachet (transparent)', ratio: '11 / 16' },
-  box: { src: '/assets/box.webp', label: 'Box of 28 sachets (transparent)', ratio: '4 / 3' },
-  lifestyle1: { src: '/assets/lifestyle-1.webp', label: 'Lifestyle — after workout', ratio: '4 / 5' },
-  lifestyle2: { src: '/assets/lifestyle-2.webp', label: 'Lifestyle — morning', ratio: '4 / 5' },
-  lifestyle3: { src: '/assets/lifestyle-3.webp', label: 'Lifestyle — healthy snack', ratio: '4 / 5' },
-  ogImage: { src: '/assets/og-image.jpg', label: 'Social share image 1200×630', ratio: '1200 / 630' },
+  logoMark: '/assets/brand/logo-mark.webp', // 326×220
+  wordmark: '/assets/brand/logo-wordmark.webp', // 559×110
+  wordmarkCream: '/assets/brand/logo-wordmark-cream.webp',
+  // TODO: replace with a new 1200×630 image based on the new hero.
+  ogImage: '/assets/brand/og-image.jpg',
+  sachetFront: '/assets/product/sachet-front.webp', // 620×908
+  sachetTornBody: '/assets/product/sachet-torn-body.webp', // 620×908, top transparent
+  sachetFlap: '/assets/product/sachet-flap.webp', // 620×74
+  glassMilk: '/assets/hero/glass-milk.webp', // 416×915
+  glassShake: '/assets/hero/glass-shake.webp', // 416×915, same framing
+  howtoFramesJson: '/assets/howto/frames.json',
+  /** Low-res placeholders — swap for hi-res files with the same names. */
+  ingredient: {
+    pea: '/assets/ingredients/pea.webp',
+    mung: '/assets/ingredients/mung.webp',
+    whey: '/assets/ingredients/whey.webp',
+    moringa: '/assets/ingredients/moringa.webp',
+    monk: '/assets/ingredients/monk.webp',
+    pumpkin: '/assets/ingredients/pumpkin.webp',
+    fenugreek: '/assets/ingredients/fenugreek.webp',
+    vijaysar: '/assets/ingredients/vijaysar.webp',
+  },
 } as const
+
+export type IconName = 'scoop' | 'bag' | 'shield' | 'cal' | 'clock' | 'bolt' | 'muscle' | 'leaf' | 'gut'
+
+const ing = assets.ingredient
 
 export const site = {
   brand: {
@@ -41,13 +60,14 @@ export const site = {
   },
 
   product: {
-    name: 'Protein Powder',
-    flavour: 'Chocolate',
+    name: 'VedikCare Protein Powder',
+    flavour: 'Chocolate flavour',
     fullName: 'VedikCare Protein Powder – Chocolate Flavour',
     sachetGrams: 36,
-    sachetsPerBox: 28,
+    sachetsPerBox: SACHETS_PER_BOX,
     netGrams: 1008,
     proteinPerSachet: 24,
+    kcalPerSachet: 138,
   },
 
   nav: [
@@ -55,212 +75,246 @@ export const site = {
     { label: 'Ingredients', href: '#ingredients' },
     { label: 'Nutrition', href: '#nutrition' },
     { label: 'How to Use', href: '#how-to-use' },
-    { label: 'Shop', href: '#shop' },
   ],
-  navCta: { label: 'Buy Now', href: '#shop' },
+  navCta: { label: 'Shop Sachets', href: '#shop' },
+
+  intro: {
+    skip: 'Skip intro',
+    loadingLabel: 'Loading VedikCare',
+    words: [
+      { word: 'Pea protein', note: 'PLANT POWER' },
+      { word: 'Moringa', note: 'GREEN GOODNESS' },
+      { word: 'Monk fruit', note: 'NATURAL SWEETNESS' },
+      { word: 'Probiotics', note: '1 BILLION CFU' },
+    ],
+    chips: [ing.pea, ing.moringa, ing.monk, ing.fenugreek, ing.pumpkin, ing.vijaysar, ing.mung, ing.whey],
+    tagline: 'Natural Wellness & Diet Support',
+    promise: '24g protein. Zero added sugar.',
+  },
 
   hero: {
-    eyebrow: 'Protein Powder · Chocolate Flavour',
-    titleLines: ['24g Protein.', 'Zero Added Sugar.'],
-    subline: 'Chocolate protein, crafted with Indian botanicals.',
-    primaryCta: { label: 'Shop Now', href: '#shop' },
-    secondaryCta: { label: "See What's Inside", href: '#ingredients' },
-    facts: ['Vegetarian', '36 g single-serve sachet', 'Probiotic · 1 billion CFU'],
-    badge: '24 G PROTEIN • SINGLE SERVE • ',
-    badgeCenter: '24g',
-    scrollCue: 'Scroll',
+    eyebrow: 'Chocolate Protein · Single Serve',
+    titleLines: ['One sachet.', 'One perfect'],
+    titleAccent: 'shake.',
+    subline: '24g protein. Zero added sugar. Crafted with Indian botanicals.',
+    primaryCta: { label: 'Shop Sachets →', href: '#shop' },
+    secondaryCta: { label: 'See What’s Inside', href: '#ingredients' },
+    stats: [
+      { value: 24, unit: 'g', label: 'Protein per serve' },
+      { value: 0, unit: 'g', label: 'Added sugar' },
+      { value: 36, unit: 'g', label: 'Single-serve sachet' },
+    ],
+    stageLabel: 'Tear open the sachet',
+    tearLabel: 'Tear the sachet open',
+    dragHint: 'Drag to tear',
+    swipeHint: 'Swipe to tear',
+    stepWords: { tear: 'Tear.', pour: 'Pour.', crave: 'Crave.' },
+    pourAgain: 'Pour again ↻',
+    sachetAlt: 'VedikCare Protein Powder chocolate sachet, 36 g',
+    glassAlt: 'A glass of milk',
+    servingSuggestion: 'Serving suggestion',
+    sticker: 'EK SACHET • POORA SWAAD • ',
+    orbit: [
+      { name: 'Pea protein', src: ing.pea, deg: 200 },
+      { name: 'Monk fruit', src: ing.monk, deg: 255 },
+      { name: 'Pumpkin seed', src: ing.pumpkin, deg: 320 },
+      { name: 'Fenugreek', src: ing.fenugreek, deg: 25 },
+      { name: 'Moringa', src: ing.moringa, deg: 115 },
+      { name: 'Vijaysar', src: ing.vijaysar, deg: 160 },
+    ],
+    reward: [
+      { big: '24g', small: 'PROTEIN' },
+      { big: '0g', small: 'ADDED SUGAR' },
+      { big: '138', small: 'KCAL / SERVE' },
+    ],
   },
 
-  marquee: ['No Added Sugar', 'No Artificial Sweeteners', 'No Fillers', '24g Protein', 'Single Serve'],
+  marquee: ['NO ADDED SUGAR', 'NO ARTIFICIAL SWEETENERS', 'NO FILLERS', '24G PROTEIN', 'SINGLE SERVE', 'CHOCOLATE FLAVOUR'],
 
-  oneSachet: {
-    eyebrow: 'Pre-measured · 36 g',
-    title: ['One Sachet.', 'One Serving.'],
-    note: '1 sachet = 1 serving = 36 g',
+  advantage: {
+    id: 'advantage',
+    eyebrow: 'The sachet advantage',
+    titleLines: ['One sachet.', 'One serving.'],
+    titleAccent: 'Total convenience.',
+    sachetAlt: 'VedikCare Protein Powder chocolate sachet, 36 g',
     usps: [
-      { icon: 'measure', title: 'No measuring hassle', text: 'Pre-measured 36 g in every sachet.' },
-      { icon: 'carry', title: 'Easy to carry', text: 'Slips into a bag, a desk drawer or a gym kit.' },
-      { icon: 'shield', title: 'Hygienically packed', text: 'Each serving sealed in its own sachet.' },
-      { icon: 'portion', title: 'Portion control', text: 'The same 36 g serving, every time.' },
-      { icon: 'quick', title: 'Quick & easy', text: 'Tear, pour, shake. That’s it.' },
-    ],
-  },
-
-  benefits: {
-    eyebrow: 'On the box',
-    title: 'Benefits',
-    items: [
-      { icon: 'muscle', label: 'Muscle Recovery' },
-      { icon: 'gut', label: 'Gut Friendly' },
-      { icon: 'soluble', label: 'Quickly Soluble' },
-      { icon: 'probiotic', label: 'Probiotics Blend' },
-    ],
-    claims: ['No added sugar', 'No artificial sweeteners', 'No fillers'],
+      {
+        icon: 'scoop',
+        title: 'No measuring hassle',
+        text: 'Pre-measured 36 g serving in every sachet — no scoop, no spills, no guesswork.',
+      },
+      { icon: 'bag', title: 'Easy to carry', text: 'Slip one in your bag for travel, office or the gym.' },
+      { icon: 'shield', title: 'Hygienically packed', text: 'Individually sealed to keep every serve fresh and clean.' },
+      { icon: 'cal', title: 'Portion control', text: 'The right amount, every time — 24 g protein per sachet.' },
+      { icon: 'clock', title: 'Quick & easy', text: 'Just mix, shake and enjoy.' },
+    ] satisfies { icon: IconName; title: string; text: string }[],
   },
 
   inside: {
-    eyebrow: "What's inside",
-    title: 'Every sachet, ingredient by ingredient.',
-    intro: 'A plant + dairy protein blend, six Indian botanicals, a probiotic, monk fruit and cocoa.',
-    hint: 'Keep scrolling',
-    groups: [
-      {
-        id: 'proteins',
-        title: 'Plant & Dairy Proteins',
-        line: 'Three proteins, 24 g in every sachet.',
-        items: [
-          { art: 'pea', name: 'Pea Protein Isolate', text: 'Plant protein drawn from yellow peas.' },
-          { art: 'mung', name: 'Mung Bean Protein', text: 'Plant protein from green gram, a staple of Indian kitchens.' },
-          { art: 'milk', name: 'Whey Protein Concentrate', text: 'Dairy protein from milk.' },
-        ],
-      },
-      {
-        id: 'botanicals',
-        title: 'Indian Botanicals',
-        line: 'Six ingredients familiar to Indian kitchens.',
-        items: [
-          { art: 'moringa', name: 'Moringa', text: 'Leaves of the drumstick tree.' },
-          { art: 'fenugreek', name: 'Fenugreek', text: 'Methi — a familiar spice and leaf in Indian cooking.' },
-          { art: 'vijaysar', name: 'Vijaysar', text: 'Heartwood of the Indian kino tree, a traditional Indian botanical.' },
-          { art: 'cumin', name: 'Cumin', text: 'Jeera — the warm, earthy seed in every Indian kitchen.' },
-          { art: 'ajwain', name: 'Ajwain', text: 'Carom seeds with a bright, thyme-like aroma.' },
-          { art: 'pumpkin', name: 'Pumpkin Seed', text: 'Seeds of the pumpkin, ground into the blend.' },
-        ],
-      },
-      {
-        id: 'probiotic',
-        title: 'Probiotic',
-        line: '1 billion CFU per serving.',
-        items: [
-          {
-            art: 'probiotic',
-            name: 'Bacillus coagulans MTCC 5856',
-            text: 'A spore-forming probiotic strain — 1 billion CFU in every serving.',
-          },
-        ],
-      },
-      {
-        id: 'sweet',
-        title: 'Monk Fruit & Cocoa',
-        line: 'Chocolatey and sweet, with no added sugar.',
-        items: [
-          { art: 'monk', name: 'Monk Fruit Extract', text: 'Sweetness from monk fruit — no artificial sweeteners.' },
-          { art: 'cocoa', name: 'Cocoa Powder', text: 'Real cocoa for a rich chocolate flavour.' },
-        ],
-      },
+    id: 'ingredients',
+    eyebrow: 'What’s inside',
+    titleLines: ['Proteins, herbs'],
+    titleAccent: '& probiotics.',
+    intro:
+      'A powerful blend of plant and dairy proteins, traditional Indian botanicals and a probiotic — sweetened naturally with monk fruit.',
+    sachetAlt: 'VedikCare Protein Powder sachet',
+    left: [
+      { src: ing.pea, name: 'Pea Protein Isolate', text: 'A high-quality plant protein source.' },
+      { src: ing.mung, name: 'Mung Bean Protein', text: 'A natural & light protein for daily nutrition.' },
+      { src: ing.whey, name: 'Whey Protein Concentrate', text: 'A complete protein with essential amino acids.' },
+      { src: ing.moringa, name: 'Moringa Powder', text: 'A nutrient-rich superfood.' },
     ],
+    right: [
+      { src: ing.monk, name: 'Monk Fruit', text: 'A plant-based, zero-calorie natural sweetener.' },
+      { src: ing.pumpkin, name: 'Pumpkin Seed Powder', text: 'A natural source of protein and nutrients.' },
+      { src: ing.fenugreek, name: 'Fenugreek & Vijaysar', text: 'Valued traditional herbs in Indian wellness routines.' },
+      { src: null, name: 'Probiotic Blend', text: 'Bacillus coagulans (MTCC 5856), 1 billion CFU per serving.' },
+    ] as { src: string | null; name: string; text: string }[],
+    probioticBadge: { big: '1B', small: 'CFU' },
+    tags: ['Multi-source protein blend', 'Herbal goodness', 'Naturally sweetened with monk fruit', 'Probiotic support'],
   },
 
   nutrition: {
-    eyebrow: 'Nutrition',
-    title: 'Per 36 g serving.',
+    id: 'nutrition',
+    eyebrow: 'Nutrition per 36 g sachet',
+    titleLines: ['Complete nutrition'],
+    titleAccent: 'in every serve.',
     stats: [
-      { value: 24, unit: 'g', label: 'Protein', countUp: true },
-      { value: 138, unit: 'kcal', label: 'Energy', countUp: true },
-      { value: 0, unit: 'g', label: 'Added sugar', countUp: false },
-      { value: 1, unit: 'billion CFU', label: 'Probiotic', countUp: false },
-    ],
-    tableTitle: 'Nutritional Information',
-    tableServing: 'Per serving (36 g)',
-    servingGrams: 36,
-    barNote: 'Gold bars show each nutrient’s share of the 36 g serving by weight.',
+      { countTo: 24, suffix: 'g', label: 'Protein' },
+      { countTo: 138, suffix: '', label: 'kcal energy' },
+      { text: '0g', label: 'Added sugar' },
+      { text: '1 billion', label: 'Probiotic CFU' },
+    ] as { countTo?: number; suffix?: string; text?: string; label: string }[],
+    tableTitle: 'NUTRITION INFORMATION',
+    tableServing: 'Serving size: 36 g · 28 per pack',
+    columns: ['NUTRIENT', 'PER 100 G', 'PER SERVE', '%RDA'],
     rows: [
-      { name: 'Energy', value: '138 kcal' },
-      { name: 'Protein', value: '24 g', grams: 24 },
-      { name: 'Carbohydrate', value: '5.2 g', grams: 5.2 },
-      { name: 'Total sugar', value: '1.3 g', grams: 1.3, indent: true },
-      { name: 'Added sugar', value: '0 g', grams: 0, indent: true },
-      { name: 'Dietary fibre', value: '1.9 g', grams: 1.9 },
-      { name: 'Total fat', value: '2.4 g', grams: 2.4 },
-      { name: 'Saturated fat', value: '0.7 g', grams: 0.7, indent: true },
-      { name: 'Trans fat', value: '0 g', grams: 0, indent: true },
-      { name: 'Cholesterol', value: '6.5 mg' },
-      { name: 'Sodium', value: '22 mg' },
-      { name: 'Probiotic', value: '1 billion CFU' },
-    ],
+      ['Energy', '384 kcal', '138 kcal', '6.9%'],
+      ['Protein', '66.6 g', '24 g', '44.44%'],
+      ['Carbohydrate', '14.3 g', '5.2 g', '1.73%'],
+      ['Total sugar', '3.5 g', '1.3 g', '**'],
+      ['Added sugar', '0 g', '0 g', '0.0%'],
+      ['Dietary fibre', '5.3 g', '1.9 g', '6.33%'],
+      ['Total fat', '6.8 g', '2.4 g', '3.58%'],
+      ['Saturated fat', '2.0 g', '0.7 g', '3.18%'],
+      ['Trans fat', '0 g', '0 g', '0.0%'],
+      ['Cholesterol', '18 mg', '6.5 mg', '**'],
+      ['Sodium', '60 mg', '22 mg', '1.1%'],
+      ['Probiotic (B. coagulans)', '2.77 billion CFU', '1 billion CFU', '**'],
+    ] as [string, string, string, string][],
+    footnote:
+      '%RDA calculated as per 2000 kcal diet for men at sedentary work as per ICMR-NIN 2020 Guidelines. ** %RDA value not established.',
   },
 
-  audience: {
-    eyebrow: "Who it's for",
-    title: 'Made for everyday routines.',
-    tiles: [
-      { icon: 'people', title: 'Men & Women', text: 'One sachet, one serving, for adults alike.' },
-      {
-        icon: 'drop',
-        title: 'Healthy blood sugar support',
-        text: 'Helps maintain healthy blood sugar levels. No added sugar, sweetened with monk fruit extract.',
-      },
-      { icon: 'sun', title: 'Daily energy', text: '138 kcal and 24 g protein in every sachet.' },
-      { icon: 'scoop', title: 'Protein diet', text: '24 g protein per sachet, pre-measured.' },
+  why: {
+    id: 'benefits',
+    eyebrow: 'Why VedikCare',
+    titleLines: ['Protein for your'],
+    titleAccent: 'everyday wellness.',
+    intro:
+      'High-quality proteins, natural herbs and a probiotic blend to support your daily nutrition and active lifestyle.',
+    benefits: [
+      { icon: 'bolt', title: 'Energy support', text: 'A protein-rich serve to keep you going through the day.' },
+      { icon: 'muscle', title: 'Muscle recovery', text: '24 g protein per sachet for your post-workout nutrition.' },
+      { icon: 'leaf', title: 'Daily nutrition', text: 'Multi-source proteins plus moringa, pumpkin seed and herbs.' },
+      { icon: 'gut', title: 'Gut friendly', text: 'With a probiotic — Bacillus coagulans, 1 billion CFU per serving.' },
+    ] satisfies { icon: IconName; title: string; text: string }[],
+    whoTitle: 'WHO CAN USE IT',
+    who: [
+      'For men & women',
+      'Helps maintain healthy blood sugar levels',
+      'Supports daily energy',
+      'Supports a protein diet',
     ],
   },
 
   howTo: {
+    id: 'how-to-use',
     eyebrow: 'How to use',
-    title: 'Pour. Shake. Enjoy.',
+    title: 'Make your shake.',
+    strip: 'Pour · Shake · Enjoy · Pour · Shake · Enjoy · Pour · Shake · Enjoy ·',
     steps: [
-      { art: 'pour', title: 'Pour', text: 'Pour 1 sachet (approx. 36 g) into 200 ml water or warm milk.' },
-      { art: 'shake', title: 'Shake', text: 'Shake well or blend.' },
-      { art: 'enjoy', title: 'Enjoy', text: 'Enjoy your thick & creamy shake.' },
+      { num: '01', title: 'Pour', text: 'Empty 1 sachet (approx. 36 g) into 200 ml water or milk.' },
+      { num: '02', title: 'Shake', text: 'Shake well or use a blender to mix.' },
+      { num: '03', title: 'Enjoy', text: 'Your thick & creamy protein shake is ready.' },
     ],
-  },
-
-  whenTo: {
-    eyebrow: 'When to use',
-    title: 'Fits into your day.',
-    cards: [
-      { image: 'lifestyle1', title: 'After Workout', text: '24 g protein, ready in one shake.' },
-      { image: 'lifestyle2', title: 'In the Morning', text: 'Start the day with a thick, chocolatey shake.' },
-      { image: 'lifestyle3', title: 'As a Healthy Snack', text: '138 kcal with no added sugar, easy to carry.' },
+    glassLabel: 'Cocoa powder pouring into a glass of milk and blending into a creamy chocolate shake',
+    sachetAlt: 'Opened VedikCare sachet',
+    servingSuggestion: 'Serving suggestion',
+    pills: [
+      { big: '24g', small: 'PROTEIN' },
+      { big: '0g', small: 'ADDED SUGAR' },
+      { big: '138', small: 'KCAL / SERVE' },
     ],
+    whenLabel: 'WHEN TO USE',
+    when: [
+      { title: 'After workout', text: 'Supports your post-workout nutrition.' },
+      { title: 'In the morning', text: 'A protein-rich start to your day.' },
+      { title: 'As a healthy snack', text: 'A convenient and nourishing option anytime.' },
+    ],
+    scrollHint: 'SCROLL TO MAKE YOUR SHAKE ↓',
   },
 
   shop: {
+    id: 'shop',
     eyebrow: 'Shop',
-    title: 'Protein Powder',
-    flavour: 'Chocolate Flavour',
-    packLine: '28 sachets × 36 g',
-    netLine: 'Net quantity 1,008 g',
-    tags: ['Vegetarian', 'No added sugar', '24 g protein / sachet'],
-    buyLabel: 'Buy Now',
+    titleLines: ['VedikCare Protein Powder'],
+    titleAccent: 'Chocolate flavour',
+    packLine: 'Box of 28 sachets × 36 g (1,008 g) · 24 g protein per sachet',
+    perSachet: (each: number) => `≈ ₹${each} per sachet · MRP`,
+    tags: ['No added sugar', 'No artificial sweeteners', 'No fillers'],
+    vegTag: 'Vegetarian',
+    sachetsAlt: 'VedikCare Protein Powder sachets',
+    decrease: 'Decrease quantity',
+    increase: 'Increase quantity',
     qtyLabel: 'Quantity (boxes)',
-    maxQty: 10,
+    addToCart: 'Add to cart',
+    added: 'Added ✓',
+    buyNow: 'Buy now',
+    note: 'Sold as a box of 28 — sachets are not sold individually. Secure payment via Razorpay.',
   },
 
   company: {
     marketedBy: {
-      title: 'Marketed by',
+      title: 'MARKETED BY',
       name: 'Vedik Nutra (OPC) Pvt. Ltd.',
-      address: 'FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Gujarat 395007',
+      address: 'FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Chorasi, SMC, Gujarat 395007',
       fssai: '10726997001000',
     },
     manufacturedBy: {
-      title: 'Manufactured by',
+      title: 'MANUFACTURED BY',
       name: 'S. B. Biotech Herbals Pvt. Ltd.',
-      address: '16, G.I.D.C., Kabilpore, Navsari-396424 (Guj.)',
+      address: '16, G.I.D.C., Kabilpore, Navsari-396424 (Guj.), India',
       fssai: '10718015000161',
     },
   },
 
   footer: {
-    cta: 'One sachet. One serving.',
-    allergen: 'Allergen: Contains milk. May contain traces of soy & nuts.',
-    caution:
-      'Caution: Do not exceed recommended daily usage. Pregnant or lactating women and people with food allergies or medical conditions should consult a healthcare professional. Keep out of reach of children.',
-    // TODO: replace placeholder links with the client's real profiles.
-    socials: [
-      { label: 'Instagram', href: '#' },
-      { label: 'Facebook', href: '#' },
-      { label: 'YouTube', href: '#' },
+    about:
+      'Natural Wellness & Diet Support. Protein powder crafted with high-quality proteins, Indian botanicals and a probiotic.',
+    exploreTitle: 'EXPLORE',
+    explore: [
+      { label: 'Benefits', href: '#benefits' },
+      { label: 'Ingredients', href: '#ingredients' },
+      { label: 'Nutrition', href: '#nutrition' },
+      { label: 'How to use', href: '#how-to-use' },
+      { label: 'Shop', href: '#shop' },
     ],
+    allergen: 'Contains milk. May contain traces of soy & nuts.',
+    caution:
+      'Do not exceed the recommended daily usage. Pregnant or lactating women, individuals with food allergies or medical conditions should consult a healthcare professional before use. Keep out of reach of children.',
+    copyright: '© 2026 Vedik Nutra (OPC) Pvt. Ltd. All rights reserved.',
+    // TODO (checkout phase): make these real pages — Razorpay requires Privacy, Terms,
+    // Refund/Cancellation, Shipping and Contact pages before it activates a live account.
+    legal: 'Privacy · Terms · Shipping & Returns',
   },
 
   seo: {
     // TODO: confirm with client — production domain (used for canonical, OG and JSON-LD URLs).
     siteUrl: 'https://www.vedikcare.example',
-    title: 'VedikCare Protein Powder – Chocolate | 24g Protein, No Added Sugar',
+    title: 'VedikCare Protein Powder – Chocolate | One sachet. One perfect shake.',
     description:
-      'VedikCare chocolate protein powder: 24 g protein per 36 g sachet, no added sugar, no artificial sweeteners, no fillers. Plant + dairy protein with Indian botanicals and a probiotic.',
+      'VedikCare chocolate protein powder in single-serve 36 g sachets: 24 g protein, zero added sugar, no artificial sweeteners, no fillers. Plant and dairy proteins with Indian botanicals and a probiotic (1 billion CFU).',
     locale: 'en_IN',
   },
 }
