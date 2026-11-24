@@ -14,6 +14,8 @@ const SESSION_KEY = 'vc-intro-seen'
 function decidePlay() {
   if (typeof window === 'undefined') return false
   if (matchMedia(CONDITIONS.reduceMotion).matches) return false
+  // Deep links (e.g. /#shop) go straight to their section.
+  if (location.hash.length > 1) return false
   try {
     return sessionStorage.getItem(SESSION_KEY) !== '1'
   } catch {

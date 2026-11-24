@@ -1,0 +1,141 @@
+/* Intro loader — Botanical Swirl (DESIGN_SPEC.md §3a). Timings are multiplied by --k (1 desktop, .68 mobile). */
+
+@property --iris {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.intro-bg {
+  --iris: 0px;
+  background: radial-gradient(ellipse 55% 55% at 50% 42%, #fff9ee 0%, #f6ecdd 55%, #e8d7be 100%);
+  -webkit-mask-image: radial-gradient(circle at 50% 42%, transparent var(--iris), #000 calc(var(--iris) + 1px));
+  mask-image: radial-gradient(circle at 50% 42%, transparent var(--iris), #000 calc(var(--iris) + 1px));
+  transition: --iris calc(1.05s * var(--k)) cubic-bezier(0.7, 0, 0.25, 1);
+}
+
+@keyframes intro-chIn {
+  0% {
+    opacity: 0;
+    transform: translateY(0.55em) rotate(8deg);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes intro-wordOut {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+    filter: blur(4px);
+  }
+}
+@keyframes intro-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes intro-splash {
+  0% {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.6);
+    opacity: 0;
+  }
+}
+@keyframes intro-ring {
+  from {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(2.3);
+    opacity: 0;
+  }
+}
+@keyframes intro-logoPop {
+  0% {
+    transform: scale(0) rotate(-14deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.1) rotate(3deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes intro-sheen {
+  from {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(380%) skewX(-20deg); /* fully past the edge (design stopped at 260%, leaving a band) */
+  }
+}
+@keyframes intro-fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-fly {
+  0% {
+    transform: translate(-50%, -50%) translate(0, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) scale(0.2);
+    opacity: 0;
+  }
+}
+@keyframes intro-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes intro-glowPulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes intro-drift {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-80px);
+    opacity: 0;
+  }
+}
+
+.intro-ch {
+  display: inline-block;
+  animation: intro-chIn calc(0.45s * var(--k)) cubic-bezier(0.19, 1, 0.22, 1) both;
+}
