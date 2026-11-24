@@ -2,9 +2,12 @@ import { useEffect, useId, useRef, type CSSProperties, type MouseEvent, type Poi
 import { gsap, useMediaQuery } from '../../animations'
 import { assets, site } from '../../content/site'
 import type { TearPhase } from './useTearSequence'
+import { Img } from '../ui/Img'
 
 const { hero } = site
 const EASE_SACHET = 'cubic-bezier(.7,0,.2,1)'
+/** The sachet is the desktop LCP (preloaded in index.html for ≥768px). On mobile it sits below the fold, so it waits. */
+const LCP_IMAGE_DEFERRED = matchMedia('(max-width: 767.98px)').matches
 const FLAP_SPRING = 'transform .4s cubic-bezier(.34,1.56,.64,1)'
 
 const particles = Array.from({ length: 26 }, (_, i) => {
@@ -171,7 +174,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
                 style={{ left: c.left, top: c.top }}
               >
                 <div style={{ animation: 'hero-spinRev 90s linear infinite' }}>
-                  <img
+                  <Img
                     src={c.src}
                     alt=""
                     width={180}
@@ -194,7 +197,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
 
         {/* Glass — the shake image is revealed bottom → top (transform-only mask) */}
         <figure className="absolute left-[52%] top-[22%] z-[2] m-0 w-[36%]">
-          <img
+          <Img
             src={assets.glassMilk}
             alt={hero.glassAlt}
             width={416}
@@ -210,7 +213,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
               transition: 'transform 2.6s cubic-bezier(.45,0,.2,1)',
             }}
           >
-            <img
+            <Img
               src={assets.glassShake}
               alt=""
               width={416}
@@ -254,8 +257,9 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
         >
           <div ref={tiltRef}>
             <div style={{ animation: 'hero-bob 4s ease-in-out infinite' }} className="relative">
-              <img
+              <Img
                 src={assets.sachetTornBody}
+                deferred={LCP_IMAGE_DEFERRED}
                 alt={hero.sachetAlt}
                 width={620}
                 height={908}
@@ -263,7 +267,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
                 className="block h-auto w-full drop-shadow-[0_18px_22px_rgba(74,36,22,.22)]"
                 draggable={false}
               />
-              <img
+              <Img
                 ref={flapRef}
                 src={assets.sachetFlap}
                 alt=""
@@ -373,7 +377,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
               <textPath href={`#${stickerId}`}>{hero.sticker}</textPath>
             </text>
           </svg>
-          <img
+          <Img
             src={assets.logoMark}
             alt=""
             width={326}

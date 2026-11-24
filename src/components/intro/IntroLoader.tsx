@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { emitIntro, getLenis, markIntroSeen } from '../../animations'
 import { assets, site } from '../../content/site'
 import './intro.css'
+import { Img } from '../ui/Img'
 
 /**
  * Intro loader — "Botanical Swirl" (DESIGN_SPEC.md §3a, Intro_BotanicalSwirl_v2).
@@ -17,6 +18,10 @@ type Phase = 'start' | 'swirl' | 'logo' | 'reveal' | 'travel' | 'done'
 /** Milliseconds from start, at desktop speed (×k on mobile). */
 const T = { swirl: 120, words: [380, 740, 1100, 1460], logo: 1950, reveal: 3300, travel: 3360, done: 4450 }
 const MARK_H = 150 // intro logo mark height (px) on desktop
+/** Mobile mark stays smaller than the hero headline, which is the LCP element on mobile. */
+const MARK_H_MOBILE = 96
+/** Average centre colour of each chip image (same order as site.intro.chips) for the blurred trails. */
+const GHOST_TINTS = ['#76801C', '#777D19', '#8FA032', '#A76E2E', '#8D7239', '#7D4621', '#766C27', '#DEB97E']
 
 const { intro } = site
 
@@ -60,7 +65,7 @@ export function IntroLoader() {
       k: mobile ? 0.68 : 1,
       chip: Math.round(112 * Math.max(s, 0.62)),
       radius: 560 * Math.max(s, 0.6),
-      markH: mobile ? 112 : MARK_H,
+      markH: mobile ? MARK_H_MOBILE : MARK_H,
       iris: Math.ceil(Math.hypot(vw, vh) * 1.06),
     }
   })
@@ -126,18 +131,29 @@ export function IntroLoader() {
           ? `transform ${(ghost ? 1.75 : 1.6) * k}s cubic-bezier(.6,0,.3,1) ${delay * k}s, opacity ${(ghost ? 0.9 : 0.4) * k}s ease-in ${((ghost ? 0.7 : 1.25) + i * 0.06) * k}s`
           : 'none',
       }
+      if (ghost) {
+        // Blurred trail: a soft disc in the ingredient's average colour. Not an <Img>, so it can't
+        // become the LCP element (blur + rotation inflate its painted box beyond the hero text on mobile).
+        return (
+          <span
+            key={'g' + i}
+            aria-hidden="true"
+            className="absolute left-0 top-0 rounded-full"
+            style={{
+              ...style,
+              background: `radial-gradient(circle at 45% 40%, ${GHOST_TINTS[i % GHOST_TINTS.length]}, ${GHOST_TINTS[i % GHOST_TINTS.length]}cc 60%, ${GHOST_TINTS[i % GHOST_TINTS.length]}00 72%)`,
+              filter: 'blur(7px)',
+            }}
+          />
+        )
+      }
       return (
-        <img
-          key={(ghost ? 'g' : 'c') + i}
+        <Img
+          key={'c' + i}
           src={src}
           alt=""
           className="absolute left-0 top-0 max-w-none rounded-full"
-          style={{
-            ...style,
-            ...(ghost
-              ? { filter: 'blur(7px)' }
-              : { boxShadow: '0 0 0 2px rgba(201,150,43,.55), 0 12px 26px rgba(74,36,22,.24)' }),
-          }}
+          style={{ ...style, boxShadow: '0 0 0 2px rgba(201,150,43,.55), 0 12px 26px rgba(74,36,22,.24)' }}
           draggable={false}
         />
       )
@@ -276,7 +292,7 @@ export function IntroLoader() {
                 transition: `opacity ${0.35 * k}s`,
               }}
             >
-              <img
+              <Img
                 src={assets.wordmark}
                 alt={site.brand.name}
                 className="mx-auto h-[clamp(40px,10vw,56px)] w-auto"
@@ -309,7 +325,7 @@ export function IntroLoader() {
               className="relative"
               style={{ animation: `intro-logoPop ${0.8 * k}s cubic-bezier(.34,1.56,.64,1) both` }}
             >
-              <img
+              <Img
                 src={assets.logoMark}
                 alt=""
                 className="block w-auto max-w-none"

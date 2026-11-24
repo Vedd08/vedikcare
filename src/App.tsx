@@ -1,4 +1,5 @@
-import { introWillPlay, SmoothScroll } from './animations'
+import { useEffect } from 'react'
+import { introWillPlay, markFirstPaintSoon, SmoothScroll } from './animations'
 import { Header } from './components/hero/Header'
 import { Hero } from './components/hero/Hero'
 import { HowToUse } from './components/howto/HowToUse'
@@ -11,6 +12,7 @@ import { Nutrition } from './components/sections/Nutrition'
 import { WhyVedikCare } from './components/sections/WhyVedikCare'
 
 export default function App() {
+  useEffect(markFirstPaintSoon, [])
   return (
     <SmoothScroll>
       {introWillPlay && <IntroLoader />}

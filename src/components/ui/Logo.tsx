@@ -1,4 +1,5 @@
 import { assets, site } from '../../content/site'
+import { Img } from './Img'
 
 /**
  * VC mark + wordmark. The mark carries data-header-mark when it is the header
@@ -20,7 +21,7 @@ export function Logo({
 }) {
   return (
     <span className="flex items-center gap-2.5">
-      <img
+      <Img
         src={assets.logoMark}
         alt=""
         width={326}
@@ -30,7 +31,7 @@ export function Logo({
         style={markHidden ? { opacity: 0 } : undefined}
         draggable={false}
       />
-      <img
+      <Img
         src={tone === 'light' ? assets.wordmarkCream : assets.wordmark}
         alt={site.brand.name}
         width={559}

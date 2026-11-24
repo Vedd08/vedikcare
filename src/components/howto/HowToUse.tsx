@@ -1,10 +1,11 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { gsap, useIsMobile, useMotion, useReducedMotion, useSectionReveal } from '../../animations'
+import { gsap, onIntro, useIsMobile, useMotion, useReducedMotion, useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { Swoosh } from '../ui/Swoosh'
 import { FrameSequence, loadFrameMeta, whenIdleAfterLoad, type FrameMeta } from './frameSequence'
 import { DESKTOP_PATH, sceneAt, type SachetPath, type Scene } from './timeline'
 import './howto.css'
+import { Img } from '../ui/Img'
 
 const { howTo } = site
 
@@ -191,7 +192,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
     return () => ro.disconnect()
   }, [L])
 
-  // Frames: load after first paint in idle time, or as soon as the section nears the viewport.
+  // Frames: load after the intro, in idle time after window load — or as soon as the section nears the viewport.
   useEffect(() => {
     let cancelled = false
     const start = () =>
@@ -204,12 +205,24 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
         // Reduced motion only needs the finished frame; otherwise load in scroll order.
         seq.load(reduce ? [meta.files.length - 1] : undefined)
       })
-    const idle = whenIdleAfterLoad(start)
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && idle.now(), { rootMargin: '150% 0px' })
+    let started = false
+    const go = () => {
+      if (started) return
+      started = true
+      start()
+    }
+    // Wait for the intro to finish (scrolling is locked until then, so the frames can't be
+    // needed sooner and must not compete with it), then load in idle time after window load.
+    let idle: ReturnType<typeof whenIdleAfterLoad> | null = null
+    const offIntro = onIntro('done', () => {
+      idle = whenIdleAfterLoad(go)
+    })
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && go(), { rootMargin: '150% 0px' })
     if (root.current) io.observe(root.current)
     return () => {
       cancelled = true
-      idle.cancel()
+      offIntro()
+      idle?.cancel()
       io.disconnect()
       if (seqRef.current) seqRef.current.onFrameReady = null
     }
@@ -385,7 +398,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
               className="absolute z-[2]"
               style={{ left: L.sachet.x, top: L.sachet.y, width: sw, transform: 'translate(-50%, -50%)', opacity: 0 }}
             >
-              <img
+              <Img
                 src={assets.sachetTornBody}
                 alt={howTo.sachetAlt}
                 width={620}

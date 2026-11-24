@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from 'react'
 import { useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { SectionHeading } from '../ui/SectionHeading'
+import { Img } from '../ui/Img'
 
 const { inside } = site
 type Ingredient = { src: string | null; name: string; text: string }
@@ -11,7 +12,7 @@ function IngredientCard({ item, side, delay }: { item: Ingredient; side: 'left' 
     <li data-reveal={side} style={{ '--d': `${delay.toFixed(2)}s` } as CSSProperties}>
       <div className="card flex items-center gap-4 rounded-[22px] border border-gold/28 bg-card px-[18px] py-3.5">
         {item.src ? (
-          <img
+          <Img
             src={item.src}
             alt=""
             width={180}
@@ -81,7 +82,7 @@ export function WhatsInside() {
           >
             <div className="relative w-[200px] md:w-[220px] xl:w-[260px]">
               <div aria-hidden="true" className="absolute -inset-[18%] rounded-full border-[1.5px] border-dashed border-gold/45" />
-              <img
+              <Img
                 src={assets.sachetFront}
                 alt={inside.sachetAlt}
                 width={620}

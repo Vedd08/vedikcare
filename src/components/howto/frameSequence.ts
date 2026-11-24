@@ -107,15 +107,35 @@ export function whenIdleAfterLoad(fn: () => void) {
     if (typeof requestIdleCallback === 'function') idleId = requestIdleCallback(run, { timeout: 2500 })
     else timer = setTimeout(run, 300) as unknown as number // Safari < 18 has no requestIdleCallback
   }
-  // Two animation frames after load guarantees the first paint has happened.
-  const schedule = () => requestAnimationFrame(() => requestAnimationFrame(idle))
-  if (document.readyState === 'complete') schedule()
-  else window.addEventListener('load', schedule, { once: true })
+  // After window load AND the first-contentful-paint entry (falls back to two frames + 3 s cap).
+  let observer: PerformanceObserver | null = null
+  let capTimer = 0
+  const afterFcp = () => {
+    const go = () => {
+      observer?.disconnect()
+      clearTimeout(capTimer)
+      requestAnimationFrame(() => requestAnimationFrame(idle))
+    }
+    if (performance.getEntriesByName('first-contentful-paint').length) return go()
+    try {
+      observer = new PerformanceObserver((list) => {
+        if (list.getEntriesByName('first-contentful-paint').length) go()
+      })
+      observer.observe({ type: 'paint', buffered: true })
+      capTimer = window.setTimeout(go, 3000)
+    } catch {
+      go()
+    }
+  }
+  if (document.readyState === 'complete') afterFcp()
+  else window.addEventListener('load', afterFcp, { once: true })
   return {
     now: run,
     cancel: () => {
       done = true
-      window.removeEventListener('load', schedule)
+      observer?.disconnect()
+      clearTimeout(capTimer)
+      window.removeEventListener('load', afterFcp)
       if (idleId) cancelIdleCallback(idleId)
       clearTimeout(timer)
     },

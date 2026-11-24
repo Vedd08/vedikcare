@@ -2,7 +2,7 @@ export { CONDITIONS, EASE, gsap, prefersReducedMotion, ScrollTrigger, useGSAP } 
 export type { MotionConditions } from './gsap'
 export { useMotion } from './useMotion'
 export { useSectionReveal } from './useSectionReveal'
-export { countUp, useIsMobile, useMediaQuery, useReducedMotion } from './hooks'
+export { countUp, markFirstPaintSoon, useAfterFirstPaint, useIsMobile, useMediaQuery, useReducedMotion } from './hooks'
 export { getLenis, scrollToHash } from './lenis'
 export { SmoothScroll } from './SmoothScroll'
 export { emitIntro, introWillPlay, markIntroSeen, onIntro } from './intro'

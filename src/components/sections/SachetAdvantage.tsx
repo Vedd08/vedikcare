@@ -3,6 +3,7 @@ import { ScrollTrigger, useMotion, useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { Icon } from '../ui/Icon'
 import { SectionHeading } from '../ui/SectionHeading'
+import { Img } from '../ui/Img'
 
 const { advantage } = site
 
@@ -43,7 +44,7 @@ export function SachetAdvantage() {
               className="absolute inset-x-[10%] -bottom-3.5 h-[26px] rounded-full"
               style={{ background: 'radial-gradient(closest-side, rgba(60,35,18,.32), rgba(60,35,18,0))' }}
             />
-            <img
+            <Img
               src={assets.sachetFront}
               alt={advantage.sachetAlt}
               width={620}

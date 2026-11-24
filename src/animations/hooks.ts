@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { CONDITIONS, gsap } from './gsap'
 
 /** Live media-query match for components that need to branch in JSX. */
@@ -13,6 +13,31 @@ export function useMediaQuery(query: string) {
   }, [query])
   return match
 }
+
+/* ── First-paint gate ──────────────────────────────────────────────────────
+ * Non-critical images get their src only after the first frame has painted, so
+ * the bytes before first paint are just HTML, CSS, JS, fonts and the LCP image.
+ */
+let painted = false
+const paintSubs = new Set<() => void>()
+/** Called once from App after the first commit. */
+export function markFirstPaintSoon() {
+  if (painted) return
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      painted = true
+      paintSubs.forEach((cb) => cb())
+      paintSubs.clear()
+    }),
+  )
+}
+const subscribePaint = (cb: () => void) => {
+  if (painted) return () => {}
+  paintSubs.add(cb)
+  return () => paintSubs.delete(cb)
+}
+/** False on the first render(s), true once the first frame has painted. */
+export const useAfterFirstPaint = () => useSyncExternalStore(subscribePaint, () => painted, () => false)
 
 /** Live `prefers-reduced-motion` value. */
 export const useReducedMotion = () => useMediaQuery(CONDITIONS.reduceMotion)

@@ -6,6 +6,7 @@ import { Button } from '../ui/Button'
 import { SectionHeading } from '../ui/SectionHeading'
 import { VegMark } from '../ui/VegMark'
 import './shop.css'
+import { Img } from '../ui/Img'
 
 const { shop } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
@@ -57,7 +58,7 @@ export function Shop() {
           {(['shop-fan-1', 'shop-fan-3', 'shop-fan-2'] as const).map((cls) => {
             const front = cls === 'shop-fan-2'
             return (
-              <img
+              <Img
                 key={cls}
                 src={assets.sachetFront}
                 alt={front ? shop.sachetsAlt : ''}
