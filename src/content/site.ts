@@ -299,37 +299,97 @@ export const site = {
 
   company: {
     marketedBy: {
-      title: 'MARKETED BY',
+      title: 'Marketed by',
       name: 'Vedik Nutra (OPC) Pvt. Ltd.',
       address: 'FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Chorasi, SMC, Gujarat 395007',
       fssai: '10726997001000',
     },
     manufacturedBy: {
-      title: 'MANUFACTURED BY',
+      title: 'Manufactured by',
       name: 'S. B. Biotech Herbals Pvt. Ltd.',
       address: '16, G.I.D.C., Kabilpore, Navsari-396424 (Guj.), India',
       fssai: '10718015000161',
     },
   },
 
+  /*
+   * Client details — placeholders until the client supplies them.
+   * TODO: replace email, phone/WhatsApp and social URLs with the client's real details.
+   */
+  contact: {
+    email: '[CLIENT EMAIL]',
+    phone: '[PHONE / WHATSAPP]',
+    city: 'Surat, Gujarat',
+  },
+  socials: [
+    { id: 'instagram', label: 'VedikCare on Instagram', href: '#' },
+    { id: 'facebook', label: 'VedikCare on Facebook', href: '#' },
+    { id: 'whatsapp', label: 'Chat with VedikCare on WhatsApp', href: '#' },
+    { id: 'youtube', label: 'VedikCare on YouTube', href: '#' },
+  ] as { id: 'instagram' | 'facebook' | 'whatsapp' | 'youtube'; label: string; href: string }[],
+  /** TODO (checkout phase): build these pages — Razorpay requires them before live activation. */
+  policies: {
+    contact: '/contact',
+    shipping: '/shipping-policy',
+    refund: '/refund-policy',
+    privacy: '/privacy-policy',
+    terms: '/terms',
+  },
+
+  /** Footer — "Sachet Seal" (design-source/approved-design/Footer_SachetSeal.dc.html). */
   footer: {
-    about:
-      'Natural Wellness & Diet Support. Protein powder crafted with high-quality proteins, Indian botanicals and a probiotic.',
-    exploreTitle: 'EXPLORE',
-    explore: [
-      { label: 'Benefits', href: '#benefits' },
-      { label: 'Ingredients', href: '#ingredients' },
-      { label: 'Nutrition', href: '#nutrition' },
-      { label: 'How to use', href: '#how-to-use' },
-      { label: 'Shop', href: '#shop' },
-    ],
+    tearHere: 'TEAR HERE',
+    eyebrow: 'Before you go',
+    title: 'Ek sachet.',
+    titleAccent: 'Poora swaad.',
+    cta: { label: 'Shop Sachets →', href: '#shop' },
+    ticket: {
+      eyebrow: 'TEAR OFF A LITTLE EXTRA',
+      title: 'Recipes, tips & launch updates.',
+      inputLabel: 'Email or WhatsApp number',
+      submit: 'Count me in',
+      error: 'Enter a valid email or a 10-digit Indian mobile number.',
+      success: 'Done — welcome to the VedikCare family.',
+      stubBig: '24g',
+      stubSmall: 'PROTEIN / SACHET',
+    },
+    tagline: 'Natural Wellness & Diet Support.',
+    columns: {
+      shop: {
+        title: 'SHOP',
+        links: [
+          { label: 'Protein Powder — Chocolate', href: '#shop' },
+          { label: 'Box of 28 sachets', href: '#shop' },
+          { label: 'Buy now', href: '#shop' },
+        ],
+      },
+      learn: {
+        title: 'LEARN',
+        links: [
+          { label: 'Benefits', href: '#benefits' },
+          { label: 'Ingredients', href: '#ingredients' },
+          { label: 'Nutrition', href: '#nutrition' },
+          { label: 'How to use', href: '#how-to-use' },
+        ],
+      },
+      help: {
+        title: 'HELP',
+        links: [
+          { label: 'Contact us', key: 'contact' },
+          { label: 'Shipping policy', key: 'shipping' },
+          { label: 'Refund & cancellation', key: 'refund' },
+          { label: 'Privacy policy', key: 'privacy' },
+          { label: 'Terms of service', key: 'terms' },
+        ] as { label: string; key: 'contact' | 'shipping' | 'refund' | 'privacy' | 'terms' }[],
+      },
+      contactTitle: 'CONTACT',
+    },
+    trust: ['Secure payments by Razorpay', 'UPI · Cards · Netbanking', '100% vegetarian', 'FSSAI licensed', 'Made in Bharat'],
     allergen: 'Contains milk. May contain traces of soy & nuts.',
     caution:
       'Do not exceed the recommended daily usage. Pregnant or lactating women, individuals with food allergies or medical conditions should consult a healthcare professional before use. Keep out of reach of children.',
     copyright: '© 2026 Vedik Nutra (OPC) Pvt. Ltd. All rights reserved.',
-    // TODO (checkout phase): make these real pages — Razorpay requires Privacy, Terms,
-    // Refund/Cancellation, Shipping and Contact pages before it activates a live account.
-    legal: 'Privacy · Terms · Shipping & Returns',
+    backToTop: 'Back to top ↑',
   },
 
   seo: {

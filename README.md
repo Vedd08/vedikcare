@@ -36,7 +36,7 @@ npm run lint      # oxlint
 | 6 | Why VedikCare | `src/components/sections/WhyVedikCare.tsx` |
 | 7 | How to use — "Make your shake" (the only pinned section) | `src/components/howto/` |
 | 8 | Shop | `src/components/sections/Shop.tsx` + `src/store/cart.ts` |
-| 9 | Footer | `src/components/sections/Footer.tsx` |
+| 9 | Footer — "Sachet Seal" (tear line, tear-off ticket sign-up, columns, trust, legal) | `src/components/sections/Footer.tsx` |
 
 Shared UI: `src/components/ui/` (`SectionHeading`, `Swoosh`, `Button`/`ButtonLink`, `Icon`, `Logo`, `VegMark`).
 
@@ -114,5 +114,8 @@ The cart page, sticky header cart icon and Razorpay checkout are the next phase.
 - [ ] Confirm the **production domain** (`site.seo.siteUrl`).
 - [ ] New **share image** (1200×630) based on the new hero.
 - [ ] Hi-res **ingredient images** (same filenames).
-- [ ] Checkout phase: cart page, Razorpay, and real Privacy / Terms / Refund & Cancellation / Shipping / Contact pages
+- [ ] Client **email, phone/WhatsApp and social URLs** (`site.contact`, `site.socials` — placeholders shown until then).
+- [ ] Connect the footer ticket sign-up to the list provider (`Footer.tsx`, UI only for now).
+- [ ] Checkout phase: cart page, Razorpay, and the policy pages at `site.policies` (`/contact`, `/shipping-policy`,
+      `/refund-policy`, `/privacy-policy`, `/terms`)
       (required by Razorpay before live activation).
