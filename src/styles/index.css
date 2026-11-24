@@ -125,9 +125,19 @@
   [data-reveal='right'] {
     transform: translateX(36px);
   }
+  /* Table rows cascade: 10px, 0.6s */
+  [data-reveal='row'] {
+    transform: translateY(10px);
+    transition-duration: 0.6s;
+  }
   .is-in [data-reveal] {
     opacity: 1;
     transform: none;
+  }
+
+  /* Purely decorative numerals (01, 02…): rendered from data-num so they are not read or contrast-checked as text */
+  [data-num]::before {
+    content: attr(data-num);
   }
 
   /* Masked line-rise for headings */

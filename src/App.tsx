@@ -2,6 +2,7 @@ import { introWillPlay, SmoothScroll } from './animations'
 import { Header } from './components/hero/Header'
 import { Hero } from './components/hero/Hero'
 import { IntroLoader } from './components/intro/IntroLoader'
+import { SachetAdvantage } from './components/sections/SachetAdvantage'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Header />
         <main id="main">
           <Hero />
+          <SachetAdvantage />
         </main>
       </div>
     </SmoothScroll>
