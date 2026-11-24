@@ -1,0 +1,18 @@
+/* Shop — three sachets fan out on enter (±58% x, ±14°). */
+.shop-fan {
+  position: absolute;
+  left: 30%;
+  top: 6%;
+  width: 40%;
+  height: auto;
+  transition: transform 1.3s cubic-bezier(0.19, 1, 0.22, 1);
+}
+.is-in .shop-fan-1 {
+  transform: translateX(-58%) rotate(-14deg);
+}
+.is-in .shop-fan-3 {
+  transform: translateX(58%) rotate(14deg);
+}
+.is-in .shop-fan-2 {
+  transform: translateY(-4%);
+}
