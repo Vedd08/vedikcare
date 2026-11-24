@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, type CSSProperties, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { gsap, useMediaQuery } from '../../animations'
 import { assets, site } from '../../content/site'
 import type { TearPhase } from './useTearSequence'
@@ -36,6 +36,7 @@ type Props = {
   tear: () => void
   reset: () => void
   markTouched: () => void
+  stageRef: RefObject<HTMLDivElement | null>
 }
 
 /**
@@ -43,7 +44,7 @@ type Props = {
  * Drag along the seal (|dx| ≥ 50% of 55% sachet width completes), click, or
  * Enter/Space. Touch: horizontal swipe tears, vertical swipe still scrolls.
  */
-export function TearStage({ phase, tear, reset, markTouched }: Props) {
+export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) {
   const idle = phase === 'idle'
   const pouring = phase === 'pour' || phase === 'fill'
   const filled = phase === 'fill' || phase === 'reward'
@@ -149,10 +150,10 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
 
   return (
     <section aria-label={hero.stageLabel} onMouseMove={onStageMove} className="flex w-full justify-center md:flex-[1_1_560px]">
-      <div className="hero-stage relative aspect-[640/720] w-full max-w-[640px]">
+      <div ref={stageRef} className="hero-stage relative aspect-[640/720] w-full max-w-[640px]">
         {/* Ingredient orbit — pulled into the glass on fill */}
         <div
-          className="absolute left-[2%] top-[5%] h-[86%] w-[96%] origin-[70%_28%]"
+          className="absolute left-[2%] top-[5%] z-0 h-[86%] w-[96%] origin-[70%_28%] max-md:left-[9%] max-md:top-[8%] max-md:h-[80%] max-md:w-[82%]"
           style={{
             transform: `scale(${phase === 'fill' ? 0.12 : 1})`,
             opacity: phase === 'fill' ? 0 : 1,
@@ -187,12 +188,12 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
 
         <div
           aria-hidden="true"
-          className="absolute left-1/2 top-[18%] h-[64%] w-[46%] rounded-full"
+          className="absolute left-1/2 top-[18%] z-[1] h-[64%] w-[46%] rounded-full"
           style={{ background: 'radial-gradient(closest-side, rgba(150,90,50,.18), rgba(150,90,50,0))' }}
         />
 
         {/* Glass — the shake image is revealed bottom → top (transform-only mask) */}
-        <figure className="absolute left-[52%] top-[22%] m-0 w-[36%]">
+        <figure className="absolute left-[52%] top-[22%] z-[2] m-0 w-[36%]">
           <img
             src={assets.glassMilk}
             alt={hero.glassAlt}
@@ -228,7 +229,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
         </figure>
 
         {pouring && (
-          <div aria-hidden="true" className="absolute left-[69.6%] top-[20%] h-px w-[3%]">
+          <div aria-hidden="true" className="absolute left-[69.6%] top-[20%] z-[3] h-px w-[3%]">
             {particles.map((style, i) => (
               <span key={i} className="hero-particle" style={style} />
             ))}
@@ -237,7 +238,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
 
         <div
           aria-hidden="true"
-          className="absolute left-[13%] top-[87%] h-[4%] w-[40%] rounded-full"
+          className="absolute left-[13%] top-[87%] z-[1] h-[4%] w-[40%] rounded-full"
           style={{
             background: 'radial-gradient(closest-side, rgba(60,35,18,.45), rgba(60,35,18,0))',
             animation: 'hero-shadowPulse 4s ease-in-out infinite',
@@ -248,7 +249,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
 
         {/* Sachet: torn body + flap */}
         <div
-          className="absolute left-[14%] top-[34%] w-[40%]"
+          className="absolute left-[14%] top-[34%] z-[4] w-[40%]"
           style={{ transform: sachetTransform, transition: `transform ${sachetDur} ${EASE_SACHET}` }}
         >
           <div ref={tiltRef}>
@@ -316,7 +317,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
         {/* Step word */}
         <div
           aria-live="polite"
-          className="absolute left-1/2 top-[1%] font-display text-[clamp(36px,4.4vw,64px)] font-bold italic text-[#9A6F1A]"
+          className="absolute left-1/2 top-[1%] z-[6] font-display text-[clamp(36px,4.4vw,64px)] font-bold italic text-[#9A6F1A]"
         >
           {word && (
             <span key={word} className="inline-block" style={{ animation: 'hero-wordIn .6s both' }}>
@@ -330,7 +331,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
             {hero.reward.map((r, i) => (
               <div
                 key={r.small}
-                className="absolute left-(--l) top-(--t) whitespace-nowrap rounded-full border border-gold/55 bg-card px-[18px] py-[9px] shadow-[0_10px_24px_rgba(74,36,22,.14)] max-md:left-(--ml) max-md:top-(--mt) max-md:px-3 max-md:py-1.5"
+                className="absolute left-(--l) top-(--t) z-[6] whitespace-nowrap rounded-full border border-gold/55 bg-card px-[18px] py-[9px] shadow-[0_10px_24px_rgba(74,36,22,.14)] max-md:left-(--ml) max-md:top-(--mt) max-md:px-3 max-md:py-1.5"
                 style={{
                   ['--l' as string]: rewardPos[i].left,
                   ['--t' as string]: rewardPos[i].top,
@@ -351,7 +352,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
                 setFlap(0, 'none')
                 reset()
               }}
-              className="absolute left-[14%] top-[95%] cursor-pointer border-0 bg-transparent px-1 py-2.5 text-[13px] font-bold text-brown"
+              className="absolute left-[14%] top-[95%] z-[6] cursor-pointer border-0 bg-transparent px-1 py-2.5 text-[13px] font-bold text-brown"
               style={{ animation: 'hero-fadeUp .6s 1s both' }}
             >
               {hero.pourAgain}
@@ -362,7 +363,7 @@ export function TearStage({ phase, tear, reset, markTouched }: Props) {
         {/* Gold sticker — "EK SACHET • POORA SWAAD •" */}
         <div
           aria-hidden="true"
-          className="absolute -left-[3%] top-[70%] flex aspect-square w-[17.5cqw] max-w-[112px] items-center justify-center rounded-full bg-gold shadow-[0_12px_26px_rgba(122,88,18,.3)]"
+          className="absolute -left-[3%] top-[70%] z-[6] flex aspect-square w-[17.5cqw] max-w-[112px] items-center justify-center rounded-full bg-gold shadow-[0_12px_26px_rgba(122,88,18,.3)]"
         >
           <svg viewBox="0 0 112 112" className="absolute inset-0 size-full" style={{ animation: 'hero-spin 18s linear infinite' }}>
             <defs>

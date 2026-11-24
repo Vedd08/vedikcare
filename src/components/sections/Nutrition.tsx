@@ -1,18 +1,26 @@
 import { useRef, type CSSProperties } from 'react'
-import { countUp, useSectionReveal } from '../../animations'
+import { countUp, useIsMobile, useSectionReveal } from '../../animations'
 import { site } from '../../content/site'
 import { SectionHeading } from '../ui/SectionHeading'
 
 const { nutrition } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
 
+/** Column order: designed on desktop; on mobile Per serve + %RDA come first so they fit without scrolling. */
+const DESKTOP_ORDER = [0, 1, 2, 3] as const
+const MOBILE_ORDER = [0, 2, 3, 1] as const
+const cellTone = ['', '', 'font-bold', 'text-muted']
+const cellPad = (j: number) =>
+  j === 0 ? 'pl-4 pr-2 md:px-[26px]' : j === 3 ? 'pl-3 pr-4 md:pr-[26px]' : 'px-2 md:px-3'
+
 /**
  * Nutrition: dark cocoa section, 4 stats (24 and 138 count up on enter) and the
  * pack nutrition table (rows cascade 50ms apart; the table scrolls inside its
- * box on narrow screens).
+ * box on narrow screens, where Per serve and %RDA move ahead of Per 100 g).
  */
 export function Nutrition() {
   const root = useRef<HTMLElement>(null)
+  const order = useIsMobile() ? MOBILE_ORDER : DESKTOP_ORDER
   useSectionReveal(root, (reduce) => {
     root.current
       ?.querySelectorAll<HTMLElement>('[data-count]')
@@ -64,21 +72,35 @@ export function Nutrition() {
               <table className="w-full min-w-[460px] border-collapse whitespace-nowrap text-sm font-medium">
                 <thead>
                   <tr className="text-left text-xs tracking-[.06em] text-muted">
-                    <th scope="col" className="px-[26px] pb-2.5 pt-3.5 font-bold">{nutrition.columns[0]}</th>
-                    <th scope="col" className="px-3 pb-2.5 pt-3.5 text-right font-bold">{nutrition.columns[1]}</th>
-                    <th scope="col" className="px-3 pb-2.5 pt-3.5 text-right font-bold">{nutrition.columns[2]}</th>
-                    <th scope="col" className="pb-2.5 pl-3 pr-[26px] pt-3.5 text-right font-bold">{nutrition.columns[3]}</th>
+                    {order.map((c, j) => (
+                      <th
+                        key={c}
+                        scope="col"
+                        className={`pb-2.5 pt-3.5 font-bold ${cellPad(j)} ${c === 0 ? '' : 'text-right'}`}
+                      >
+                        {nutrition.columns[c]}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {nutrition.rows.map(([k, a, b, c], i) => (
-                    <tr key={k} data-reveal="row" style={d(0.35 + i * 0.05)} className="border-t border-gold-text/16">
-                      <th scope="row" className={`px-[26px] py-[9px] text-left ${k === 'Protein' ? 'font-extrabold' : 'font-semibold'}`}>
-                        {k}
-                      </th>
-                      <td className="px-3 py-[9px] text-right">{a}</td>
-                      <td className="px-3 py-[9px] text-right font-bold">{b}</td>
-                      <td className="py-[9px] pl-3 pr-[26px] text-right text-muted">{c}</td>
+                  {nutrition.rows.map((row, i) => (
+                    <tr key={row[0]} data-reveal="row" style={d(0.35 + i * 0.05)} className="border-t border-gold-text/16">
+                      {order.map((c, j) =>
+                        c === 0 ? (
+                          <th
+                            key={c}
+                            scope="row"
+                            className={`py-[9px] text-left max-md:whitespace-normal ${cellPad(j)} ${row[0] === 'Protein' ? 'font-extrabold' : 'font-semibold'}`}
+                          >
+                            {row[0]}
+                          </th>
+                        ) : (
+                          <td key={c} className={`py-[9px] text-right ${cellPad(j)} ${cellTone[c]}`}>
+                            {row[c]}
+                          </td>
+                        ),
+                      )}
                     </tr>
                   ))}
                 </tbody>

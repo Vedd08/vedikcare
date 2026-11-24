@@ -20,9 +20,10 @@ const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 export function Hero() {
   const root = useRef<HTMLElement>(null)
   const statsRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [go, setGo] = useState(!introWillPlay)
   const [paused, setPaused] = useState(false)
-  const { phase, tear, reset, markTouched } = useTearSequence({ autoPlay: !prefersReducedMotion() })
+  const { phase, tear, reset, markTouched } = useTearSequence({ autoPlay: !prefersReducedMotion(), stageRef })
 
   useEffect(() => onIntro('reveal', () => setGo(true)), [])
 
@@ -118,7 +119,7 @@ export function Hero() {
           </div>
         </div>
 
-        <TearStage phase={phase} tear={tear} reset={reset} markTouched={markTouched} />
+        <TearStage phase={phase} tear={tear} reset={reset} markTouched={markTouched} stageRef={stageRef} />
       </div>
 
       <MarqueeBand />

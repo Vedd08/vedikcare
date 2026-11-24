@@ -254,6 +254,23 @@
   animation: hero-pulse 1.6s ease-out infinite;
 }
 
+/* Reduced motion: no entrance at all — everything is simply there (static gloss colour). */
+@media (prefers-reduced-motion: reduce) {
+  .hero-go .hero-mask > span,
+  .hero-go .hero-mask > .hero-gloss,
+  .hero-go .hero-track,
+  .hero-go .hero-fade,
+  .hero-go .hero-swoosh path {
+    animation: none !important;
+  }
+  .hero-swoosh path {
+    stroke-dashoffset: 0;
+  }
+  .hero-gloss {
+    background-position: 30% 50%;
+  }
+}
+
 /* Pause infinite ambient loops while the hero is off-screen */
 .hero-paused *,
 .hero-paused *::after {

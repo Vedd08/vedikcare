@@ -12,6 +12,17 @@ export const FRAME_COUNT = 46
 /** Last frame of each phase: Pour 0→6, Shake 6→29, Enjoy 29→45. */
 export const LAST_POUR_FRAME = 28
 
+/** Per-layout sachet path (design px around the centre anchor, before layout scaling). */
+export type SachetPath = {
+  /** Where it starts at p = 0 — fully off-stage. */
+  start: { sx: number; sy: number; sr: number }
+  /** Pouring pose (opening above the glass mouth). */
+  pour: { sx: number; sy: number }
+}
+
+/** Design path, with the pour lowered 60px so it clears more of the heading, and an off-stage start. */
+export const DESKTOP_PATH: SachetPath = { start: { sx: -900, sy: -520, sr: -40 }, pour: { sx: -56, sy: -324 } }
+
 export type Scene = {
   p: number
   step: 0 | 1 | 2
@@ -19,6 +30,10 @@ export type Scene = {
   sx: number
   sy: number
   sr: number
+  /** Sachet fades in over p 0 → .08. */
+  sachetOpacity: number
+  /** Heading opacity when the pouring sachet passes over it (desktop): 1 → .15 (p .12–.20) → 1 (p .66–.74). */
+  headingDim: number
   frame: number
   pouring: boolean
   glassScale: number
@@ -32,7 +47,7 @@ export type Scene = {
   hintOn: boolean
 }
 
-export function sceneAt(pIn: number): Scene {
+export function sceneAt(pIn: number, path: SachetPath = DESKTOP_PATH): Scene {
   const p = cl(pIn)
   const l1 = cl(p / 0.33)
   const l2 = cl((p - 0.33) / 0.33)
@@ -42,17 +57,17 @@ export function sceneAt(pIn: number): Scene {
   let sx: number, sy: number, sr: number
   if (step === 0) {
     const e = ez(cl(l1 / 0.7))
-    sx = lerp(-420, -56, e)
-    sy = lerp(-300, -384, e)
-    sr = lerp(-18, 110, e)
+    sx = lerp(path.start.sx, path.pour.sx, e)
+    sy = lerp(path.start.sy, path.pour.sy, e)
+    sr = lerp(path.start.sr, 110, e)
   } else if (step === 1) {
-    sx = -56
-    sy = -384
+    sx = path.pour.sx
+    sy = path.pour.sy
     sr = 110 + Math.sin(l2 * Math.PI * 6) * 2
   } else {
     const e = ez(cl(l3 / 0.4))
-    sx = lerp(-56, -190, e)
-    sy = lerp(-384, 100, e)
+    sx = lerp(path.pour.sx, -190, e)
+    sy = lerp(path.pour.sy, 100, e)
     sr = lerp(110, -8, e)
   }
 
@@ -68,6 +83,8 @@ export function sceneAt(pIn: number): Scene {
     sx,
     sy,
     sr,
+    sachetOpacity: cl(p / 0.08),
+    headingDim: p < 0.66 ? lerp(1, 0.15, cl((p - 0.12) / 0.08)) : lerp(0.15, 1, cl((p - 0.66) / 0.08)),
     frame,
     pouring: frame >= 1 && frame <= LAST_POUR_FRAME && ((step === 0 && l1 > 0.62) || step === 1),
     glassScale: 1 + 0.06 * ez(l3),

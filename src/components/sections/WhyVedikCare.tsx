@@ -22,7 +22,7 @@ export function WhyVedikCare() {
           </p>
         </div>
 
-        <ul className="m-0 mt-14 grid list-none grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-[22px] p-0">
+        <ul className="m-0 mt-14 grid list-none grid-cols-1 gap-[22px] p-0 md:grid-cols-2 xl:grid-cols-4">
           {why.benefits.map((b, i) => (
             <li key={b.title} data-reveal="up" style={d(0.15 + i * 0.1)}>
               <div className="card h-full rounded-[26px] border border-gold/28 bg-card px-[26px] pb-8 pt-[30px]">

@@ -3,7 +3,7 @@ import { gsap, useIsMobile, useMotion, useReducedMotion, useSectionReveal } from
 import { assets, site } from '../../content/site'
 import { Swoosh } from '../ui/Swoosh'
 import { FrameSequence, loadFrameMeta, whenIdleAfterLoad, type FrameMeta } from './frameSequence'
-import { sceneAt, type Scene } from './timeline'
+import { DESKTOP_PATH, sceneAt, type SachetPath, type Scene } from './timeline'
 import './howto.css'
 
 const { howTo } = site
@@ -29,6 +29,9 @@ const DESKTOP = {
   glow: { x: 760, y: 500, size: 620 },
   strip: 260,
   hintBottom: 56,
+  path: DESKTOP_PATH as SachetPath,
+  /** Dim the heading while the pouring sachet passes over it. */
+  dimHeading: true,
 }
 const MOBILE: typeof DESKTOP = {
   W: 390,
@@ -46,6 +49,9 @@ const MOBILE: typeof DESKTOP = {
   glow: { x: 215, y: 600, size: 360 },
   strip: 150,
   hintBottom: 18,
+  // Starts off-stage left between the text and the glass; pours at the design height (clears the glass mouth).
+  path: { start: { sx: -600, sy: -267, sr: -30 }, pour: { sx: -56, sy: -384 } },
+  dimHeading: false,
 }
 type Layout = typeof DESKTOP
 
@@ -95,6 +101,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
     pills: useRef<(HTMLDivElement | null)[]>([]),
     when: useRef<HTMLDivElement>(null),
     hint: useRef<HTMLParagraphElement>(null),
+    heading: useRef<HTMLDivElement>(null),
   }
   const seqRef = useRef<FrameSequence | null>(null)
   const metaRef = useRef<FrameMeta | null>(null)
@@ -120,7 +127,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
   }
 
   const apply = (p: number) => {
-    const s: Scene = sceneAt(p)
+    const s: Scene = sceneAt(p, L.path)
     const st = state.current
     st.p = p
     if (r.overlay.current) r.overlay.current.style.opacity = String(s.p)
@@ -145,6 +152,8 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
     css(r.glassWrap.current, 'transform', `translate(-50%, -50%) scale(${s.glassScale.toFixed(4)})`)
     const sx = s.sx * k
     const sy = s.sy * k
+    css(r.sachet.current, 'opacity', s.sachetOpacity.toFixed(3))
+    if (L.dimHeading) css(r.heading.current, 'opacity', s.headingDim.toFixed(3))
     css(r.sachet.current, 'transform', `translate(-50%, -50%) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${s.sr.toFixed(2)}deg)`)
 
     // Powder: from the sachet opening (top centre, rotated with the sachet) down to the liquid surface.
@@ -317,7 +326,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
               }}
             />
 
-            <div className="relative z-[2] flex flex-col items-center text-center" style={{ paddingTop: L.headingTop }}>
+            <div ref={r.heading} className="relative z-[2] flex flex-col items-center text-center" style={{ paddingTop: L.headingTop }}>
               <p data-reveal="up" className="eyebrow mb-3 text-gold-text">
                 {howTo.eyebrow}
               </p>
@@ -374,7 +383,7 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
             <div
               ref={r.sachet}
               className="absolute z-[2]"
-              style={{ left: L.sachet.x, top: L.sachet.y, width: sw, transform: 'translate(-50%, -50%)' }}
+              style={{ left: L.sachet.x, top: L.sachet.y, width: sw, transform: 'translate(-50%, -50%)', opacity: 0 }}
             >
               <img
                 src={assets.sachetTornBody}
