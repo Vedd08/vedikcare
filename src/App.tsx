@@ -3,6 +3,7 @@ import { Header } from './components/hero/Header'
 import { Hero } from './components/hero/Hero'
 import { HowToUse } from './components/howto/HowToUse'
 import { IntroLoader } from './components/intro/IntroLoader'
+import { Footer } from './components/sections/Footer'
 import { SachetAdvantage } from './components/sections/SachetAdvantage'
 import { Shop } from './components/sections/Shop'
 import { WhatsInside } from './components/sections/WhatsInside'
@@ -30,6 +31,7 @@ export default function App() {
           <HowToUse />
           <Shop />
         </main>
+        <Footer />
       </div>
     </SmoothScroll>
   )

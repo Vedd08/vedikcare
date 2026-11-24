@@ -165,6 +165,15 @@
     stroke-dashoffset: 0;
   }
 
+  /* Footer giant wordmark rises */
+  .footer-word {
+    transform: translateY(60%);
+    transition: transform 1.4s var(--ease-expo);
+  }
+  .is-in .footer-word {
+    transform: none;
+  }
+
   /* Cards: hover lift −6px + soft shadow */
   .card {
     transition:
@@ -193,6 +202,7 @@ html.is-loading body {
 @media (prefers-reduced-motion: reduce) {
   [data-reveal],
   .mask-line > span,
+  .footer-word,
   .swoosh path {
     transition: none !important;
     opacity: 1;
