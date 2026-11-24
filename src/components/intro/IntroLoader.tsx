@@ -306,7 +306,7 @@ export function IntroLoader() {
         >
           {logoOn && (
             <div
-              className="relative overflow-hidden"
+              className="relative"
               style={{ animation: `intro-logoPop ${0.8 * k}s cubic-bezier(.34,1.56,.64,1) both` }}
             >
               <img

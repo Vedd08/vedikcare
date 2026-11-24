@@ -9,11 +9,14 @@ export function Logo({
   markClass = 'h-[52px]',
   wordClass = 'h-7',
   headerMark = false,
+  markHidden = false,
 }: {
   tone?: 'dark' | 'light'
   markClass?: string
   wordClass?: string
   headerMark?: boolean
+  /** Hidden while the intro's flying mark is on its way here. */
+  markHidden?: boolean
 }) {
   return (
     <span className="flex items-center gap-2.5">
@@ -24,6 +27,7 @@ export function Logo({
         height={220}
         className={`${markClass} w-auto`}
         data-header-mark={headerMark || undefined}
+        style={markHidden ? { opacity: 0 } : undefined}
         draggable={false}
       />
       <img
