@@ -37,6 +37,12 @@ export function markIntroSeen() {
 const fired: Record<IntroPhase, boolean> = { reveal: !introWillPlay, done: !introWillPlay }
 const subs: Record<IntroPhase, Set<() => void>> = { reveal: new Set(), done: new Set() }
 
+/**
+ * True once `phase` has fired (always true when the intro doesn't play). The homepage
+ * uses this so returning from /checkout neither replays the intro nor holds the hero back.
+ */
+export const introFired = (phase: IntroPhase) => fired[phase]
+
 /** Runs `cb` when `phase` fires (immediately if it already has). Returns an unsubscribe. */
 export function onIntro(phase: IntroPhase, cb: () => void) {
   if (fired[phase]) {

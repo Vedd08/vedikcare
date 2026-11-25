@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react'
-import { scrollToHash } from '../../animations'
+import { useSiteNav } from '../../lib/useSiteNav'
 
 type Variant = 'primary' | 'secondary'
 type Size = 'md' | 'sm'
@@ -20,7 +20,7 @@ const buttonClass =(variant: Variant = 'primary', size: Size = 'md', extra = '')
 
 type Common = { variant?: Variant; size?: Size; className?: string; children: ReactNode }
 
-/** Pill link. In-page hashes smooth-scroll via Lenis and move focus. */
+/** Pill link. In-page hashes smooth-scroll via Lenis (or route to /#hash off the homepage). */
 export function ButtonLink({
   variant,
   size,
@@ -29,12 +29,10 @@ export function ButtonLink({
   onClick,
   ...rest
 }: Common & AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+  const go = useSiteNav()
   const handle = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e)
-    if (!e.defaultPrevented && href.startsWith('#')) {
-      e.preventDefault()
-      scrollToHash(href)
-    }
+    go(e, href)
   }
   return <a href={href} onClick={handle} className={buttonClass(variant, size, className)} {...rest} />
 }

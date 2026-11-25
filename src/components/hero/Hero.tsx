@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { countUp, introWillPlay, onIntro, prefersReducedMotion } from '../../animations'
+import { countUp, introFired, onIntro, prefersReducedMotion } from '../../animations'
 import { site } from '../../content/site'
 import { ButtonLink } from '../ui/Button'
 import { Swoosh } from '../ui/Swoosh'
@@ -21,7 +21,7 @@ export function Hero() {
   const root = useRef<HTMLElement>(null)
   const statsRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [go, setGo] = useState(!introWillPlay)
+  const [go, setGo] = useState(() => introFired('reveal'))
   const [paused, setPaused] = useState(false)
   const { phase, tear, reset, markTouched } = useTearSequence({ autoPlay: !prefersReducedMotion(), stageRef })
 

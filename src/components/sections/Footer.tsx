@@ -1,7 +1,8 @@
-import { useId, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
-import { scrollToHash, useSectionReveal } from '../../animations'
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { Img } from '../ui/Img'
+import { SiteLink } from '../ui/SiteLink'
 import { Swoosh } from '../ui/Swoosh'
 import './footer.css'
 
@@ -40,20 +41,13 @@ const icons: Record<(typeof socials)[number]['id'], string> = {
 const linkCls = 'seal-link inline-block py-1.5 text-[15px] font-medium leading-none text-[#F3D9A6] no-underline'
 const colTitle = 'mb-2.5 text-xs font-extrabold tracking-[.2em] text-gold-light'
 
-/** In-page anchors smooth-scroll via Lenis; placeholder "#" links don't jump to the top. */
+/** Route-aware link (see SiteLink); renders plain text when there's no destination yet. */
 function FooterLink({ href, children, className = linkCls }: { href?: string; children: ReactNode; className?: string }) {
   if (!href) return <span className={className}>{children}</span>
-  const onClick = (e: MouseEvent) => {
-    if (href === '#') e.preventDefault()
-    else if (href.startsWith('#')) {
-      e.preventDefault()
-      scrollToHash(href)
-    }
-  }
   return (
-    <a href={href} onClick={onClick} className={className}>
+    <SiteLink href={href} className={className}>
       {children}
-    </a>
+    </SiteLink>
   )
 }
 

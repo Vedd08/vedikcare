@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VedikCare checkout</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,600;1,700&amp;family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EADC}
+a{color:#4A2416}a:hover{color:#2B140B}
+*{box-sizing:border-box}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+.lbl{display:block;font:700 13px Montserrat,sans-serif;color:#3B1D10;margin-bottom:6px}
+.inp{width:100%;height:52px;border:1.5px solid rgba(74,36,22,.28);border-radius:14px;background:#FFFBF6;padding:0 16px;font:500 15px Montserrat,sans-serif;color:#3B1D10;outline:none;transition:border-color .2s,box-shadow .2s}
+.inp:focus{border-color:#C9962B;box-shadow:0 0 0 4px rgba(201,150,43,.18)}
+.card{background:#FFFBF6;border:1px solid rgba(201,150,43,.28);border-radius:24px;padding:28px}
+.h3{margin:0 0 18px;font-family:'Playfair Display',serif;font-weight:800;font-size:24px;color:#3B1D10;display:flex;align-items:center;gap:12px}
+.num{width:30px;height:30px;border-radius:50%;background:#4A2416;color:#FFF3DA;font:800 14px/30px Montserrat,sans-serif;text-align:center;flex:none}
+.hint{font:500 12px Montserrat,sans-serif;color:#6E4B30;margin-top:6px}
+</style>
+</helmet>
+
+<div style="width: 100%; min-height: 1320px; font-family: Montserrat, sans-serif; color: #3B1D10; background: radial-gradient(ellipse 70% 50% at 70% 0%, #F8F1E6 0%, #F3EADC 60%)">
+  <header style="border-bottom: 1px solid rgba(201,150,43,.25); background: rgba(246,238,228,.9)">
+    <div style="max-width: 1280px; margin: 0 auto; padding: 18px 5%; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap">
+      <a href="#" aria-label="VedikCare home" style="display: flex; align-items: center; gap: 8px; text-decoration: none"><img src="/assets/brand/logo-mark.webp" alt="" style="height: 40px; width: auto"><img src="/assets/brand/logo-wordmark.webp" alt="VedikCare" style="height: 22px; width: auto"></a>
+      <ol aria-label="Checkout progress" style="list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 12px; font: 700 13px Montserrat, sans-serif">
+        <li style="display: flex; align-items: center; gap: 8px; color: #2F6B2E"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #2F6B2E; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">✓</span>Cart</li>
+        <li aria-hidden="true" style="width: 40px; height: 2px; background: #C9962B"></li>
+        <li aria-current="step" style="display: flex; align-items: center; gap: 8px; color: #3B1D10"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: #4A2416; color: #FFF3DA; display: inline-flex; align-items: center; justify-content: center; font-size: 12px">2</span>Details</li>
+        <li aria-hidden="true" style="width: 40px; height: 2px; background: rgba(122,88,18,.3)"></li>
+        <li style="display: flex; align-items: center; gap: 8px; color: #6E4B30"><span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(74,36,22,.4); display: inline-flex; align-items: center; justify-content: center; font-size: 12px">3</span>Payment</li>
+      </ol>
+      <span style="display: inline-flex; align-items: center; gap: 8px; font: 700 13px Montserrat, sans-serif; color: #2F6B2E"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2F6B2E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg>Secure checkout</span>
+    </div>
+  </header>
+
+  <main style="max-width: 1280px; margin: 0 auto; padding: 44px 5% 80px">
+    <a href="CartDrawer.dc.html" style="font: 600 14px Montserrat, sans-serif; color: #5A3B26; text-decoration: none">← Back to cart</a>
+    <h1 style="margin: 10px 0 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: clamp(34px, 3.4vw, 48px); line-height: 1.05">Almost there.</h1>
+    <p style="margin: 8px 0 0; font: 500 16px Montserrat, sans-serif; color: #5A3B26">No account needed — we’ll send your order updates and GST invoice to your email and WhatsApp.</p>
+
+    <form onSubmit="{{pay}}" style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; margin-top: 30px">
+      <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px">
+        <section class="card" aria-labelledby="sec-contact">
+          <h2 class="h3" id="sec-contact"><span class="num">1</span>Contact</h2>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+            <div><label class="lbl" for="c-email">Email</label><input class="inp" id="c-email" type="email" required autocomplete="email" placeholder="you@example.com"><p class="hint">Your GST invoice is emailed here.</p></div>
+            <div><label class="lbl" for="c-mobile">Mobile number</label>
+              <div style="display: flex"><span style="height: 52px; display: flex; align-items: center; padding: 0 14px; border: 1.5px solid rgba(74,36,22,.28); border-right: 0; border-radius: 14px 0 0 14px; background: #F3EADC; font: 700 15px Montserrat, sans-serif">+91</span><input class="inp" id="c-mobile" type="tel" required inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" autocomplete="tel-national" placeholder="98765 43210" style="border-radius: 0 14px 14px 0"></div>
+              <p class="hint">Order and delivery updates on WhatsApp.</p></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="sec-addr">
+          <h2 class="h3" id="sec-addr"><span class="num">2</span>Delivery address</h2>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+            <div style="grid-column: span 2"><label class="lbl" for="a-name">Full name</label><input class="inp" id="a-name" required autocomplete="name"></div>
+            <div style="grid-column: span 2"><label class="lbl" for="a-line1">Flat / house no., building</label><input class="inp" id="a-line1" required autocomplete="address-line1"></div>
+            <div style="grid-column: span 2"><label class="lbl" for="a-line2">Area, street, sector</label><input class="inp" id="a-line2" required autocomplete="address-line2"></div>
+            <div><label class="lbl" for="a-land">Landmark <span style="font-weight: 500; color: #6E4B30">(optional)</span></label><input class="inp" id="a-land"></div>
+            <div><label class="lbl" for="a-pin">Pincode</label><input class="inp" id="a-pin" required inputmode="numeric" pattern="[1-9][0-9]{5}" maxlength="6" autocomplete="postal-code" onChange="{{onPin}}" placeholder="6 digits"><sc-if value="{{pinFound}}" hint-placeholder-val="{{ false }}"><p class="hint" style="color: #2F6B2E; font-weight: 700">✓ Delivery available — city and state filled in</p></sc-if></div>
+            <div><label class="lbl" for="a-city">City</label><input class="inp" id="a-city" required autocomplete="address-level2" value="{{city}}" onChange="{{onCity}}"></div>
+            <div><label class="lbl" for="a-state">State</label>
+              <select class="inp" id="a-state" required autocomplete="address-level1" value="{{stateName}}" onChange="{{onState}}" style="appearance: auto">
+                <option value="">Select state</option>
+                <sc-for list="{{states}}" as="s" hint-placeholder-count="36"><option value="{{s}}">{{s}}</option></sc-for>
+              </select></div>
+          </div>
+          <label style="display: flex; gap: 12px; align-items: flex-start; margin-top: 20px; cursor: pointer">
+            <input type="checkbox" onChange="{{toggleGst}}" style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #4A2416">
+            <span><span style="display: block; font: 700 14px Montserrat, sans-serif">I need a GST invoice for my business</span><span class="hint" style="display: block; margin-top: 2px">Add your GSTIN to claim input tax credit. Everyone gets a tax invoice by email.</span></span>
+          </label>
+          <sc-if value="{{gst}}" hint-placeholder-val="{{ false }}">
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; animation: rise .35s both">
+              <div><label class="lbl" for="g-no">GSTIN</label><input class="inp" id="g-no" required maxlength="15" pattern="[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]" placeholder="15-character GSTIN" style="text-transform: uppercase"></div>
+              <div><label class="lbl" for="g-biz">Registered business name</label><input class="inp" id="g-biz" required></div>
+            </div>
+          </sc-if>
+        </section>
+
+        <section class="card" aria-labelledby="sec-pay">
+          <h2 class="h3" id="sec-pay"><span class="num">3</span>Payment</h2>
+          <label style="display: flex; gap: 14px; align-items: center; padding: 18px 20px; border: 2px solid #4A2416; border-radius: 18px; background: #F8F1E6; cursor: pointer">
+            <input type="radio" name="pay" checked style="width: 20px; height: 20px; accent-color: #4A2416; margin: 0">
+            <span style="flex: 1"><span style="display: block; font: 800 15px Montserrat, sans-serif">Pay online</span><span class="hint" style="display: block; margin-top: 2px">UPI · Debit &amp; credit cards · Netbanking · Wallets — secured by Razorpay</span></span>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          </label>
+          <p class="hint" style="margin-top: 12px">Cash on delivery isn’t available — all orders are prepaid.</p>
+          <button type="submit" style="margin-top: 22px; width: 100%; height: 62px; border: 0; border-radius: 999px; background: #4A2416; color: #FFF3DA; font: 800 18px Montserrat, sans-serif; cursor: pointer; box-shadow: 0 14px 30px rgba(74,36,22,.25)">Pay ₹{{sale}} securely</button>
+          <p class="hint" style="text-align: center; margin-top: 12px">By placing this order you agree to our <a href="#">Terms</a> and <a href="#">Refund policy</a>.</p>
+        </section>
+      </div>
+
+      <aside aria-label="Order summary" style="flex: 1 1 360px; max-width: 440px; position: sticky; top: 24px">
+        <div class="card" style="padding: 26px">
+          <h2 style="margin: 0 0 18px; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 22px">Order summary</h2>
+          <div style="display: flex; gap: 14px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid rgba(122,88,18,.18)">
+            <div style="position: relative; width: 74px; height: 86px; flex: none; border-radius: 14px; background: #EFE3D2; display: flex; align-items: center; justify-content: center"><img src="/assets/product/sachet-front.webp" alt="" style="width: 52px; height: auto; transform: rotate(-6deg)"><span style="position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%; background: #4A2416; color: #FFF3DA; font: 800 12px/24px Montserrat, sans-serif; text-align: center">{{qty}}</span></div>
+            <div style="flex: 1"><div style="font: 700 14.5px/1.35 Montserrat, sans-serif">VedikCare Protein Powder — Chocolate</div><div class="hint" style="margin-top: 3px">Box of 28 sachets × 36 g</div></div>
+            <div style="text-align: right"><div style="font: 800 15px Montserrat, sans-serif">₹{{sale}}</div><div style="font: 600 12px Montserrat, sans-serif; color: #7D6450; text-decoration: line-through; text-decoration-color: #A3392B">₹{{mrp}}</div></div>
+          </div>
+          <dl style="margin: 18px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 10px 12px; font: 500 14px Montserrat, sans-serif; color: #5A3B26">
+            <dt>MRP total</dt><dd style="margin: 0; text-align: right">₹{{mrp}}</dd>
+            <dt>Discount (20%)</dt><dd style="margin: 0; text-align: right; color: #2F6B2E; font-weight: 700">− ₹{{save}}</dd>
+            <dt>Shipping</dt><dd style="margin: 0; text-align: right; color: #6E4B30">[To be confirmed]</dd>
+            <dt style="font: 800 18px Montserrat, sans-serif; color: #3B1D10; padding-top: 12px; border-top: 1px solid rgba(122,88,18,.2)">To pay</dt><dd style="margin: 0; text-align: right; font: 800 22px Montserrat, sans-serif; color: #3B1D10; padding-top: 12px; border-top: 1px solid rgba(122,88,18,.2)">₹{{sale}}</dd>
+          </dl>
+          <p class="hint" style="text-align: right; margin-top: 2px">Inclusive of all taxes</p>
+          <div style="margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: rgba(47,107,46,.08); font: 700 13px Montserrat, sans-serif; color: #2F6B2E">You’re saving ₹{{save}} with 20% off</div>
+        </div>
+        <ul style="list-style: none; margin: 16px 0 0; padding: 0 6px; display: grid; gap: 10px; font: 600 13px Montserrat, sans-serif; color: #5A3B26">
+          <li style="display: flex; gap: 10px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5812" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg>Payments secured by Razorpay</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5812" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18v12H3zM3 7l9 7 9-7"></path></svg>GST invoice emailed after payment</li>
+          <li style="display: flex; gap: 10px; align-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5812" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM8.5 12l2.5 2.5L16 9.5"></path></svg>FSSAI licensed · 100% vegetarian</li>
+        </ul>
+      </aside>
+    </form>
+  </main>
+
+  <sc-if value="{{modal}}" hint-placeholder-val="{{ false }}">
+    <div style="position: fixed; inset: 0; z-index: 20; background: rgba(43,20,11,.55); display: flex; align-items: center; justify-content: center; padding: 20px; animation: fadeIn .25s both">
+      <div role="dialog" aria-modal="true" aria-labelledby="rzp-title" style="width: min(440px, 100%); background: #FFFFFF; border-radius: 20px; padding: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: rise .35s both">
+        <p style="margin: 0; font: 800 11px Montserrat, sans-serif; letter-spacing: .2em; color: #7A5812">PROTOTYPE PLACEHOLDER</p>
+        <h2 id="rzp-title" style="margin: 8px 0 0; font: 800 22px Montserrat, sans-serif; color: #1F1F1F">Razorpay Checkout opens here</h2>
+        <p style="margin: 10px 0 0; font: 500 14px/1.6 Montserrat, sans-serif; color: #444">On the live site, Razorpay’s own secure payment window appears here, pre-filled with the customer’s name, email and mobile, for ₹{{sale}}. The order is confirmed only after the server verifies the payment.</p>
+        <div style="display: grid; gap: 10px; margin-top: 22px">
+          <a href="OrderConfirmed.dc.html" style="text-decoration: none; text-align: center; background: #2F6B2E; color: #fff; font: 800 15px Montserrat, sans-serif; padding: 15px; border-radius: 12px">Simulate successful payment →</a>
+          <a href="PaymentFailed.dc.html" style="text-decoration: none; text-align: center; border: 1.5px solid #A3392B; color: #A3392B; font: 800 15px Montserrat, sans-serif; padding: 14px; border-radius: 12px">Simulate failed payment</a>
+          <button type="button" onClick="{{closeModal}}" style="background: transparent; border: 0; font: 600 14px Montserrat, sans-serif; color: #555; padding: 10px; cursor: pointer">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { modal: false, gst: false, city: '', stateName: '', pinFound: false }; }
+  renderVals() {
+    const q = 1;
+    const f2 = (p) => (p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const f0 = (p) => (p / 100).toLocaleString('en-IN');
+    const samplePins = { '395007': ['Surat', 'Gujarat'], '400001': ['Mumbai', 'Maharashtra'], '110001': ['New Delhi', 'Delhi'], '560001': ['Bengaluru', 'Karnataka'], '396424': ['Navsari', 'Gujarat'] };
+    return {
+      qty: q, sale: f2(223920 * q), mrp: f0(279900 * q), save: f2(55980 * q),
+      modal: this.state.modal, gst: this.state.gst, city: this.state.city, stateName: this.state.stateName, pinFound: this.state.pinFound,
+      states: ['Andaman and Nicobar Islands','Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chandigarh','Chhattisgarh','Dadra and Nagar Haveli and Daman and Diu','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu and Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Lakshadweep','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal'],
+      onPin: (e) => {
+        const v = e.target.value.replace(/\D/g, '');
+        const hit = samplePins[v];
+        if (hit) this.setState({ city: hit[0], stateName: hit[1], pinFound: true });
+        else this.setState({ pinFound: false });
+      },
+      onCity: (e) => this.setState({ city: e.target.value }),
+      onState: (e) => this.setState({ stateName: e.target.value }),
+      toggleGst: (e) => this.setState({ gst: e.target.checked }),
+      pay: (e) => { e.preventDefault(); this.setState({ modal: true }); },
+      closeModal: () => this.setState({ modal: false })
+    };
+  }
+}
+</script>
+</body>
+</html>

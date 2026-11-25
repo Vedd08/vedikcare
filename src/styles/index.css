@@ -185,6 +185,40 @@
   }
 }
 
+/* ── Cart drawer (CartDrawer.dc.html): panel slides in from the right, backdrop fades ── */
+.cart-drawer {
+  visibility: visible;
+}
+.cart-drawer[data-open='false'] {
+  visibility: hidden;
+  transition: visibility 0s linear 0.45s;
+}
+.cart-backdrop {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cart-drawer[data-open='true'] .cart-backdrop {
+  opacity: 1;
+}
+.cart-panel {
+  transform: translateX(100%);
+  transition: transform 0.45s var(--ease-expo);
+}
+.cart-drawer[data-open='true'] .cart-panel {
+  transform: none;
+}
+@keyframes cart-pop {
+  0% {
+    transform: scale(0.6);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 html.is-loading,
 html.is-loading body {
   overflow: hidden;

@@ -1,6 +1,6 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { assets, CURRENCY, paiseToDecimal, PRICE_PAISE, site } from './src/content/site.ts'
 
 const esc = (s: string) =>
@@ -76,6 +76,14 @@ function guardDesignSource(): Plugin {
   }
 }
 
-export default defineConfig({
-  plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent()],
+export default defineConfig(({ mode }) => {
+  // One shipping value for the whole app: the server reads SHIPPING_PAISE at runtime,
+  // the browser gets the same value baked in at build time (changing it needs a redeploy).
+  const env = loadEnv(mode, process.cwd(), '')
+  return {
+    plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent()],
+    define: {
+      __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
+    },
+  }
 })

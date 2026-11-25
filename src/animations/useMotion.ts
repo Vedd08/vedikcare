@@ -31,6 +31,20 @@ function schedule(fn: () => void) {
 }
 
 /**
+ * Runs `cb` after every motion setup queued so far (e.g. restore the homepage scroll
+ * position once all ScrollTriggers and the How to Use pin exist). Returns a cancel function.
+ */
+export function afterMotionSetup(cb: () => void) {
+  let cancelled = false
+  schedule(() => {
+    if (!cancelled) cb()
+  })
+  return () => {
+    cancelled = true
+  }
+}
+
+/**
  * The base of every animation hook: useGSAP (auto cleanup) + gsap.matchMedia,
  * so setup re-runs when the viewport crosses a breakpoint or the user toggles
  * reduced motion, and everything is reverted on unmount.

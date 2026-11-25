@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { getLenis, introWillPlay, onIntro, scrollToHash } from '../../animations'
+import { getLenis, introFired, onIntro, scrollToHash } from '../../animations'
 import { site } from '../../content/site'
 import { ButtonLink } from '../ui/Button'
 import { Logo } from '../ui/Logo'
@@ -11,7 +11,7 @@ import { Logo } from '../ui/Logo'
  */
 export function Header() {
   const [open, setOpen] = useState(false)
-  const [markVisible, setMarkVisible] = useState(!introWillPlay)
+  const [markVisible, setMarkVisible] = useState(() => introFired('done'))
   const menuRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
 

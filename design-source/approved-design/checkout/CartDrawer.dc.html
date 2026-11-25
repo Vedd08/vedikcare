@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VedikCare cart drawer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,600;1,700&amp;family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EADC}
+a{color:#4A2416}a:hover{color:#2B140B}
+*{box-sizing:border-box}
+@keyframes slideIn{from{transform:translateX(100%)}to{transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+.navlink{text-decoration:none;font:600 14px Montserrat,sans-serif;color:#5A3B26}
+.step{width:40px;height:40px;background:transparent;border:0;font:700 20px Montserrat,sans-serif;color:#4A2416;cursor:pointer}
+</style>
+</helmet>
+
+<div style="position: relative; width: 100%; min-height: 900px; overflow: hidden; font-family: Montserrat, sans-serif; color: #3B1D10">
+  <div aria-hidden="true" style="position: absolute; inset: 0; filter: blur(2px)">
+    <dc-import name="HeroA_TearAndPour" auto-play="{{ false }}" hint-size="100%,900px"></dc-import>
+  </div>
+
+  <header style="position: absolute; z-index: 5; left: 0; right: 0; top: 0; height: 72px; background: rgba(246,238,228,.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(201,150,43,.25)">
+    <div style="max-width: 1440px; margin: 0 auto; height: 100%; padding: 0 6%; display: flex; align-items: center; justify-content: space-between; gap: 24px">
+      <a href="#" aria-label="VedikCare home" style="display: flex; align-items: center; gap: 8px; text-decoration: none"><img src="/assets/brand/logo-mark.webp" alt="" style="height: 38px; width: auto"><img src="/assets/brand/logo-wordmark.webp" alt="VedikCare" style="height: 21px; width: auto"></a>
+      <nav aria-label="Primary" style="display: flex; gap: 34px"><a class="navlink" href="#">Benefits</a><a class="navlink" href="#">Ingredients</a><a class="navlink" href="#">Nutrition</a><a class="navlink" href="#">How to Use</a></nav>
+      <div style="display: flex; align-items: center; gap: 14px">
+        <button type="button" onClick="{{openCart}}" aria-label="Open cart, {{count}} items" style="position: relative; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(74,36,22,.35); background: #FFFBF6; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0"></path></svg>
+          <sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}"><span style="position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 999px; background: #C9962B; color: #2B140B; font: 800 11px/20px Montserrat, sans-serif; text-align: center; padding: 0 5px; animation: pop .4s both">{{count}}</span></sc-if>
+        </button>
+        <a href="#" style="text-decoration: none; background: #4A2416; color: #F6EEE4; font: 700 14px Montserrat, sans-serif; padding: 12px 22px; border-radius: 999px">Shop Sachets</a>
+      </div>
+    </div>
+  </header>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+    <button type="button" onClick="{{closeCart}}" aria-label="Close cart" tabindex="-1" style="position: absolute; inset: 0; z-index: 8; width: 100%; height: 100%; border: 0; padding: 0; cursor: pointer; background: rgba(43,20,11,.45); animation: fadeIn .3s both"></button>
+    <aside role="dialog" aria-modal="true" aria-labelledby="cart-title" style="position: absolute; z-index: 9; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: #F6EEE4; box-shadow: -24px 0 60px rgba(43,20,11,.3); display: flex; flex-direction: column; animation: slideIn .45s cubic-bezier(.19,1,.22,1) both">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 24px 28px 18px; border-bottom: 1px solid rgba(122,88,18,.2)">
+        <h2 id="cart-title" style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 28px">Your cart <span style="font: 600 15px Montserrat, sans-serif; color: #6E4B30">({{count}})</span></h2>
+        <button type="button" onClick="{{closeCart}}" aria-label="Close cart" style="width: 44px; height: 44px; border-radius: 50%; border: 0; background: #EADCC8; cursor: pointer; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4A2416" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+
+      <sc-if value="{{hasItems}}" hint-placeholder-val="{{ true }}">
+        <div style="flex: 1; overflow: auto; padding: 22px 28px">
+          <div style="display: flex; gap: 18px; padding-bottom: 22px; border-bottom: 1px solid rgba(122,88,18,.18)">
+            <div style="width: 96px; height: 112px; flex: none; border-radius: 16px; background: #EFE3D2; display: flex; align-items: center; justify-content: center"><img src="/assets/product/sachet-front.webp" alt="" style="width: 68px; height: auto; transform: rotate(-6deg); filter: drop-shadow(0 6px 8px rgba(74,36,22,.2))"></div>
+            <div style="flex: 1; min-width: 0">
+              <h3 style="margin: 0; font: 700 16px/1.3 Montserrat, sans-serif">VedikCare Protein Powder — Chocolate</h3>
+              <p style="margin: 4px 0 0; font: 500 13px Montserrat, sans-serif; color: #6E4B30">Box of 28 sachets × 36 g</p>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 14px; gap: 10px">
+                <div style="display: flex; align-items: center; border: 1.5px solid rgba(74,36,22,.35); border-radius: 999px; height: 42px">
+                  <button type="button" class="step" onClick="{{dec}}" aria-label="Decrease quantity">−</button>
+                  <span aria-live="polite" style="min-width: 26px; text-align: center; font: 800 15px Montserrat, sans-serif">{{qty}}</span>
+                  <button type="button" class="step" onClick="{{inc}}" aria-label="Increase quantity">+</button>
+                </div>
+                <div style="text-align: right">
+                  <div style="font: 800 17px Montserrat, sans-serif">₹{{sale}}</div>
+                  <div style="font: 600 12px Montserrat, sans-serif; color: #7D6450; text-decoration: line-through; text-decoration-color: #A3392B">₹{{mrp}}</div>
+                </div>
+              </div>
+              <button type="button" onClick="{{remove}}" style="margin-top: 10px; background: transparent; border: 0; padding: 4px 0; font: 600 12.5px Montserrat, sans-serif; color: #6E4B30; text-decoration: underline; cursor: pointer">Remove</button>
+            </div>
+          </div>
+          <div style="margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: rgba(47,107,46,.08); font: 700 13.5px Montserrat, sans-serif; color: #2F6B2E; display: flex; gap: 10px; align-items: center">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2F6B2E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12l-8 8-8-8 8-8h8zM15 9h.01"></path></svg>
+            20% off applied — you save ₹{{save}}
+          </div>
+        </div>
+        <div style="padding: 20px 28px 26px; border-top: 1px solid rgba(122,88,18,.2); background: #FBF5EC">
+          <dl style="margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; font: 500 14px Montserrat, sans-serif; color: #5A3B26">
+            <dt>MRP total</dt><dd style="margin: 0; text-align: right">₹{{mrp}}</dd>
+            <dt>Discount (20%)</dt><dd style="margin: 0; text-align: right; color: #2F6B2E; font-weight: 700">− ₹{{save}}</dd>
+            <dt>Shipping</dt><dd style="margin: 0; text-align: right; color: #6E4B30">[To be confirmed]</dd>
+            <dt style="font: 800 17px Montserrat, sans-serif; color: #3B1D10; padding-top: 8px; border-top: 1px solid rgba(122,88,18,.2)">Total</dt><dd style="margin: 0; text-align: right; font: 800 20px Montserrat, sans-serif; color: #3B1D10; padding-top: 8px; border-top: 1px solid rgba(122,88,18,.2)">₹{{sale}}</dd>
+          </dl>
+          <p style="margin: 4px 0 0; text-align: right; font: 500 11.5px Montserrat, sans-serif; color: #6E4B30">Inclusive of all taxes</p>
+          <a href="Checkout.dc.html" style="display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; text-decoration: none; background: #4A2416; color: #FFF3DA; font: 800 16px Montserrat, sans-serif; padding: 18px; border-radius: 999px">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFF3DA" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3"></path></svg>Checkout securely →
+          </a>
+          <p style="margin: 12px 0 0; text-align: center; font: 500 12px Montserrat, sans-serif; color: #6E4B30">Prepaid only · UPI, cards, netbanking &amp; wallets via Razorpay</p>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 30px">
+          <img src="/assets/product/sachet-torn-body.webp" alt="" style="width: 110px; height: auto; opacity: .85; transform: rotate(-8deg)">
+          <h3 style="margin: 22px 0 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 26px">Your cart is empty</h3>
+          <p style="margin: 8px 0 0; font: 500 15px/1.6 Montserrat, sans-serif; color: #5A3B26; max-width: 300px">One sachet. One perfect shake. Let’s fix that.</p>
+          <button type="button" onClick="{{restore}}" style="margin-top: 22px; background: #4A2416; color: #FFF3DA; border: 0; border-radius: 999px; padding: 16px 28px; font: 800 15px Montserrat, sans-serif; cursor: pointer">Add a box — ₹2,239.20</button>
+        </div>
+      </sc-if>
+    </aside>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: true, qty: 1 }; }
+  renderVals() {
+    const q = this.state.qty;
+    const f2 = (p) => (p / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const f0 = (p) => (p / 100).toLocaleString('en-IN');
+    return {
+      open: this.state.open, qty: q, count: q, hasItems: q > 0, empty: q === 0,
+      sale: f2(223920 * q), mrp: f0(279900 * q), save: f2(55980 * q),
+      openCart: () => this.setState({ open: true }),
+      closeCart: () => this.setState({ open: false }),
+      dec: () => this.setState({ qty: Math.max(1, q - 1) }),
+      inc: () => this.setState({ qty: Math.min(10, q + 1) }),
+      remove: () => this.setState({ qty: 0 }),
+      restore: () => this.setState({ qty: 1 })
+    };
+  }
+}
+</script>
+</body>
+</html>

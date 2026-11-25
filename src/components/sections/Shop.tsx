@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useSectionReveal } from '../../animations'
 import { assets, formatPaise, MAX_QTY, MRP_PAISE, PRICE_PAISE, SACHETS_PER_BOX, SAVE_PAISE, site } from '../../content/site'
+import { useNavigate } from 'react-router'
 import { selectCount, useCart } from '../../store/cart'
+import { useUi } from '../../store/ui'
 import { Button } from '../ui/Button'
 import { SectionHeading } from '../ui/SectionHeading'
 import { VegMark } from '../ui/VegMark'
@@ -17,10 +19,12 @@ const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 export function Shop() {
   const root = useRef<HTMLElement>(null)
   const [qty, setQty] = useState(1)
-  const [flash, setFlash] = useState<'add' | 'buy' | null>(null)
+  const [flash, setFlash] = useState<'add' | null>(null)
   const [status, setStatus] = useState('')
   const add = useCart((s) => s.add)
   const buyNow = useCart((s) => s.buyNow)
+  const openCart = useUi((s) => s.openCart)
+  const navigate = useNavigate()
   useSectionReveal(root)
 
   useEffect(() => {
@@ -36,14 +40,13 @@ export function Shop() {
     const count = selectCount(useCart.getState())
     setFlash('add')
     setStatus(`Added ${boxes(qty)} to your cart. Cart now has ${boxes(count)}.`)
+    openCart()
   }
 
+  /** Buy now: this quantity only, straight to checkout. */
   const onBuy = () => {
     buyNow(qty)
-    setFlash('buy')
-    setStatus(`${boxes(qty)} ready for checkout.`)
-    // TODO (checkout phase): open the cart / Razorpay checkout here.
-    window.dispatchEvent(new CustomEvent('vc:checkout'))
+    navigate('/checkout')
   }
 
   return (
@@ -151,7 +154,7 @@ export function Shop() {
               {flash === 'add' ? shop.added : shop.addToCart}
             </Button>
             <Button onClick={onBuy} variant="secondary" className="min-w-[124px]">
-              {flash === 'buy' ? shop.added : shop.buyNow}
+              {shop.buyNow}
             </Button>
           </div>
           <p role="status" className="sr-only">
