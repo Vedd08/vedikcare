@@ -22,7 +22,7 @@ export function Shop() {
   const [flash, setFlash] = useState<'add' | null>(null)
   const [status, setStatus] = useState('')
   const add = useCart((s) => s.add)
-  const buyNow = useCart((s) => s.buyNow)
+  const setCartQty = useCart((s) => s.setCartQty)
   const openCart = useUi((s) => s.openCart)
   const navigate = useNavigate()
   useSectionReveal(root)
@@ -43,9 +43,9 @@ export function Shop() {
     openCart()
   }
 
-  /** Buy now: this quantity only, straight to checkout. */
+  /** Buy now: the cart becomes this quantity (single product), then straight to checkout. */
   const onBuy = () => {
-    buyNow(qty)
+    setCartQty(qty)
     navigate('/checkout')
   }
 

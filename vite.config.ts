@@ -85,6 +85,8 @@ export default defineConfig(({ mode }) => {
     plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
     define: {
       __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
+      // WhatsApp copy is shown only when the WhatsApp Business API is connected.
+      __WHATSAPP_ENABLED__: JSON.stringify(env.WHATSAPP_ENABLED === 'true'),
     },
   }
 })

@@ -104,8 +104,7 @@ Everything shared lives in [`src/animations/`](src/animations).
 ## 6. Cart (stub for the checkout phase)
 
 `src/store/cart.ts` — Zustand, persisted to `localStorage` (`vedikcare-cart`, v2). Lines keep `unitPricePaise` and
-`mrpPaise`, so Razorpay's `amount` (paise) is `selectTotalPaise(state)`. `add(qty)` merges into the line,
-`buyNow(qty)` replaces the cart and sets `checkoutRequested`. Buy now also dispatches a `vc:checkout` window event.
+`mrpPaise`, so Razorpay's `amount` (paise) is `selectTotalPaise(state)`. `add(qty)` merges into the line; Buy now calls `setCartQty(qty)` (the same single-product cart the drawer shows) and goes to `/checkout`.
 The cart page, sticky header cart icon and Razorpay checkout are the next phase.
 
 ---

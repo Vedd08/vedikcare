@@ -22,11 +22,9 @@ export type CartItem = {
 
 type CartState = {
   items: CartItem[]
-  /** Set by "Buy now" — the checkout phase picks this up and opens Razorpay. */
-  checkoutRequested: boolean
   add: (qty: number) => void
-  /** Replace the cart with this quantity and flag that the visitor wants to check out. */
-  buyNow: (qty: number) => void
+  /** Buy now: the (single-product) cart becomes exactly this quantity — the same cart the drawer shows. */
+  setCartQty: (qty: number) => void
   setQty: (sku: string, qty: number) => void
   remove: (sku: string) => void
   clear: () => void
@@ -45,7 +43,6 @@ export const useCart = create<CartState>()(
   persist(
     (set) => ({
       items: [],
-      checkoutRequested: false,
       add: (qty) =>
         set((s) => {
           const existing = s.items.find((i) => i.sku === PRODUCT_SKU)
@@ -54,24 +51,28 @@ export const useCart = create<CartState>()(
             items: s.items.map((i) => (i.sku === PRODUCT_SKU ? { ...i, unitPricePaise: PRICE_PAISE, mrpPaise: MRP_PAISE, qty: clampQty(i.qty + qty) } : i)),
           }
         }),
-      buyNow: (qty) => set({ items: [product(qty)], checkoutRequested: true }),
+      setCartQty: (qty) => set({ items: [product(qty)] }),
       setQty: (sku, qty) => set((s) => ({ items: s.items.map((i) => (i.sku === sku ? { ...i, qty: clampQty(qty) } : i)) })),
       remove: (sku) => set((s) => ({ items: s.items.filter((i) => i.sku !== sku) })),
-      clear: () => set({ items: [], checkoutRequested: false }),
+      clear: () => set({ items: [] }),
     }),
     {
       name: 'vedikcare-cart',
-      version: 2,
-      // v1 stored rupees (`unitPrice`); v2 stores paise. Re-price old lines at today's price.
+      version: 3,
+      // v1 stored rupees (`unitPrice`) → re-price in paise. v1/v2 had a `checkoutRequested` flag → dropped.
       migrate: (persisted, version) => {
-        const state = persisted as { items?: { sku: string; name: string; qty: number }[]; checkoutRequested?: boolean }
-        if (version < 2) {
-          state.items = (state.items ?? []).map((i) => ({ sku: i.sku, name: i.name, qty: clampQty(i.qty), unitPricePaise: PRICE_PAISE, mrpPaise: MRP_PAISE }))
-        }
-        return state as CartState
+        const state = (persisted ?? {}) as { items?: { sku: string; name: string; qty: number }[] }
+        const items = (state.items ?? []).map((i) => ({
+          sku: i.sku,
+          name: i.name,
+          qty: clampQty(i.qty),
+          unitPricePaise: PRICE_PAISE,
+          mrpPaise: MRP_PAISE,
+        }))
+        return { items: version < 3 ? items : (state.items as CartItem[]) } as CartState
       },
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ items: s.items, checkoutRequested: s.checkoutRequested }),
+      partialize: (s) => ({ items: s.items }),
     },
   ),
 )

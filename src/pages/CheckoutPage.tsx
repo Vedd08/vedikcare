@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { Link } from 'react-router'
 import { assets, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { Logo } from '../components/ui/Logo'
+import { COURIER_SERVICEABILITY, WHATSAPP_ENABLED } from '../lib/features'
 import { SHIPPING } from '../lib/shipping'
 import { checkoutSchema, fieldErrors, normalizeMobile, type CheckoutField } from '../shared/checkout'
 import { computeTotals, shippingLabel } from '../shared/pricing'
@@ -142,12 +143,13 @@ export default function CheckoutPage() {
       <CheckoutHeader />
 
       <main className="mx-auto max-w-[1280px] px-[5%] pb-20 pt-11 max-sm:pt-7">
+        <MobileSummaryBar qty={qty} />
         <button type="button" onClick={openCart} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-body hover:text-ink">
           ← Back to cart
         </button>
         <h1 className="mt-2.5 font-display text-[clamp(34px,3.4vw,48px)] font-extrabold leading-[1.05]">Almost there.</h1>
         <p className="mt-2 text-base font-medium text-body">
-          No account needed — we’ll send your order updates and GST invoice to your email and WhatsApp.
+          No account needed — we’ll send your order updates and GST invoice to your email{WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.
         </p>
 
         <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-[30px] flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -174,7 +176,7 @@ export default function CheckoutPage() {
                     />
                   )}
                 </Field>
-                <Field id="mobile" label="Mobile number" error={errors.mobile} hint="Order and delivery updates on WhatsApp.">
+                <Field id="mobile" label="Mobile number" error={errors.mobile} hint={WHATSAPP_ENABLED ? 'Order and delivery updates on WhatsApp.' : 'For delivery updates.'}>
                   {(a) => (
                     <div className="flex">
                       <span aria-hidden="true" className="flex h-[52px] items-center rounded-l-[14px] border-[1.5px] border-r-0 border-brown/28 bg-cream px-3.5 text-[15px] font-bold">
@@ -390,13 +392,14 @@ function Field({
 
 function PinHint({ state }: { state: PinState }) {
   if (state === 'loading') return <span aria-live="polite">Looking up your pincode…</span>
-  if (state === 'found')
+  // "Delivery available" only once a real courier serviceability check exists (COURIER_SERVICEABILITY).
+  if (state === 'found' && COURIER_SERVICEABILITY)
     return (
       <span aria-live="polite" className="font-bold text-veg">
         ✓ Delivery available — city and state filled in
       </span>
     )
-  if (state === 'found-nodelivery') return <span aria-live="polite">City and state filled in — please check them.</span>
+  if (state === 'found' || state === 'found-nodelivery') return <span aria-live="polite">City and state filled in — please check them.</span>
   if (state === 'not_found') return <span aria-live="polite">We couldn’t find this pincode — please check it, or enter your city and state.</span>
   if (state === 'unavailable') return <span aria-live="polite">Couldn’t look up this pincode right now — please enter your city and state.</span>
   return null
@@ -440,46 +443,97 @@ function CheckoutHeader() {
   )
 }
 
-function OrderSummary({ qty }: { qty: number }) {
+/** Product row + price breakdown (used by the summary card and the mobile summary bar). */
+function SummaryBody({ qty }: { qty: number }) {
   const t = computeTotals(qty, SHIPPING)
+  return (
+    <>
+      <div className="flex items-center gap-3.5 border-b border-gold-text/18 pb-[18px]">
+        <div className="relative flex h-[86px] w-[74px] flex-none items-center justify-center rounded-[14px] bg-sand">
+          <img src={assets.sachetFront} alt="" width={620} height={908} className="h-auto w-[52px] -rotate-6" />
+          <span className="absolute -right-2 -top-2 size-6 rounded-full bg-brown text-center text-xs font-extrabold leading-6 text-[#FFF3DA]">
+            <span className="sr-only">Quantity </span>
+            {qty}
+          </span>
+        </div>
+        <div className="flex-1">
+          <div className="text-[14.5px] font-bold leading-[1.35]">{site.product.name} — Chocolate</div>
+          <div className="co-hint mt-[3px]">Box of 28 sachets × 36 g</div>
+        </div>
+        <div className="text-right">
+          <div className="text-[15px] font-extrabold">{formatPaise(t.subtotalPaise)}</div>
+          <s className="text-xs font-semibold text-[#7D6450] decoration-[#A3392B]">
+            <span className="sr-only">MRP </span>
+            {formatPaise(t.mrpPaise, 'never')}
+          </s>
+        </div>
+      </div>
+      <dl className="m-0 mt-[18px] grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-sm font-medium text-body">
+        <dt>MRP total</dt>
+        <dd className="m-0 text-right">{formatPaise(t.mrpPaise, 'never')}</dd>
+        <dt>Discount ({DISCOUNT_PERCENT}%)</dt>
+        <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
+        <dt>Shipping</dt>
+        <dd className="m-0 text-right text-muted">{shippingLabel(SHIPPING)}</dd>
+        <dt className="border-t border-gold-text/20 pt-3 text-lg font-extrabold text-ink">To pay</dt>
+        <dd className="m-0 border-t border-gold-text/20 pt-3 text-right text-[22px] font-extrabold text-ink">{formatPaise(t.totalPaise)}</dd>
+      </dl>
+      <p className="co-hint mt-0.5 text-right">Inclusive of all taxes</p>
+      <div className="mt-4 rounded-[14px] bg-[rgba(47,107,46,.08)] px-3.5 py-3 text-[13px] font-bold text-veg">
+        You’re saving {formatPaise(t.discountPaise)} with {DISCOUNT_PERCENT}% off
+      </div>
+    </>
+  )
+}
+
+/** < 1024px: collapsible "Order summary · ₹X" bar at the top of the checkout. */
+function MobileSummaryBar({ qty }: { qty: number }) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const t = computeTotals(qty, SHIPPING)
+  return (
+    <div className="co-card mb-6 !p-0 lg:hidden">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[24px] border-0 bg-transparent px-5 py-4 text-left"
+      >
+        <span className="text-[15px] font-bold text-ink">
+          Order summary <span className="text-muted">·</span> {formatPaise(t.totalPaise)}
+        </span>
+        <span className="flex items-center gap-1.5 text-[13px] font-bold text-brown">
+          {open ? 'Hide' : 'Show'}
+          <svg
+            aria-hidden="true"
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={`transition-transform duration-300 ${open ? 'rotate-180' : ''}`}
+          >
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        </span>
+      </button>
+      <div id={panelId} hidden={!open} className="border-t border-gold-text/18 px-5 pb-5 pt-[18px]">
+        <SummaryBody qty={qty} />
+      </div>
+    </div>
+  )
+}
+
+function OrderSummary({ qty }: { qty: number }) {
   return (
     <aside aria-label="Order summary" className="lg:sticky lg:top-6 lg:max-w-[440px] lg:flex-[1_1_360px]">
       <div className="co-card !p-[26px]">
         <h2 className="mb-[18px] font-display text-[22px] font-extrabold">Order summary</h2>
-        <div className="flex items-center gap-3.5 border-b border-gold-text/18 pb-[18px]">
-          <div className="relative flex h-[86px] w-[74px] flex-none items-center justify-center rounded-[14px] bg-sand">
-            <img src={assets.sachetFront} alt="" width={620} height={908} className="h-auto w-[52px] -rotate-6" />
-            <span className="absolute -right-2 -top-2 size-6 rounded-full bg-brown text-center text-xs font-extrabold leading-6 text-[#FFF3DA]">
-              <span className="sr-only">Quantity </span>
-              {qty}
-            </span>
-          </div>
-          <div className="flex-1">
-            <div className="text-[14.5px] font-bold leading-[1.35]">{site.product.name} — Chocolate</div>
-            <div className="co-hint mt-[3px]">Box of 28 sachets × 36 g</div>
-          </div>
-          <div className="text-right">
-            <div className="text-[15px] font-extrabold">{formatPaise(t.subtotalPaise)}</div>
-            <s className="text-xs font-semibold text-[#7D6450] decoration-[#A3392B]">
-              <span className="sr-only">MRP </span>
-              {formatPaise(t.mrpPaise, 'never')}
-            </s>
-          </div>
-        </div>
-        <dl className="m-0 mt-[18px] grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-sm font-medium text-body">
-          <dt>MRP total</dt>
-          <dd className="m-0 text-right">{formatPaise(t.mrpPaise, 'never')}</dd>
-          <dt>Discount ({DISCOUNT_PERCENT}%)</dt>
-          <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
-          <dt>Shipping</dt>
-          <dd className="m-0 text-right text-muted">{shippingLabel(SHIPPING)}</dd>
-          <dt className="border-t border-gold-text/20 pt-3 text-lg font-extrabold text-ink">To pay</dt>
-          <dd className="m-0 border-t border-gold-text/20 pt-3 text-right text-[22px] font-extrabold text-ink">{formatPaise(t.totalPaise)}</dd>
-        </dl>
-        <p className="co-hint mt-0.5 text-right">Inclusive of all taxes</p>
-        <div className="mt-4 rounded-[14px] bg-[rgba(47,107,46,.08)] px-3.5 py-3 text-[13px] font-bold text-veg">
-          You’re saving {formatPaise(t.discountPaise)} with {DISCOUNT_PERCENT}% off
-        </div>
+        <SummaryBody qty={qty} />
       </div>
       <ul className="m-0 mt-4 grid list-none gap-2.5 px-1.5 py-0 text-[13px] font-semibold text-body">
         <li className="flex items-center gap-2.5">
