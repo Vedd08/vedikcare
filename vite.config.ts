@@ -1,6 +1,7 @@
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
+import { devApi } from './server/dev-api.ts'
 import { assets, CURRENCY, paiseToDecimal, PRICE_PAISE, site } from './src/content/site.ts'
 
 const esc = (s: string) =>
@@ -81,7 +82,7 @@ export default defineConfig(({ mode }) => {
   // the browser gets the same value baked in at build time (changing it needs a redeploy).
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent()],
+    plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
     define: {
       __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
     },

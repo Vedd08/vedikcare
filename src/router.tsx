@@ -5,6 +5,7 @@ import { HomePage } from './pages/HomePage'
 import { RootLayout } from './RootLayout'
 
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 
 const policyNote = 'This page is being prepared and will be published before the store goes live.'
 
@@ -26,7 +27,14 @@ export function AppRouter() {
       <Routes>
         <Route element={<RootLayout />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/checkout" element={placeholder('Checkout', 'The checkout page arrives in the next step.')} />
+          <Route
+            path="/checkout"
+            element={
+              <Suspense fallback={null}>
+                <CheckoutPage />
+              </Suspense>
+            }
+          />
           <Route path="/order/:token" element={placeholder('Your order', 'Order status arrives with the payment step.')} />
           <Route path="/payment-failed" element={placeholder('Payment', 'The payment result page arrives with the payment step.')} />
           <Route path="/admin" element={placeholder('Admin', 'The admin dashboard arrives in a later step.')} />
