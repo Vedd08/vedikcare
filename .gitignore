@@ -30,3 +30,8 @@ design-source/*
 
 # Review screenshot sheets (local only)
 design-source/review/
+
+# Secrets: never commit (see .env.example)
+.env
+.env.*
+!.env.example

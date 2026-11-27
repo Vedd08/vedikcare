@@ -1,0 +1,48 @@
+/**
+ * Insert a new order from validated checkout data. Amounts are recomputed here from
+ * site.ts + SHIPPING_PAISE — never taken from the client.
+ */
+import { MRP_PAISE, PRICE_PAISE } from '../src/content/site'
+import type { CheckoutData } from '../src/shared/checkout'
+import { computeTotals } from '../src/shared/pricing'
+import { stateCode } from '../src/shared/states'
+import { loadConfig, type Config } from './config'
+import { db, must } from './db'
+import type { OrderRow } from './types'
+
+export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig()): Promise<OrderRow> {
+  const t = computeTotals(input.qty, cfg.shipping)
+  const code = stateCode(input.state)
+  if (!code) throw new Error('unknown state')
+  const row = {
+    is_test: cfg.paymentsMode === 'test',
+    email: input.email,
+    mobile: input.mobile,
+    name: input.name,
+    line1: input.line1,
+    line2: input.line2,
+    landmark: input.landmark ?? '',
+    pincode: input.pincode,
+    city: input.city,
+    state: input.state,
+    state_code: code,
+    gstin: input.wantsGst ? input.gstin : null,
+    business_name: input.wantsGst ? input.businessName : null,
+    qty: t.qty,
+    unit_price_paise: PRICE_PAISE,
+    unit_mrp_paise: MRP_PAISE,
+    subtotal_paise: t.subtotalPaise,
+    discount_paise: t.discountPaise,
+    shipping_paise: t.shippingPaise,
+    total_paise: t.totalPaise,
+    currency: 'INR',
+  }
+  const order = must(await db().from('orders').insert(row).select('*').single(), 'insert order') as OrderRow
+  must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise } }), 'insert event')
+  return order
+}
+
+/** Attach the Razorpay order id (receipt = our order number). */
+export async function setRazorpayOrderId(orderId: string, razorpayOrderId: string) {
+  must(await db().from('orders').update({ razorpay_order_id: razorpayOrderId }).eq('id', orderId), 'set razorpay order id')
+}
