@@ -36,10 +36,19 @@ export function WhyVedikCare() {
           ))}
         </ul>
 
+        <p data-reveal="up" style={d(0.45)} className="m-0 mt-6">
+          <span className="inline-flex items-start gap-1.5 rounded-full border border-gold/45 bg-card px-4 py-2 text-[13px] font-semibold leading-[1.45] text-body max-sm:rounded-2xl">
+            <span aria-hidden="true" className="mt-[3px] text-[17px] font-extrabold leading-none tracking-[-.04em] text-gold-text">
+              **
+            </span>
+            {why.bloodSugarNote}
+          </span>
+        </p>
+
         <div
           data-reveal="up"
           style={d(0.5)}
-          className="mt-12 flex flex-wrap items-center gap-x-[34px] gap-y-[18px] rounded-[26px] bg-brown px-[30px] py-[26px] text-on-dark"
+          className="mt-7 flex flex-wrap items-center gap-x-[34px] gap-y-[18px] rounded-[26px] bg-brown px-[30px] py-[26px] text-on-dark"
         >
           <h3 className="m-0 text-[13px] font-extrabold tracking-[.22em] text-gold-light">{why.whoTitle}</h3>
           <ul className="m-0 flex list-none flex-wrap items-center gap-x-[34px] gap-y-3 p-0 max-sm:flex-col max-sm:items-start">

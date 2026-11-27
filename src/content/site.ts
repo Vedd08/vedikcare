@@ -236,6 +236,8 @@ export const site = {
       { icon: 'leaf', title: 'Daily nutrition', text: 'Multi-source proteins plus moringa, pumpkin seed and herbs.' },
       { icon: 'gut', title: 'Gut friendly', text: 'With a probiotic — Bacillus coagulans, 1 billion CFU per serving.' },
     ] satisfies { icon: IconName; title: string; text: string }[],
+    /** Client-requested note under the benefit cards (double-star tag). */
+    bloodSugarNote: 'May help support healthy blood sugar levels.',
     whoTitle: 'WHO CAN USE IT',
     who: [
       'For men & women',
