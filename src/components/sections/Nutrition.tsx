@@ -59,9 +59,17 @@ export function Nutrition() {
 
         <div data-reveal="up" style={d(0.2)} className="min-w-0 xl:flex-[1_1_520px]">
           <div className="overflow-hidden rounded-[26px] bg-[#FBF5EC] text-ink shadow-[0_30px_60px_rgba(0,0,0,.35)]">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 bg-brown px-[26px] py-[18px] text-[#FFF3DA]">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-brown px-[26px] py-[18px] text-[#FFF3DA]">
               <h3 className="m-0 text-base font-extrabold tracking-[.06em] md:text-lg">{nutrition.tableTitle}</h3>
-              <span className="text-xs font-semibold text-gold-light">{nutrition.tableServing}</span>
+              <div className="flex flex-col items-start gap-1.5 sm:items-end">
+                <span className="text-xs font-semibold text-gold-light">{nutrition.tableServing}</span>
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold-light/40 px-2.5 py-[3px] text-[11px] font-semibold text-on-dark">
+                  <span aria-hidden="true" className="font-extrabold text-gold-light">
+                    *
+                  </span>
+                  {nutrition.batchNote}
+                </span>
+              </div>
             </div>
             <div
               className="overflow-x-auto focus-visible:outline-offset-[-3px]"

@@ -203,6 +203,7 @@ export const site = {
     ] as { countTo?: number; suffix?: string; text?: string; label: string }[],
     tableTitle: 'NUTRITION INFORMATION',
     tableServing: 'Serving size: 36 g · 28 per pack',
+    batchNote: 'Nutrient values may vary between batches.',
     columns: ['NUTRIENT', 'PER 100 G', 'PER SERVE', '%RDA'],
     rows: [
       ['Energy', '384 kcal', '138 kcal', '6.9%'],
