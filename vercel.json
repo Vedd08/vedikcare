@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
+  "functions": {
+    "api/**/*.ts": {
+      "includeFiles": "server/{fonts,assets}/**"
+    }
+  },
   "rewrites": [{ "source": "/((?!api/|assets/|fonts/).*)", "destination": "/index.html" }]
 }

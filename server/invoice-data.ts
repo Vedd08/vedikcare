@@ -1,0 +1,160 @@
+/**
+ * Everything printed on the GST tax invoice, computed from the order, the invoice row and
+ * config. Pure (no I/O) so it is unit-tested; the PDF component only lays it out.
+ */
+import { site } from '../src/content/site'
+import { stateCode } from '../src/shared/states'
+import type { Config } from './config'
+import { ratePct, splitInclusive, type GstSplit } from './gst'
+import type { InvoiceRow, OrderRow } from './types'
+import { amountInWords } from './words'
+
+/** A value the CA still has to supply — rendered as a highlighted placeholder. */
+export type Pending = { pending: string }
+export type Cell = string | Pending
+export const isPending = (c: Cell): c is Pending => typeof c !== 'string'
+
+export type InvoiceData = {
+  draft: boolean
+  invoiceNo: string
+  invoiceDate: string
+  orderNo: string
+  paymentLine: string
+  paymentRef: string
+  placeOfSupply: string
+  seller: { name: string; address: string; gstin: Cell; stateLine: string; fssai: string; email: Cell }
+  billTo: { name: string; lines: string[]; contact: string; gstin: string }
+  shipTo: { name: string; lines: string[]; contact: string }
+  rows: {
+    description: string
+    detail?: string
+    hsn: Cell
+    qty: string
+    mrp: string
+    discount: string
+    taxable: Cell
+    gst: Cell
+    total: string
+  }[]
+  totals: { label: Cell; value: Cell; strong?: boolean }[]
+  amountInWords: string
+  taxNote: string
+  footerLeft: string[]
+  footerContact: Cell[]
+  /** Values to store on the invoice row (null while the rate is pending). */
+  stored: { placeOfSupplyCode: string; rateBp: number | null; taxable: number | null; cgst: number | null; sgst: number | null; igst: number | null }
+}
+
+const n2 = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+/** "2,239.20" (no symbol, for table cells) */
+export const amt = (paise: number) => n2.format(paise / 100)
+/** "₹2,239.20" */
+export const rs = (paise: number) => `₹${amt(paise)}`
+
+const placeholder = (v: string) => /^\[.*\]$/.test(v.trim())
+const maybe = (v: string | null, label: string): Cell => (v && !placeholder(v) ? v : { pending: label })
+
+export function invoiceDate(iso: string) {
+  return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(iso))
+}
+
+const maskMobile = (m: string) => `+91 ${m.slice(0, 2)}XXX XX${m.slice(-3)}`
+
+export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: Config): InvoiceData {
+  const rateBp = config.gst.rateBp
+  const pos = order.state_code || stateCode(order.state) || ''
+  const posLabel = `${order.state} (${pos})`
+  const seller = site.company.marketedBy
+
+  // GST: product and shipping are split separately (shipping GST treatment is a CA question —
+  // until answered it follows the product rate).
+  const product: GstSplit | null = rateBp === null ? null : splitInclusive(order.subtotal_paise, rateBp, pos)
+  const ship: GstSplit | null = rateBp === null || order.shipping_paise === 0 ? null : splitInclusive(order.shipping_paise, rateBp, pos)
+  const sum = (k: 'taxablePaise' | 'cgstPaise' | 'sgstPaise' | 'igstPaise') => (product ? product[k] + (ship ? ship[k] : 0) : null)
+  const taxable = sum('taxablePaise')
+  const cgst = sum('cgstPaise')
+  const sgst = sum('sgstPaise')
+  const igst = sum('igstPaise')
+  const intra = product?.intraState ?? pos === '24'
+
+  const address = [order.line1, order.line2, order.landmark ? `Near ${order.landmark}` : '', `${order.city}, ${order.state} ${order.pincode}`].filter(Boolean)
+  const rateCell: Cell = rateBp === null ? { pending: '[x]%' } : ratePct(rateBp)
+
+  const rows: InvoiceData['rows'] = [
+    {
+      description: `${site.product.name} — Chocolate`,
+      detail: 'Box of 28 sachets × 36 g (1,008 g)',
+      hsn: maybe(config.gst.hsn, '[HSN]'),
+      qty: String(order.qty),
+      mrp: amt(order.unit_mrp_paise * order.qty),
+      discount: amt(order.discount_paise),
+      taxable: product ? amt(product.taxablePaise) : { pending: '[calc]' },
+      gst: rateCell,
+      total: amt(order.subtotal_paise),
+    },
+  ]
+  if (order.shipping_paise > 0) {
+    rows.push({
+      description: 'Shipping',
+      hsn: { pending: '[SAC]' },
+      qty: '',
+      mrp: '',
+      discount: '',
+      taxable: ship ? amt(ship.taxablePaise) : { pending: '[calc]' },
+      gst: rateCell,
+      total: amt(order.shipping_paise),
+    })
+  }
+
+  const calc = (v: number | null): Cell => (v === null ? { pending: '[calc]' } : rs(v))
+  const taxLabel = (name: string, bp: number | null, pendingRate: string): Cell =>
+    bp === null ? { pending: `${name} @ ${pendingRate}` } : `${name} @ ${ratePct(bp)}`
+  const totals: InvoiceData['totals'] = [
+    { label: 'MRP', value: rs(order.unit_mrp_paise * order.qty) },
+    { label: `Discount (${Math.round((order.discount_paise / (order.unit_mrp_paise * order.qty)) * 100)}%)`, value: `− ${rs(order.discount_paise)}` },
+    { label: 'Taxable value', value: calc(taxable) },
+    ...(intra
+      ? [
+          { label: taxLabel('CGST', rateBp === null ? null : rateBp / 2, '[x/2]%'), value: calc(cgst) },
+          { label: taxLabel('SGST', rateBp === null ? null : rateBp / 2, '[x/2]%'), value: calc(sgst) },
+        ]
+      : [{ label: taxLabel('IGST', rateBp, '[x]%'), value: calc(igst) }]),
+    { label: 'Shipping', value: rs(order.shipping_paise) },
+    { label: 'Total paid', value: rs(order.total_paise), strong: true },
+  ]
+
+  return {
+    draft: invoice.is_draft,
+    invoiceNo: invoice.invoice_no,
+    invoiceDate: invoiceDate(invoice.issued_at),
+    orderNo: order.order_no,
+    paymentLine: 'Prepaid · Razorpay',
+    paymentRef: order.razorpay_payment_id ?? '—',
+    placeOfSupply: posLabel,
+    seller: {
+      name: seller.name,
+      address: seller.address,
+      gstin: maybe(config.gst.sellerGstin, '[CLIENT GSTIN]'),
+      stateLine: 'State: Gujarat (24)',
+      fssai: `FSSAI Lic. No. ${seller.fssai}`,
+      email: maybe(site.contact.email, '[CLIENT EMAIL]'),
+    },
+    billTo: {
+      name: order.gstin && order.business_name ? order.business_name : order.name,
+      lines: order.gstin ? [`Attn: ${order.name}`, ...address] : address,
+      contact: `${maskMobile(order.mobile)} · ${order.email}`,
+      gstin: order.gstin ? `Buyer GSTIN: ${order.gstin}` : 'Buyer GSTIN: — (unregistered)',
+    },
+    shipTo: { name: order.name, lines: address, contact: maskMobile(order.mobile) },
+    rows,
+    totals,
+    amountInWords: amountInWords(order.total_paise),
+    taxNote: 'Prices are inclusive of GST. Supply within Gujarat: CGST + SGST. Supply to other states: IGST at the full rate.',
+    footerLeft: [
+      'This is a computer-generated invoice and does not require a physical signature.',
+      `Manufactured by ${site.company.manufacturedBy.name}, ${site.company.manufacturedBy.address} · FSSAI Lic. No. ${site.company.manufacturedBy.fssai}.`,
+    ],
+    footerContact: [maybe(site.contact.email, '[CLIENT EMAIL]'), maybe(site.contact.phone, '[PHONE / WHATSAPP]')],
+    stored: { placeOfSupplyCode: pos, rateBp, taxable, cgst, sgst, igst },
+  }
+}
