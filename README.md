@@ -52,7 +52,7 @@ The page title, meta description, Open Graph tags and Product JSON-LD are genera
 `DISCOUNT_PERCENT = 20`, `PRICE_PAISE = 223920` (₹2,239.20), `SAVE_PAISE` (₹559.80). Format with `formatPaise()`;
 never use floats for money.
 
-Compliance: only facts from the pack/catalogue. Keep **"Helps maintain healthy blood sugar levels"** word for word.
+Compliance: only facts from the pack/catalogue. The only blood-sugar statement is the client-requested note **"May help support healthy blood sugar levels."** (`why.bloodSugarNote`); don't add stronger wording.
 No cures/treats/diabetes claims, no invented ratings or badges.
 
 Assets (`public/assets/`):

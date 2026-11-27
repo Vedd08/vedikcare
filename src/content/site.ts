@@ -6,7 +6,8 @@
  *
  *  COMPLIANCE: only facts from the pack / catalogue. No cures, treatments or
  *  diabetes claims, no invented ratings or badges.
- *  "Helps maintain healthy blood sugar levels" must stay worded exactly so.
+ *  The only blood-sugar statement is why.bloodSugarNote ("May help support healthy
+ *  blood sugar levels."), as requested by the client — don't add stronger wording.
  * ─────────────────────────────────────────────────────────────────────────────
  */
 
@@ -239,12 +240,8 @@ export const site = {
     /** Client-requested note under the benefit cards (double-star tag). */
     bloodSugarNote: 'May help support healthy blood sugar levels.',
     whoTitle: 'WHO CAN USE IT',
-    who: [
-      'For men & women',
-      'Helps maintain healthy blood sugar levels',
-      'Supports daily energy',
-      'Supports a protein diet',
-    ],
+    // Only "who" items here — benefit statements live in the cards and the ** note above.
+    who: ['For men & women'],
   },
 
   howTo: {
