@@ -1,8 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { gsap, onIntro, useIsMobile, useMotion, useReducedMotion, useSectionReveal } from '../../animations'
+import { gsap, useIsMobile, useMotion, useReducedMotion, useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { Swoosh } from '../ui/Swoosh'
-import { FrameSequence, loadFrameMeta, whenIdleAfterLoad, type FrameMeta } from './frameSequence'
+import { afterFilmFrames, FrameSequence, loadFrameMeta, whenIdleAfterLoad, type FrameMeta } from './frameSequence'
 import { DESKTOP_PATH, sceneAt, type SachetPath, type Scene } from './timeline'
 import './howto.css'
 import { Img } from '../ui/Img'
@@ -192,9 +192,10 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
     return () => ro.disconnect()
   }, [L])
 
-  // Frames: load after the intro, in idle time after window load — or as soon as the section nears the viewport.
+  // Frames: after the opening film's frames, in idle time after window load — or as soon as the section nears the viewport.
   useEffect(() => {
     let cancelled = false
+    const sv = state.current
     const start = () =>
       loadFrameMeta().then((meta) => {
         if (cancelled) return
@@ -211,20 +212,22 @@ function HowToStage({ L, mobile, reduce }: { L: Layout; mobile: boolean; reduce:
       started = true
       start()
     }
-    // Wait for the intro to finish (scrolling is locked until then, so the frames can't be
-    // needed sooner and must not compete with it), then load in idle time after window load.
+    // The opening film's frames come first (they must not compete), then load in idle
+    // time after window load.
     let idle: ReturnType<typeof whenIdleAfterLoad> | null = null
-    const offIntro = onIntro('done', () => {
+    const offFilm = afterFilmFrames(() => {
       idle = whenIdleAfterLoad(go)
     })
     const io = new IntersectionObserver(([e]) => e.isIntersecting && go(), { rootMargin: '150% 0px' })
     if (root.current) io.observe(root.current)
     return () => {
       cancelled = true
-      offIntro()
+      offFilm()
       idle?.cancel()
       io.disconnect()
-      if (seqRef.current) seqRef.current.onFrameReady = null
+      seqRef.current?.dispose()
+      seqRef.current = null
+      sv.drawn = -1
     }
     // drawFrame only reads refs
     // eslint-disable-next-line react-hooks/exhaustive-deps

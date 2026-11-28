@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>VedikCare opening scroll film</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,600;1,700&amp;family=Montserrat:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F3EADC}
+*{box-sizing:border-box}
+.lf-scroll::-webkit-scrollbar{width:0;height:0}
+.lf-txt{transition:opacity .5s cubic-bezier(.19,1,.22,1),transform .7s cubic-bezier(.19,1,.22,1)}
+.lf-skip{transition:background .25s,color .25s}
+.lf-skip:hover{background:#4A2416;color:#FFF3DA}
+@keyframes lfcue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.lf-cue{animation:lfcue 2.2s cubic-bezier(.65,0,.35,1) infinite}
+@media (prefers-reduced-motion: reduce){.lf-txt{transition:none}.lf-cue{animation:none}}
+</style>
+</helmet>
+
+<div ref="{{scroller}}" class="lf-scroll" style="width: 100%; height: 900px; overflow-y: auto; overflow-x: hidden; position: relative; background: #F3EADC; font-family: Montserrat, sans-serif; color: #3B1D10; scrollbar-width: none">
+  <section aria-label="VedikCare story" style="position: relative; height: 5400px">
+    <div ref="{{stage}}" style="position: sticky; top: 0; height: 900px; overflow: hidden; background: #F3EADC">
+      <canvas ref="{{cv}}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block"></canvas>
+
+      <div style="position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 30px 56px; opacity: {{headO}}; transition: opacity .4s">
+        <img src="/assets/brand/logo-wordmark.webp" alt="VedikCare" style="height: 38px; width: auto; display: block">
+        <button type="button" class="lf-skip" onClick="{{skip}}" style="border: 1.5px solid rgba(74,36,22,.4); background: rgba(255,251,246,.7); color: #4A2416; border-radius: 999px; padding: 11px 20px; font: 700 13px Montserrat, sans-serif; letter-spacing: .04em; cursor: pointer">Skip to shop ↓</button>
+      </div>
+
+      <div class="lf-txt" style="position: absolute; z-index: 4; left: 50%; top: 50%; width: 760px; margin-left: -380px; transform: translateY(calc(-50% + {{t0y}})); text-align: center; opacity: {{t0o}}">
+        <p style="margin: 0 0 18px; font: 700 13px Montserrat, sans-serif; letter-spacing: .3em; color: #7A5812; text-transform: uppercase">Protein powder · Chocolate</p>
+        <h1 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 76px; line-height: 1.02; color: #3B1D10">Good things<br><span style="font-style: italic; font-weight: 700; color: #6B3218">come from nature.</span></h1>
+        <div style="margin: 54px auto 0; display: flex; flex-direction: column; align-items: center; gap: 12px">
+          <span style="font: 600 12px Montserrat, sans-serif; letter-spacing: .22em; color: #6E4B30; text-transform: uppercase">Scroll to begin</span>
+          <span aria-hidden="true" style="position: relative; width: 2px; height: 46px; background: rgba(122,88,18,.18); overflow: hidden; border-radius: 2px"><span class="lf-cue" style="position: absolute; inset: 0; background: #C9962B"></span></span>
+        </div>
+      </div>
+
+      <div class="lf-txt" style="position: absolute; z-index: 4; left: 50%; top: 47%; width: 460px; margin-left: -230px; transform: translateY(calc(-50% + {{t1y}})); text-align: center; opacity: {{t1o}}">
+        <p style="margin: 0 0 12px; font: 700 12px Montserrat, sans-serif; letter-spacing: .26em; color: #7A5812; text-transform: uppercase">01 · Gathered</p>
+        <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 54px; line-height: 1.04">Rooted in<br><span style="font-style: italic; font-weight: 700; color: #6B3218">nature.</span></h2>
+        <svg aria-hidden="true" width="170" height="20" viewBox="0 0 230 26" style="display: block; margin: 10px auto 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <p style="margin: 14px auto 0; max-width: 330px; font: 500 15.5px/1.6 Montserrat, sans-serif; color: #5A3B26">Proteins, herbs &amp; probiotics, chosen for everyday nutrition.</p>
+      </div>
+
+      <div class="lf-txt" style="position: absolute; z-index: 4; left: 64px; top: 50%; width: 400px; transform: translate({{t2x}}, -50%); opacity: {{t2o}}">
+        <div aria-hidden="true" style="position: absolute; inset: -70px -90px -70px -120px; background: radial-gradient(closest-side, rgba(243,234,220,.92), rgba(243,234,220,0)); z-index: -1"></div>
+        <p style="margin: 0 0 12px; font: 700 12px Montserrat, sans-serif; letter-spacing: .26em; color: #7A5812; text-transform: uppercase">02 · Blended</p>
+        <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 52px; line-height: 1.05">Ground into<br><span style="font-style: italic; font-weight: 700; color: #6B3218">goodness.</span></h2>
+        <svg aria-hidden="true" width="170" height="20" viewBox="0 0 230 26" style="display: block; margin: 10px 0 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <p style="margin: 14px 0 0; max-width: 340px; font: 500 15.5px/1.6 Montserrat, sans-serif; color: #5A3B26">Plant and dairy proteins, moringa, pumpkin seed and herbs, blended into one rich chocolate powder.</p>
+      </div>
+
+      <div class="lf-txt" style="position: absolute; z-index: 4; left: 50%; top: 50%; width: 820px; margin-left: -410px; transform: translateY(calc(-50% + {{t3y}})); text-align: center; opacity: {{t3o}}">
+        <p style="margin: 0 0 16px; font: 700 12px Montserrat, sans-serif; letter-spacing: .26em; color: #7A5812; text-transform: uppercase">03 · Sealed in one sachet</p>
+        <h2 style="margin: 0; font-family: 'Playfair Display', serif; font-weight: 800; font-size: 72px; line-height: 1.02"><span style="color: #6B3218">24 g</span> protein.<br><span style="font-style: italic; font-weight: 700">One sachet.</span></h2>
+        <svg aria-hidden="true" width="200" height="22" viewBox="0 0 230 26" style="display: block; margin: 12px auto 0"><path d="M2 18 C 60 4, 150 2, 228 14" fill="none" stroke="#C9962B" stroke-width="3.5" stroke-linecap="round"></path></svg>
+        <p style="margin: 18px 0 0; font: 700 15px Montserrat, sans-serif; letter-spacing: .2em; color: #5A3B26; text-transform: uppercase">Tear · Pour · Shake</p>
+      </div>
+
+      <div aria-hidden="true" style="position: absolute; z-index: 5; right: 44px; top: 50%; transform: translateY(-50%); width: 3px; height: 200px; border-radius: 3px; background: rgba(122,88,18,.16); opacity: {{railO}}; transition: opacity .4s">
+        <div style="position: absolute; left: 0; top: 0; width: 3px; border-radius: 3px; height: {{railH}}; background: linear-gradient(180deg, #C9962B, #E9C46A)"></div>
+        <sc-for list="{{dots}}" as="d" hint-placeholder-count="3">
+          <span style="position: absolute; left: -6px; top: {{d.top}}; width: 15px; height: 15px; border-radius: 50%; border: 2px solid #C9962B; background: {{d.bg}}; transform: scale({{d.s}}); transition: background .3s, transform .3s"></span>
+        </sc-for>
+      </div>
+
+      <div style="position: absolute; z-index: 5; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; opacity: {{endCueO}}; transition: opacity .4s">
+        <span style="font: 600 12px Montserrat, sans-serif; letter-spacing: .22em; color: #6E4B30; text-transform: uppercase">Keep scrolling</span>
+        <span aria-hidden="true" style="position: relative; width: 2px; height: 40px; background: rgba(122,88,18,.18); overflow: hidden; border-radius: 2px"><span class="lf-cue" style="position: absolute; inset: 0; background: #C9962B"></span></span>
+      </div>
+    </div>
+  </section>
+
+  <section ref="{{hero}}" aria-label="Hero" style="position: relative; height: 900px; background: #F3EADC">
+    <sc-if value="{{heroOn}}" hint-placeholder-val="{{ true }}">
+      <dc-import name="HeroA_TearAndPour" hint-size="100%,900px"></dc-import>
+    </sc-if>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.N = 229;
+    this.state = { p: 0, heroOn: false };
+    this.imgs = [];
+    this.loaded = [];
+    this.lastDrawn = -1;
+    this.els = {};
+    this.refFns = {};
+    ['scroller', 'stage', 'cv', 'hero'].forEach((k) => { this.refFns[k] = (el) => { if (el) this.els[k] = el; }; });
+    this.onScroll = () => {
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => { this.raf = null; this.update(); });
+    };
+    this.onResize = () => { this.sizeCanvas(); this.lastDrawn = -1; this.update(); };
+  }
+  componentDidMount() {
+    const order = [];
+    for (let i = 0; i < this.N; i += 8) order.push(i);
+    for (let i = 0; i < this.N; i++) if (i % 8) order.push(i);
+    order.forEach((i) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => { this.loaded[i] = true; if (this.lastDrawn === -1 || Math.abs(i - this.want) < Math.abs(this.lastDrawn - this.want)) this.draw(); };
+      im.src = '/assets/landing/desktop/land_' + String(i).padStart(3, '0') + '.webp';
+      this.imgs[i] = im;
+    });
+    this.reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.sizeCanvas();
+    const sc = this.els.scroller;
+    if (sc) sc.addEventListener('scroll', this.onScroll, { passive: true });
+    window.addEventListener('resize', this.onResize);
+    this.update();
+  }
+  componentWillUnmount() {
+    const sc = this.els.scroller;
+    if (sc) sc.removeEventListener('scroll', this.onScroll);
+    window.removeEventListener('resize', this.onResize);
+    this.raf && cancelAnimationFrame(this.raf);
+  }
+  sizeCanvas() {
+    const cv = this.els.cv, st = this.els.stage;
+    if (!cv || !st) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(st.clientWidth * dpr);
+    cv.height = Math.round(st.clientHeight * dpr);
+  }
+  frameFor(p) {
+    const seg = [[0, 0], [0.16, 53], [0.34, 71], [0.72, 179], [0.94, 228], [1, 228]];
+    for (let k = 1; k < seg.length; k++) {
+      if (p <= seg[k][0]) {
+        const [p0, f0] = seg[k - 1], [p1, f1] = seg[k];
+        return Math.round(f0 + (f1 - f0) * ((p - p0) / Math.max(1e-6, p1 - p0)));
+      }
+    }
+    return this.N - 1;
+  }
+  draw() {
+    const cv = this.els.cv; if (!cv) return;
+    let i = this.want == null ? 0 : this.want;
+    let j = i;
+    while (j >= 0 && !this.loaded[j]) j--;
+    if (j < 0) { j = i; while (j < this.N && !this.loaded[j]) j++; }
+    if (j < 0 || j >= this.N || !this.loaded[j]) return;
+    if (j === this.lastDrawn) return;
+    const ctx = cv.getContext('2d');
+    const im = this.imgs[j];
+    const s = Math.max(cv.width / 1280, cv.height / 720);
+    const w = 1280 * s, h = 720 * s;
+    ctx.fillStyle = '#F3EADC';
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(im, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+    this.lastDrawn = j;
+  }
+  update() {
+    const sc = this.els.scroller, st = this.els.stage; if (!sc || !st) return;
+    const track = st.parentElement;
+    const span = track.offsetHeight - sc.clientHeight;
+    let p = span <= 0 ? 1 : Math.min(1, Math.max(0, sc.scrollTop / span));
+    if (this.reduce) p = Math.max(p, 0.2);
+    this.want = this.frameFor(p);
+    this.draw();
+    const heroTop = this.els.hero ? this.els.hero.offsetTop - sc.scrollTop : 9999;
+    const heroOn = this.state.heroOn || heroTop < sc.clientHeight * 0.6;
+    if (Math.abs(p - this.state.p) > 0.002 || heroOn !== this.state.heroOn) this.setState({ p, heroOn });
+  }
+  renderVals() {
+    const p = this.state.p;
+    const cl = (x) => Math.max(0, Math.min(1, x));
+    const win = (a, b, c, d) => cl((p - a) / (b - a)) * (1 - cl((p - c) / (d - c)));
+    const t0 = 1 - cl(p / 0.06);
+    const t1 = win(0.17, 0.22, 0.31, 0.35);
+    const t2 = win(0.42, 0.48, 0.66, 0.71);
+    const t3 = cl((p - 0.84) / 0.07);
+    const dots = [0, 0.34, 0.72].map((v, i) => ({ top: `calc(${[0, 50, 100][i]}% - 7px)`, bg: p >= v + 0.001 ? '#C9962B' : '#F3EADC', s: (i === 0 && p < 0.34) || (i === 1 && p >= 0.34 && p < 0.72) || (i === 2 && p >= 0.72) ? 1.25 : 1 }));
+    return {
+      scroller: this.refFns.scroller, stage: this.refFns.stage, cv: this.refFns.cv, hero: this.refFns.hero,
+      heroOn: this.state.heroOn,
+      headO: (1 - cl((p - 0.96) / 0.04)).toFixed(3),
+      t0o: t0.toFixed(3), t0y: `${(-40 * (1 - t0)).toFixed(1)}px`,
+      t1o: t1.toFixed(3), t1y: `${(24 * (1 - cl((p - 0.17) / 0.05)) - 24 * cl((p - 0.31) / 0.04)).toFixed(1)}px`,
+      t2o: t2.toFixed(3), t2x: `${(-36 * (1 - cl((p - 0.42) / 0.06)) - 24 * cl((p - 0.66) / 0.05)).toFixed(1)}px`,
+      t3o: t3.toFixed(3), t3y: `${(30 * (1 - t3)).toFixed(1)}px`,
+      railO: (p > 0.04 && p < 0.97 ? 1 : 0),
+      railH: `${(cl(p / 0.94) * 100).toFixed(1)}%`,
+      dots,
+      endCueO: (p > 0.93 && p < 0.995 ? 1 : 0),
+      skip: () => { const sc = this.els.scroller, h = this.els.hero; if (sc && h) sc.scrollTo({ top: h.offsetTop, behavior: this.reduce ? 'auto' : 'smooth' }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

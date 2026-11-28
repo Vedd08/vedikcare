@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
-import { onIntro } from '../../animations'
 
 /**
  * Tear-and-pour state machine (HeroA_TearAndPour):
  *   idle → tear → pour (+750ms) → fill (+1900ms) → reward (+4600ms)
- * Auto-plays after 6.5 s idle once the intro has finished and the stage is ≥50% in view,
- * unless the visitor has interacted.
+ * Auto-plays once the stage is ≥50% in view (after a short settle, so it isn't fired by a
+ * visitor scrolling straight past), on desktop and mobile alike, unless the visitor has
+ * interacted. It plays once; Reset hands control back to the visitor.
  */
 export type TearPhase = 'idle' | 'tear' | 'pour' | 'fill' | 'reward'
 
-export const TEAR_TIMING = { pour: 750, fill: 1900, reward: 4600, autoPlay: 6500 } as const
+export const TEAR_TIMING = { pour: 750, fill: 1900, reward: 4600, autoPlay: 600 } as const
 
 export function useTearSequence({ autoPlay = true, stageRef }: { autoPlay?: boolean; stageRef: RefObject<HTMLElement | null> }) {
   const [phase, setPhase] = useState<TearPhase>('idle')
@@ -43,19 +43,21 @@ export function useTearSequence({ autoPlay = true, stageRef }: { autoPlay?: bool
     go('idle')
   }, [go])
 
-  // Auto-play: 6.5 s idle timer that runs only after the intro is gone AND while the
-  // stage is at least half in view (on mobile it starts below the fold).
+  // Auto-play: starts while the stage is at least half in view (the hero comes after the
+  // opening film, so never on page load).
   useEffect(() => {
     if (!autoPlay) return
-    let introDone = false
     let visible = false
+    let played = false
     let t = 0
     const update = () => {
       clearTimeout(t)
       t = 0
-      if (!introDone || !visible || touched.current || phaseRef.current !== 'idle') return
+      if (played || !visible || touched.current || phaseRef.current !== 'idle') return
       t = window.setTimeout(() => {
-        if (!touched.current && phaseRef.current === 'idle') tear()
+        if (touched.current || phaseRef.current !== 'idle') return
+        played = true
+        tear()
       }, TEAR_TIMING.autoPlay)
     }
     const io = new IntersectionObserver(
@@ -66,12 +68,7 @@ export function useTearSequence({ autoPlay = true, stageRef }: { autoPlay?: bool
       { threshold: [0, 0.5, 1] },
     )
     if (stageRef.current) io.observe(stageRef.current)
-    const off = onIntro('done', () => {
-      introDone = true
-      update()
-    })
     return () => {
-      off()
       io.disconnect()
       clearTimeout(t)
     }

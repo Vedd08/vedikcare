@@ -63,6 +63,15 @@ export const assets = {
   glassMilk: '/assets/hero/glass-milk.webp', // 416×915
   glassShake: '/assets/hero/glass-shake.webp', // 416×915, same framing
   howtoFramesJson: '/assets/howto/frames.json',
+  /**
+   * Opening film: 229 WebP frames per set (public/assets/landing/frames.json). Desktop 1280×720,
+   * mobile 800×720 (centre crop). Frame 0 is plain cream.
+   */
+  landingFrames: {
+    count: 229,
+    desktop: { dir: '/assets/landing/desktop', w: 1280, h: 720 },
+    mobile: { dir: '/assets/landing/mobile', w: 800, h: 720 },
+  },
   /** Low-res placeholders — swap for hi-res files with the same names. */
   ingredient: {
     pea: '/assets/ingredients/pea.webp',
@@ -105,18 +114,23 @@ export const site = {
   ],
   navCta: { label: 'Shop Sachets', href: '#shop' },
 
-  intro: {
-    skip: 'Skip intro',
-    loadingLabel: 'Loading VedikCare',
-    words: [
-      { word: 'Pea protein', note: 'PLANT POWER' },
-      { word: 'Moringa', note: 'GREEN GOODNESS' },
-      { word: 'Monk fruit', note: 'NATURAL SWEETNESS' },
-      { word: 'Probiotics', note: '1 BILLION CFU' },
+  /** Opening scroll film (Landing_OpeningFilm.dc.html) — copy is exact, as approved. */
+  film: {
+    label: 'VedikCare story',
+    skip: 'Skip to shop ↓',
+    skipHref: '#shop',
+    opening: { eyebrow: 'Protein powder · Chocolate', line1: 'Good things', accent: 'come from nature.', cue: 'Scroll to begin' },
+    beats: [
+      { eyebrow: '01 · Gathered', line1: 'Rooted in', accent: 'nature.', text: 'Proteins, herbs & probiotics, chosen for everyday nutrition.' },
+      {
+        eyebrow: '02 · Blended',
+        line1: 'Ground into',
+        accent: 'goodness.',
+        text: 'Plant and dairy proteins, moringa, pumpkin seed and herbs, blended into one rich chocolate powder.',
+      },
     ],
-    chips: [ing.pea, ing.moringa, ing.monk, ing.fenugreek, ing.pumpkin, ing.vijaysar, ing.mung, ing.whey],
-    tagline: 'Natural Wellness & Diet Support',
-    promise: '24g protein. Zero added sugar.',
+    sealed: { eyebrow: '03 · Sealed in one sachet', strong: '24 g', line1Rest: ' protein.', accent: 'One sachet.', ritual: 'Tear · Pour · Shake' },
+    endCue: 'Keep scrolling',
   },
 
   hero: {

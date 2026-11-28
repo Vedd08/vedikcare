@@ -56,7 +56,6 @@ function seoFromContent(): Plugin {
         `<meta property="og:image" content="${url}${assets.ogImage}" />`,
         `<meta property="og:locale" content="${locale}" />`,
         `<meta name="twitter:card" content="summary_large_image" />`,
-        `<link rel="preload" as="image" href="${assets.sachetTornBody}" fetchpriority="high" media="(min-width: 768px)" />`,
         `<script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, '\\u003c')}</script>`,
       ]
       return html.replace('<!--SEO-->', tags.join('\n    '))

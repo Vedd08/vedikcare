@@ -6,8 +6,6 @@ import { Img } from '../ui/Img'
 
 const { hero } = site
 const EASE_SACHET = 'cubic-bezier(.7,0,.2,1)'
-/** The sachet is the desktop LCP (preloaded in index.html for ≥768px). On mobile it sits below the fold, so it waits. */
-const LCP_IMAGE_DEFERRED = matchMedia('(max-width: 767.98px)').matches
 const FLAP_SPRING = 'transform .4s cubic-bezier(.34,1.56,.64,1)'
 
 const particles = Array.from({ length: 26 }, (_, i) => {
@@ -259,11 +257,9 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
             <div style={{ animation: 'hero-bob 4s ease-in-out infinite' }} className="relative">
               <Img
                 src={assets.sachetTornBody}
-                deferred={LCP_IMAGE_DEFERRED}
                 alt={hero.sachetAlt}
                 width={620}
                 height={908}
-                fetchPriority="high"
                 className="block h-auto w-full drop-shadow-[0_18px_22px_rgba(74,36,22,.22)]"
                 draggable={false}
               />

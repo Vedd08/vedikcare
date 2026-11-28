@@ -4,7 +4,8 @@
   background: radial-gradient(ellipse 70% 80% at 72% 48%, #f8f1e6 0%, #f1e6d4 55%, #e6d6be 100%);
 }
 
-/* ── Entrance: runs when .hero-go is added (intro 'reveal', or on load) ── */
+/* ── Entrance: runs when .hero-go is added (the hero scrolls into view after the opening film).
+   Until then (.hero-pre) the animated parts wait in their start state, so nothing flashes. ── */
 @keyframes hero-riseIn {
   from {
     transform: translateY(110%);
@@ -48,6 +49,16 @@
 }
 .hero-mask > span {
   display: inline-block;
+}
+.hero-pre .hero-mask > span {
+  transform: translateY(110%);
+}
+.hero-pre .hero-track,
+.hero-pre .hero-fade {
+  opacity: 0;
+}
+.hero-pre .hero-swoosh path {
+  stroke-dashoffset: 260;
 }
 .hero-go .hero-mask > span {
   animation: hero-riseIn 1s var(--ease-expo) var(--d, 0s) both;

@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect } from 'react'
 import { useLocation, useNavigationType } from 'react-router'
-import { afterMotionSetup, getLenis, introFired, introWillPlay, scrollToHash, ScrollTrigger, SmoothScroll } from '../animations'
+import { afterMotionSetup, getLenis, scrollToHash, ScrollTrigger, SmoothScroll } from '../animations'
 import { Header } from '../components/hero/Header'
 import { Hero } from '../components/hero/Hero'
 import { HowToUse } from '../components/howto/HowToUse'
-import { IntroLoader } from '../components/intro/IntroLoader'
+import { OpeningFilm } from '../components/landing/OpeningFilm'
 import { StickyHeader } from '../components/layout/StickyHeader'
 import { Footer } from '../components/sections/Footer'
 import { Nutrition } from '../components/sections/Nutrition'
@@ -19,13 +19,11 @@ let savedScrollY = 0
 /**
  * The homepage. It owns Lenis and every ScrollTrigger: they are created when it mounts
  * and torn down when the visitor goes to /checkout etc., then rebuilt cleanly on return.
- * The intro plays at most once per page session (and once per browser session).
+ * It opens with the scroll film, which flows straight into Hero A.
  */
 export function HomePage() {
   const navType = useNavigationType()
   const { hash } = useLocation()
-  // Decided on first render: only show the intro if it hasn't already run.
-  const showIntro = introWillPlay && !introFired('done')
 
   // Start at the top before paint, unless we're going to restore or jump to a section.
   useLayoutEffect(() => {
@@ -57,7 +55,7 @@ export function HomePage() {
     // Read the target now, at mount: while the sections rebuild, the page may be scrolled by
     // layout changes, and the recorder above would otherwise overwrite the saved position.
     const restoreTo = navType === 'POP' ? savedScrollY : 0
-    // Once every section's ScrollTriggers (and the How to Use pin) exist, go where the visitor expects.
+    // Once every section's ScrollTriggers (and the film + How to Use pins) exist, go where the visitor expects.
     const cancel = afterMotionSetup(() => {
       if (hash.length > 1 && document.querySelector(hash)) {
         ScrollTrigger.refresh()
@@ -83,25 +81,28 @@ export function HomePage() {
 
   return (
     <SmoothScroll>
-      {showIntro && <IntroLoader />}
       <div data-page className="relative">
+        {/* First in the page (and in tab order, via its "Skip to shop" button). */}
+        <OpeningFilm />
         <a
           href="#main"
           className="sr-only z-[110] rounded-full bg-brown px-5 py-3 text-btn-text focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           Skip to content
         </a>
-        <Header />
         <StickyHeader />
-        <main id="main">
-          <Hero />
-          <SachetAdvantage />
-          <WhatsInside />
-          <Nutrition />
-          <WhyVedikCare />
-          <HowToUse />
-          <Shop />
-        </main>
+        <div className="relative">
+          <Header />
+          <main id="main">
+            <Hero />
+            <SachetAdvantage />
+            <WhatsInside />
+            <Nutrition />
+            <WhyVedikCare />
+            <HowToUse />
+            <Shop />
+          </main>
+        </div>
         <Footer />
       </div>
     </SmoothScroll>

@@ -46,9 +46,25 @@ export function StickyHeader({ alwaysVisible = false }: { alwaysVisible?: boolea
     if (alwaysVisible) return
     const hero = document.getElementById('top')
     if (!hero) return
-    const io = new IntersectionObserver(([e]) => setVisible(!e.isIntersecting), { rootMargin: '-72px 0px 0px 0px' })
-    io.observe(hero)
-    return () => io.disconnect()
+    // Only once the hero has scrolled away upwards — not while the opening film is above it.
+    // A scroll check rather than an IntersectionObserver: a jump straight from the film to a
+    // lower section never "crosses" the hero, so an observer would not fire.
+    let raf = 0
+    const check = () => {
+      raf = 0
+      setVisible(hero.getBoundingClientRect().bottom <= 72)
+    }
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check)
+    }
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      cancelAnimationFrame(raf)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
   }, [alwaysVisible])
 
   return (

@@ -16,7 +16,6 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       tick = (t) => lenis.raf(t * 1000)
       gsap.ticker.add(tick)
       gsap.ticker.lagSmoothing(0)
-      if (document.documentElement.classList.contains('is-loading')) lenis.stop()
     }
     const stop = () => {
       if (tick) gsap.ticker.remove(tick)

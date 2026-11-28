@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { countUp, introFired, onIntro, prefersReducedMotion } from '../../animations'
+import { countUp, prefersReducedMotion } from '../../animations'
 import { site } from '../../content/site'
 import { ButtonLink } from '../ui/Button'
 import { Swoosh } from '../ui/Swoosh'
@@ -13,19 +13,26 @@ const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 
 /**
  * Hero (HeroA_TearAndPour) + brown marquee band.
- * The entrance (eyebrow tracking, line rise, swoosh, fades, stat count-up) starts
- * on the intro's 'reveal'. Until then everything is painted in its final state
- * underneath the intro overlay, so the hero is the LCP and never flashes.
+ * It follows the opening film, so the entrance (eyebrow tracking, line rise, swoosh,
+ * fades, stat count-up) starts when the hero scrolls into view; until then the animated
+ * parts wait in their start state (.hero-pre). Reduced motion: no entrance.
  */
 export function Hero() {
   const root = useRef<HTMLElement>(null)
   const statsRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [go, setGo] = useState(() => introFired('reveal'))
+  const [go, setGo] = useState(prefersReducedMotion)
   const [paused, setPaused] = useState(false)
   const { phase, tear, reset, markTouched } = useTearSequence({ autoPlay: !prefersReducedMotion(), stageRef })
 
-  useEffect(() => onIntro('reveal', () => setGo(true)), [])
+  // Entrance once a fifth of the hero is on screen.
+  useEffect(() => {
+    const el = root.current
+    if (!el || go) return
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setGo(true), { threshold: 0.2 })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [go])
 
   // Stat count-up: 1.1 s after the entrance starts, 1.2 s, cubic ease-out.
   useLayoutEffect(() => {
@@ -51,7 +58,7 @@ export function Hero() {
       ref={root}
       id="top"
       aria-labelledby="hero-title"
-      className={`hero-bg relative overflow-hidden text-ink ${go ? 'hero-go' : ''} ${paused ? 'hero-paused' : ''}`}
+      className={`hero-bg relative overflow-hidden text-ink ${go ? 'hero-go' : 'hero-pre'} ${paused ? 'hero-paused' : ''}`}
     >
       {/* Slow diagonal "window light" + grain */}
       <div

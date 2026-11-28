@@ -1,22 +1,18 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { getLenis, introFired, onIntro, scrollToHash } from '../../animations'
+import { getLenis, scrollToHash } from '../../animations'
 import { site } from '../../content/site'
 import { ButtonLink } from '../ui/Button'
 import { Logo } from '../ui/Logo'
 
 /**
- * Static header inside the hero, as approved (a compact sticky bar with a cart
+ * Static header at the top of the hero (below the opening film), as approved (a compact sticky bar with a cart
  * icon comes with the cart/checkout phase). Below 1024px the nav collapses into
  * a full-screen menu.
  */
 export function Header() {
   const [open, setOpen] = useState(false)
-  const [markVisible, setMarkVisible] = useState(() => introFired('done'))
   const menuRef = useRef<HTMLDivElement>(null)
   const toggleRef = useRef<HTMLButtonElement>(null)
-
-  // The intro's flying mark lands here — show ours once it is gone.
-  useEffect(() => onIntro('done', () => setMarkVisible(true)), [])
 
   useEffect(() => {
     if (!open) return
@@ -49,7 +45,7 @@ export function Header() {
           aria-label={`${site.brand.name} home`}
           className="flex items-center no-underline"
         >
-          <Logo headerMark markHidden={!markVisible} markClass="h-10 md:h-[52px]" wordClass="h-[22px] md:h-7" />
+          <Logo markClass="h-10 md:h-[52px]" wordClass="h-[22px] md:h-7" />
         </a>
 
         <nav aria-label="Primary" className="hidden lg:block">
