@@ -1,0 +1,789 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate, useSearchParams } from 'react-router'
+import { adminFetch, adminJson, ApiError, supabase } from '../../admin/client'
+import { assets, formatPaise } from '../../content/site'
+import './admin.css'
+
+// ── Types (mirror /api/admin/*) ──────────────────────────────────────────────
+type PaymentStatus = 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+type Fulfilment = 'new' | 'packed' | 'shipped' | 'delivered'
+type Tab = 'all' | 'new' | 'packed' | 'shipped' | 'delivered' | 'failed' | 'refunded'
+type Chip = 'all' | 'failed' | 'abandoned'
+type Range = 'today' | '7d' | '30d' | 'all'
+
+type Row = {
+  id: string
+  order_no: string
+  created_at: string
+  name: string
+  city: string
+  state: string
+  qty: number
+  total_paise: number
+  refunded_paise: number
+  payment_status: PaymentStatus
+  fulfilment_status: Fulfilment
+  gstin: string | null
+  needs_review: boolean
+  credit_note_required: boolean
+}
+type ListResponse = {
+  rows: Row[]
+  total: number
+  page: number
+  pageSize: number
+  counts: Record<Tab, number>
+  chipCounts: { failed: number; abandoned: number }
+  stats: { ordersToday: number; revenueTodayPaise: number; toPack: number; inTransit: number; needsReview: number }
+  whatsappEnabled: boolean
+}
+type Detail = {
+  order: Row & {
+    email: string
+    mobile: string
+    line1: string
+    line2: string
+    landmark: string
+    pincode: string
+    business_name: string | null
+    razorpay_payment_id: string | null
+    payment_method: string | null
+    review_reason: string | null
+    courier: string | null
+    tracking_no: string | null
+    paid_at: string | null
+    failure_code: string | null
+    post_payment_error: string | null
+  }
+  invoice: { invoice_no: string; is_draft: boolean } | null
+  refunds: { refund_id: string; amount_paise: number; status: string; created_at: string }[]
+  events: { type: string; source: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]
+}
+
+// ── Labels & styles (AdminOrders.dc.html) ────────────────────────────────────
+const TABS: { key: Tab; label: string }[] = [
+  { key: 'all', label: 'All' },
+  { key: 'new', label: 'New' },
+  { key: 'packed', label: 'Packed' },
+  { key: 'shipped', label: 'Shipped' },
+  { key: 'delivered', label: 'Delivered' },
+  { key: 'failed', label: 'Failed' },
+  { key: 'refunded', label: 'Refunded' },
+]
+const RANGES: { key: Range; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: '7d', label: 'Last 7 days' },
+  { key: '30d', label: 'Last 30 days' },
+  { key: 'all', label: 'All time' },
+]
+const PAY: Record<PaymentStatus, { label: string; style: string }> = {
+  paid: { label: 'Paid', style: 'bg-[#DCEFD8] text-[#2F6B2E]' },
+  failed: { label: 'Failed', style: 'bg-[#F6D9D4] text-[#8E2B1F]' },
+  abandoned: { label: 'Abandoned', style: 'bg-[#EEE5D8] text-[#6E4B30]' },
+  refunded: { label: 'Refunded', style: 'bg-[#EEE5D8] text-[#5A3B26]' },
+  partially_refunded: { label: 'Part refunded', style: 'bg-[#EEE5D8] text-[#5A3B26]' },
+  created: { label: 'Awaiting payment', style: 'border border-gold-text/30 bg-transparent text-[#6E4B30]' },
+}
+const STATUS: Record<Fulfilment | 'none', { label: string; style: string }> = {
+  new: { label: 'New', style: 'bg-[#FBE7B8] text-[#6B4A06]' },
+  packed: { label: 'Packed', style: 'bg-[#E3D7F2] text-[#4A2D78]' },
+  shipped: { label: 'Shipped', style: 'bg-[#D6E6F5] text-[#1F4E79]' },
+  delivered: { label: 'Delivered', style: 'bg-[#DCEFD8] text-[#2F6B2E]' },
+  none: { label: '—', style: 'bg-[#EEE5D8] text-[#6E4B30]' },
+}
+/** Vehicle-registration style state codes, as in the design ("Surat, GJ"). */
+const ABBR: Record<string, string> = {
+  'Andaman and Nicobar Islands': 'AN', 'Andhra Pradesh': 'AP', 'Arunachal Pradesh': 'AR', Assam: 'AS', Bihar: 'BR', Chandigarh: 'CH', Chhattisgarh: 'CG',
+  'Dadra and Nagar Haveli and Daman and Diu': 'DD', Delhi: 'DL', Goa: 'GA', Gujarat: 'GJ', Haryana: 'HR', 'Himachal Pradesh': 'HP', 'Jammu and Kashmir': 'JK',
+  Jharkhand: 'JH', Karnataka: 'KA', Kerala: 'KL', Ladakh: 'LA', Lakshadweep: 'LD', 'Madhya Pradesh': 'MP', Maharashtra: 'MH', Manipur: 'MN', Meghalaya: 'ML',
+  Mizoram: 'MZ', Nagaland: 'NL', Odisha: 'OD', Puducherry: 'PY', Punjab: 'PB', Rajasthan: 'RJ', Sikkim: 'SK', 'Tamil Nadu': 'TN', Telangana: 'TS', Tripura: 'TR',
+  'Uttar Pradesh': 'UP', Uttarakhand: 'UK', 'West Bengal': 'WB',
+}
+const REVIEW_REASONS: Record<string, string> = {
+  amount_mismatch: 'a payment arrived for a different amount than this order.',
+  currency_mismatch: 'a payment arrived in a different currency.',
+  razorpay_order_mismatch: 'a payment referenced a different Razorpay order.',
+  second_payment: 'a second payment was captured for this order.',
+}
+const EVENT_LABELS: Record<string, string> = {
+  created: 'Order created', paid: 'Payment received', payment_failed: 'Payment attempt failed', payment_mismatch: 'Payment mismatch — flagged for review',
+  abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
+  packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
+  refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
+}
+
+const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' })
+const fmtDate = (iso: string) => dateFmt.format(new Date(iso))
+const statusOf = (r: Pick<Row, 'payment_status' | 'fulfilment_status'>) => (r.payment_status === 'paid' ? STATUS[r.fulfilment_status] : STATUS.none)
+
+function rangeToDates(range: Range): { from?: string; to?: string } {
+  if (range === 'all') return {}
+  const now = new Date()
+  const ist = new Date(now.getTime() + 330 * 60_000)
+  const startToday = Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - 330 * 60_000
+  const days = range === 'today' ? 0 : range === '7d' ? 6 : 29
+  return { from: new Date(startToday - days * 86_400_000).toISOString() }
+}
+
+function Pill({ style, children }: { style: string; children: ReactNode }) {
+  return <span className={`adm-pill ${style}`}>{children}</span>
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+export default function AdminOrders() {
+  const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [email, setEmail] = useState<string | null>(null)
+  const [authError, setAuthError] = useState<string | null>(null)
+  const [tab, setTab] = useState<Tab>('all')
+  const [chip, setChip] = useState<Chip>('all')
+  const [range, setRange] = useState<Range>('7d')
+  const [query, setQuery] = useState('')
+  const [debounced, setDebounced] = useState('')
+  const [page, setPage] = useState(1)
+  const [list, setList] = useState<ListResponse | null>(null)
+  const [loadedQs, setLoadedQs] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(params.get('order'))
+  const [toast, setToast] = useState('')
+  const searchId = useId()
+
+  // Session guard.
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) navigate('/admin/login', { replace: true })
+      else setEmail(data.session.user.email ?? null)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') navigate('/admin/login', { replace: true })
+    })
+    return () => sub.subscription.unsubscribe()
+  }, [navigate])
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebounced(query.trim()), 300)
+    return () => clearTimeout(t)
+  }, [query])
+
+  const qs = useMemo(() => {
+    const p = new URLSearchParams({ tab, page: String(page), pageSize: '20' })
+    if (tab === 'failed' && chip !== 'all') p.set('chip', chip)
+    if (debounced) p.set('q', debounced)
+    const { from, to } = rangeToDates(range)
+    if (from) p.set('from', from)
+    if (to) p.set('to', to)
+    return p.toString()
+  }, [tab, chip, debounced, range, page])
+
+  // The table shows "loading" until the data for the current filters has arrived.
+  const loading = loadedQs !== qs
+
+  const load = useCallback(async () => {
+    try {
+      const data = await adminJson<ListResponse>(`/api/admin/orders?${qs}`)
+      setList(data)
+      setLoadedQs(qs)
+      setAuthError(null)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) navigate('/admin/login', { replace: true })
+      else if (err instanceof ApiError && err.status === 403) setAuthError(err.message)
+      else setToast(err instanceof Error ? err.message : 'Could not load orders')
+    }
+  }, [qs, navigate])
+
+  useEffect(() => {
+    if (!email) return
+    const t = window.setTimeout(load, 0)
+    return () => clearTimeout(t)
+  }, [email, load])
+
+  // New-order badge + list refresh every 30 s while the tab is visible.
+  useEffect(() => {
+    if (!email) return
+    const t = window.setInterval(() => document.visibilityState === 'visible' && load(), 30_000)
+    return () => clearInterval(t)
+  }, [email, load])
+
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(''), 3500)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  const select = (id: string | null) => {
+    setSelected(id)
+    const next = new URLSearchParams(params)
+    if (id) next.set('order', id)
+    else next.delete('order')
+    setParams(next, { replace: true })
+  }
+
+  const exportCsv = async () => {
+    try {
+      const blob = await (await adminFetch(`/api/admin/export?${qs}`)).blob()
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `vedikcare-orders-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click()
+      URL.revokeObjectURL(a.href)
+    } catch (err) {
+      setToast(err instanceof Error ? err.message : 'Export failed')
+    }
+  }
+
+  if (authError)
+    return (
+      <div className="admin flex min-h-svh items-center justify-center bg-cream p-6 text-ink">
+        <div className="max-w-[440px] rounded-[22px] border border-gold/28 bg-card p-8 text-center">
+          <h1 className="font-display text-[26px] font-extrabold">Not an admin account</h1>
+          <p className="mt-2 text-sm text-body">{authError}. Ask the store owner to add {email ?? 'your email'} to the admin list.</p>
+          <button type="button" className="adm-btn adm-btn-primary mt-5" onClick={() => supabase.auth.signOut()}>
+            Sign out
+          </button>
+        </div>
+      </div>
+    )
+
+  const s = list?.stats
+  const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1
+
+  return (
+    <div className="admin flex min-h-svh flex-col bg-cream text-ink lg:flex-row">
+      <title>Orders · VedikCare admin</title>
+      <meta name="robots" content="noindex" />
+
+      <Sidebar badge={s?.toPack ?? 0} email={email} whatsapp={list?.whatsappEnabled ?? false} />
+
+      <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:px-6 lg:py-[26px]">
+        <div className="rounded-xl bg-[#FBE7B8] px-4 py-2 text-[12.5px] font-bold text-[#6B4A06]">TEST MODE — orders and payments here are not real.</div>
+
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="m-0 font-display text-[32px] font-extrabold">Orders</h1>
+            <p className="mt-0.5 text-[13px] font-medium text-muted">Guest orders · paid via Razorpay</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <label htmlFor={searchId} className="flex h-11 items-center gap-2 rounded-full border border-gold-text/25 bg-card px-3.5">
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E4B30" strokeWidth="2" strokeLinecap="round">
+                <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
+              </svg>
+              <span className="sr-only">Search orders</span>
+              <input
+                id={searchId}
+                type="search"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setPage(1)
+                }}
+                placeholder="Order #, name, phone…"
+                className="w-[190px] border-0 bg-transparent text-[13.5px] font-medium outline-none placeholder:text-[#7D6450]"
+              />
+            </label>
+            <label className="relative">
+              <span className="sr-only">Date range</span>
+              <select
+                value={range}
+                onChange={(e) => {
+                  setRange(e.target.value as Range)
+                  setPage(1)
+                }}
+                className="adm-btn adm-btn-ghost h-11 appearance-none pr-9"
+              >
+                {RANGES.map((r) => (
+                  <option key={r.key} value={r.key}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+              <span aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-brown">
+                ▾
+              </span>
+            </label>
+            <button type="button" className="adm-btn adm-btn-primary h-11" onClick={exportCsv}>
+              Export CSV
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+          <Stat k="ORDERS TODAY" v={s ? String(s.ordersToday) : '…'} sub="Paid orders" />
+          <Stat k="REVENUE TODAY" v={s ? formatPaise(s.revenueTodayPaise) : '…'} sub="Incl. GST, after refunds" />
+          <Stat k="TO PACK" v={s ? String(s.toPack) : '…'} sub="New, paid orders" />
+          <Stat k="IN TRANSIT" v={s ? String(s.inTransit) : '…'} sub="Tracking sent" />
+        </div>
+
+        {!!s?.needsReview && (
+          <div role="status" className="rounded-[16px] border border-[#E2A93B] bg-[#FFF4DA] px-4 py-3 text-[13.5px] font-semibold text-[#6B4A06]">
+            {s.needsReview} {s.needsReview === 1 ? 'order needs' : 'orders need'} review — a payment didn’t match its order. Check it in the Razorpay dashboard before fulfilling.
+          </div>
+        )}
+
+        <div className="overflow-hidden rounded-[22px] border border-gold/28 bg-card">
+          <div role="tablist" aria-label="Filter orders" className="flex flex-wrap gap-1 border-b border-gold-text/14 px-3 py-2.5">
+            {TABS.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.key}
+                className="adm-tab"
+                onClick={() => {
+                  setTab(t.key)
+                  setChip('all')
+                  setPage(1)
+                }}
+              >
+                {t.label} <span className="opacity-70">{list?.counts[t.key] ?? ''}</span>
+              </button>
+            ))}
+          </div>
+          {tab === 'failed' && (
+            <div className="flex flex-wrap items-center gap-2 border-b border-gold-text/14 px-4 py-2.5" role="group" aria-label="Failed orders filter">
+              {(['all', 'failed', 'abandoned'] as Chip[]).map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={chip === c}
+                  onClick={() => {
+                    setChip(c)
+                    setPage(1)
+                  }}
+                  className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold ${chip === c ? 'border-brown bg-brown text-[#FFF3DA]' : 'border-gold-text/30 bg-transparent text-body'}`}
+                >
+                  {c === 'all' ? 'All' : c === 'failed' ? `Payment failed ${list?.chipCounts.failed ?? ''}` : `Abandoned ${list?.chipCounts.abandoned ?? ''}`}
+                </button>
+              ))}
+              <span className="text-xs font-medium text-muted">Abandoned = no payment within 30 minutes. They get no emails and aren’t counted in sales.</span>
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse" aria-busy={loading}>
+              <thead>
+                <tr>
+                  {['ORDER', 'DATE', 'CUSTOMER', 'CITY', 'QTY'].map((h) => (
+                    <th key={h} scope="col" className="adm-th">
+                      {h}
+                    </th>
+                  ))}
+                  <th scope="col" className="adm-th text-right">
+                    AMOUNT
+                  </th>
+                  <th scope="col" className="adm-th">
+                    PAYMENT
+                  </th>
+                  <th scope="col" className="adm-th">
+                    STATUS
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {list?.rows.map((o) => {
+                  const st = statusOf(o)
+                  return (
+                    <tr key={o.id} className={o.id === selected || o.order_no === selected ? 'bg-[rgba(201,150,43,.12)]' : ''}>
+                      <td className="adm-td">
+                        <button
+                          type="button"
+                          onClick={() => select(o.id)}
+                          className="cursor-pointer border-0 bg-transparent p-0 text-[13.5px] font-extrabold text-brown underline underline-offset-[3px]"
+                        >
+                          {o.order_no}
+                        </button>
+                      </td>
+                      <td className="adm-td text-muted">{fmtDate(o.created_at)}</td>
+                      <td className="adm-td min-w-[140px] !whitespace-normal">
+                        <span className="font-bold">{o.name}</span>
+                        {o.gstin && <Pill style="ml-1.5 bg-[#EADCC8] text-brown">GST</Pill>}
+                        {o.needs_review && <Pill style="ml-1.5 bg-[#FFE2A8] text-[#6B4A06]">Review</Pill>}
+                      </td>
+                      <td className="adm-td !whitespace-normal">
+                        {o.city}, {ABBR[o.state] ?? o.state}
+                      </td>
+                      <td className="adm-td">{o.qty}</td>
+                      <td className="adm-td text-right font-bold">{formatPaise(o.total_paise)}</td>
+                      <td className="adm-td">
+                        <Pill style={PAY[o.payment_status].style}>{PAY[o.payment_status].label}</Pill>
+                      </td>
+                      <td className="adm-td">
+                        <Pill style={st.style}>{st.label}</Pill>
+                      </td>
+                    </tr>
+                  )
+                })}
+                {list && !list.rows.length && (
+                  <tr>
+                    <td colSpan={8} className="adm-td py-10 text-center text-muted">
+                      No orders match these filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          {list && list.total > list.pageSize && (
+            <nav aria-label="Pages" className="flex items-center justify-between gap-3 border-t border-gold-text/14 px-4 py-3 text-[13px] font-semibold text-body">
+              <span>
+                {(page - 1) * list.pageSize + 1}–{Math.min(page * list.pageSize, list.total)} of {list.total}
+              </span>
+              <span className="flex gap-2">
+                <button type="button" className="adm-btn adm-btn-outline !py-2" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  ← Previous
+                </button>
+                <button type="button" className="adm-btn adm-btn-outline !py-2" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+                  Next →
+                </button>
+              </span>
+            </nav>
+          )}
+        </div>
+      </div>
+
+      {selected && (
+        <OrderPanel
+          key={selected}
+          id={selected}
+          whatsapp={list?.whatsappEnabled ?? false}
+          onClose={() => select(null)}
+          onChanged={(msg) => {
+            setToast(msg)
+            load()
+          }}
+          onError={setToast}
+        />
+      )}
+
+      <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2">
+        {toast && <div className="rounded-full bg-cocoa-deep px-5 py-3 text-sm font-bold text-[#FFF3DA] shadow-[0_12px_30px_rgba(0,0,0,.25)]">{toast}</div>}
+      </div>
+    </div>
+  )
+}
+
+function Stat({ k, v, sub }: { k: string; v: string; sub: string }) {
+  return (
+    <div className="rounded-[20px] border border-gold/28 bg-card px-5 py-[18px]">
+      <div className="adm-k">{k}</div>
+      <div className="mt-2 text-[22px] font-extrabold sm:text-[26px]">{v}</div>
+      <div className="mt-0.5 text-xs font-medium text-muted">{sub}</div>
+    </div>
+  )
+}
+
+const NavIcon = ({ d }: { d: string }) => (
+  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d={d} />
+  </svg>
+)
+
+function Sidebar({ badge, email, whatsapp }: { badge: number; email: string | null; whatsapp: boolean }) {
+  const soon = [
+    ['Customers', 'M16 20v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6'],
+    ['GST invoices', 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],
+    ['Alerts & settings', 'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 0 1-3.4 0'],
+  ]
+  return (
+    <nav aria-label="Admin" className="flex flex-col gap-1 bg-cocoa-deep px-4 py-4 lg:w-[236px] lg:flex-none lg:py-6">
+      <div className="flex items-center justify-between gap-3 px-1.5 lg:pb-[22px]">
+        <span className="flex items-center gap-2">
+          <img src={assets.logoMark} alt="" width={326} height={220} className="h-[34px] w-auto" />
+          <img src={assets.wordmarkCream} alt="VedikCare" width={559} height={110} className="h-[19px] w-auto" />
+        </span>
+        <button type="button" onClick={() => supabase.auth.signOut()} className="adm-btn !px-3.5 !py-2 bg-[rgba(255,243,218,.1)] text-[#F3E3C8] lg:hidden">
+          Sign out
+        </button>
+      </div>
+      <a href="/admin" aria-current="page" className="adm-nav bg-[rgba(201,150,43,.18)] text-[#FFF3DA] no-underline max-lg:mt-2">
+        <NavIcon d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0" />
+        Orders
+        {badge > 0 && (
+          <span className="ml-auto rounded-full bg-gold px-2 py-px text-[11px] font-extrabold text-cocoa-deep" aria-label={`${badge} new orders to pack`}>
+            {badge}
+          </span>
+        )}
+      </a>
+      {soon.map(([label, d]) => (
+        <span key={label} aria-disabled="true" className="adm-nav cursor-not-allowed opacity-60 max-lg:hidden">
+          <NavIcon d={d} />
+          {label}
+          <span className="ml-auto text-[10px] font-bold uppercase tracking-[.1em] text-[#D8BF98]">Soon</span>
+        </span>
+      ))}
+      <div className="mt-auto hidden rounded-[14px] bg-[rgba(255,243,218,.06)] p-3.5 text-xs font-medium leading-[1.6] text-[#D8BF98] lg:block">
+        New-order alerts
+        <br />
+        <strong className="text-[#F3E3C8]">Dashboard ✓ · Email ✓</strong>
+        <br />
+        {whatsapp ? 'WhatsApp ✓' : 'WhatsApp — needs Business API'}
+      </div>
+      <div className="mt-3 hidden px-1.5 text-xs text-[#D8BF98] lg:block">
+        <div className="truncate" title={email ?? ''}>
+          {email}
+        </div>
+        <button type="button" onClick={() => supabase.auth.signOut()} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-xs font-bold text-[#E9C46A] underline">
+          Sign out
+        </button>
+      </div>
+    </nav>
+  )
+}
+
+// ── Order detail panel ───────────────────────────────────────────────────────
+function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void }) {
+  const [d, setD] = useState<Detail | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [courier, setCourier] = useState('')
+  const [tracking, setTracking] = useState('')
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const ids = { courier: useId(), tracking: useId() }
+
+  const reload = useCallback(async () => {
+    try {
+      setD(await adminJson<Detail>(`/api/admin/orders/${encodeURIComponent(id)}`))
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Could not load order')
+      onClose()
+    }
+  }, [id, onClose, onError])
+
+  useEffect(() => {
+    const t = window.setTimeout(reload, 0)
+    return () => clearTimeout(t)
+  }, [reload])
+
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const act = async (label: string, fn: () => Promise<unknown>, done: string) => {
+    setBusy(label)
+    try {
+      await fn()
+      onChanged(done)
+      await reload()
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Action failed')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const advance = (to: 'packed' | 'shipped' | 'delivered', e?: FormEvent) => {
+    e?.preventDefault()
+    if (!d) return
+    act(
+      to,
+      () => adminFetch(`/api/admin/orders/${d.order.id}/status`, { method: 'POST', body: JSON.stringify({ to, courier, tracking }) }),
+      `${d.order.order_no} marked ${to} — customer emailed`,
+    )
+  }
+
+  const download = async () => {
+    if (!d) return
+    setBusy('pdf')
+    try {
+      // Signed URL (5 min) served as an attachment → downloads without leaving the dashboard.
+      const { url } = await adminJson<{ url: string }>(`/api/admin/orders/${d.order.id}/invoice`)
+      const a = document.createElement('a')
+      a.href = url
+      a.rel = 'noopener'
+      a.click()
+    } catch (err) {
+      onError(err instanceof Error ? err.message : 'Download failed')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const o = d?.order
+  const st = o ? statusOf(o) : null
+  const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
+  const closed = o
+    ? o.payment_status === 'failed'
+      ? 'Payment failed — nothing to fulfil. The customer can retry from their saved cart.'
+      : o.payment_status === 'abandoned'
+        ? 'Abandoned — no payment was received within 30 minutes. No emails are sent.'
+        : o.payment_status === 'created'
+          ? 'Awaiting payment.'
+          : o.payment_status === 'refunded'
+            ? 'Refunded via Razorpay.'
+            : o.payment_status === 'partially_refunded'
+              ? 'Partly refunded via Razorpay.'
+              : o.fulfilment_status === 'delivered'
+                ? 'Delivered — order complete.'
+                : null
+    : null
+
+  return (
+    <>
+      <button type="button" tabIndex={-1} aria-label="Close order details" onClick={onClose} className="fixed inset-0 z-[55] cursor-pointer border-0 bg-[rgba(43,20,11,.35)] p-0 xl:hidden" />
+      <aside
+        aria-label="Order details"
+        className="adm-slide fixed inset-y-0 right-0 z-[60] flex w-[min(400px,100%)] flex-col gap-[18px] overflow-y-auto border-l border-gold-text/18 bg-[#FBF5EC] px-6 py-[26px] xl:sticky xl:top-0 xl:z-auto xl:h-svh xl:w-[380px] xl:flex-none"
+      >
+        <div className="flex items-start justify-between gap-2.5">
+          <div>
+            <div className="adm-k">ORDER</div>
+            <h2 className="mt-1 text-[22px] font-extrabold">{o?.order_no ?? '…'}</h2>
+            {o && <div className="mt-0.5 text-[12.5px] font-medium text-muted">{fmtDate(o.created_at)}</div>}
+          </div>
+          <div className="flex items-center gap-2">
+            {o && st && (o.payment_status === 'paid' ? <Pill style={st.style}>{st.label}</Pill> : <Pill style={PAY[o.payment_status].style}>{PAY[o.payment_status].label}</Pill>)}
+            <button ref={closeRef} type="button" onClick={onClose} aria-label="Close order details" className="flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-[#EADCC8]">
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A2416" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {!d || !o ? (
+          <p className="text-sm text-muted">Loading…</p>
+        ) : (
+          <>
+            {o.needs_review && (
+              <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">
+                Needs review — {REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.
+              </div>
+            )}
+            {o.credit_note_required && (
+              <div className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-bold text-[#6B4A06]">Refunded: credit note required (ask the CA).</div>
+            )}
+            {o.post_payment_error && (
+              <div className="rounded-[14px] bg-[#F6D9D4] p-3.5 text-[13px] font-semibold text-[#8E2B1F]">A post-payment step failed and will be retried automatically: {o.post_payment_error}</div>
+            )}
+
+            <div className="adm-card text-[13.5px] font-medium leading-[1.65] text-body">
+              <div className="adm-k mb-1.5">CUSTOMER (GUEST)</div>
+              <strong className="text-ink">{o.name}</strong>
+              <br />
+              {o.email}
+              <br />
+              +91 {o.mobile}
+              {o.gstin && (
+                <>
+                  <br />
+                  <span className="font-bold text-ink">GSTIN:</span> {o.gstin}
+                  <br />
+                  {o.business_name}
+                </>
+              )}
+              <div className="mt-2.5 flex gap-2 text-[12.5px] font-bold">
+                <a href={`https://wa.me/91${o.mobile}`} target="_blank" rel="noopener noreferrer" className="text-veg">
+                  WhatsApp
+                </a>
+                <span aria-hidden="true">·</span>
+                <a href={`mailto:${o.email}`} className="text-brown">
+                  Email
+                </a>
+                <span aria-hidden="true">·</span>
+                <a href={`tel:+91${o.mobile}`} className="text-brown">
+                  Call
+                </a>
+              </div>
+              <div className="adm-k mb-1 mt-3">SHIP TO</div>
+              {addr}
+            </div>
+
+            <div className="adm-card text-[13.5px] font-medium text-body">
+              <div className="adm-k mb-2">PAYMENT</div>
+              <div className="flex justify-between gap-3">
+                <span>Protein Powder — Choc × {o.qty}</span>
+                <strong className="text-ink">{formatPaise(o.total_paise)}</strong>
+              </div>
+              <div className="mt-1.5 flex justify-between gap-3">
+                <span>Razorpay</span>
+                <span className="truncate">{o.razorpay_payment_id && o.payment_status !== 'failed' && o.payment_status !== 'abandoned' ? `${o.razorpay_payment_id}${o.payment_method ? ` · ${o.payment_method}` : ''}` : 'not captured'}</span>
+              </div>
+              <div className="mt-1.5 flex justify-between gap-3">
+                <span>Invoice</span>
+                <span>{d.invoice ? `${d.invoice.invoice_no}${d.invoice.is_draft ? ' (draft)' : ''}` : '—'}</span>
+              </div>
+              {d.refunds.map((r) => (
+                <div key={r.refund_id} className="mt-1.5 flex justify-between gap-3 text-[#8E2B1F]">
+                  <span>Refund ({r.status})</span>
+                  <span>− {formatPaise(r.amount_paise)}</span>
+                </div>
+              ))}
+              {d.invoice && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" className="adm-btn adm-btn-soft !px-3.5 !py-2.5" onClick={download} disabled={busy === 'pdf'}>
+                    {busy === 'pdf' ? 'Preparing…' : 'Download PDF'}
+                  </button>
+                  <button
+                    type="button"
+                    className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
+                    disabled={busy === 'resend'}
+                    onClick={() => act('resend', () => adminFetch(`/api/admin/orders/${o.id}/resend`, { method: 'POST' }), `Invoice re-sent to ${o.email}`)}
+                  >
+                    {busy === 'resend' ? 'Sending…' : 'Resend email'}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="adm-card">
+              <div className="adm-k mb-2.5">FULFILMENT</div>
+              {o.payment_status === 'paid' && o.fulfilment_status === 'new' && (
+                <button type="button" className="adm-btn adm-btn-primary w-full" disabled={!!busy} onClick={() => advance('packed')}>
+                  {busy === 'packed' ? 'Saving…' : 'Mark as packed'}
+                </button>
+              )}
+              {o.payment_status === 'paid' && o.fulfilment_status === 'packed' && (
+                <form onSubmit={(e) => advance('shipped', e)} className="flex flex-col gap-2.5">
+                  <div>
+                    <label htmlFor={ids.courier} className="mb-1.5 block text-[12.5px] font-bold">
+                      Courier
+                    </label>
+                    <input id={ids.courier} required className="adm-inp" placeholder="e.g. Delhivery" value={courier} onChange={(e) => setCourier(e.target.value)} />
+                  </div>
+                  <div>
+                    <label htmlFor={ids.tracking} className="mb-1.5 block text-[12.5px] font-bold">
+                      Tracking number
+                    </label>
+                    <input id={ids.tracking} required className="adm-inp" placeholder="AWB / tracking number" value={tracking} onChange={(e) => setTracking(e.target.value)} />
+                  </div>
+                  <button type="submit" className="adm-btn adm-btn-primary w-full" disabled={!!busy || !courier.trim() || !tracking.trim()}>
+                    {busy === 'shipped' ? 'Saving…' : 'Mark as shipped & notify'}
+                  </button>
+                </form>
+              )}
+              {o.payment_status === 'paid' && o.fulfilment_status === 'shipped' && (
+                <>
+                  <p className="mb-2.5 mt-0 text-[13px] font-medium text-body">
+                    {o.courier} · {o.tracking_no}
+                  </p>
+                  <button type="button" className="adm-btn w-full bg-veg text-white" disabled={!!busy} onClick={() => advance('delivered')}>
+                    {busy === 'delivered' ? 'Saving…' : 'Mark as delivered'}
+                  </button>
+                </>
+              )}
+              {closed && <p className="m-0 text-[13px] font-semibold text-body">{closed}</p>}
+              <p className="mb-0 mt-2.5 text-[11.5px] font-medium text-muted">
+                The customer gets an email{whatsapp ? ' and WhatsApp' : ' (and WhatsApp, once enabled)'} at every status change.
+              </p>
+            </div>
+
+            <details className="adm-card">
+              <summary className="adm-k cursor-pointer">ACTIVITY ({d.events.length})</summary>
+              <ol className="m-0 mt-3 flex list-none flex-col gap-2 p-0 text-[12.5px] text-body">
+                {d.events.map((e, i) => (
+                  <li key={i} className="flex justify-between gap-3">
+                    <span>
+                      {EVENT_LABELS[e.type] ?? e.type}
+                      {e.type === 'email_sent' && typeof e.detail.kind === 'string' ? ` (${e.detail.kind.replace(/_/g, ' ')})` : ''}
+                      {e.actor ? ` · ${e.actor}` : ''}
+                    </span>
+                    <span className="whitespace-nowrap text-muted">{fmtDate(e.created_at)}</span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </>
+        )}
+      </aside>
+    </>
+  )
+}

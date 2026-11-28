@@ -6,6 +6,8 @@ import { RootLayout } from './RootLayout'
 
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
+const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
+const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
 
 const policyNote = 'This page is being prepared and will be published before the store goes live.'
 
@@ -37,8 +39,22 @@ export function AppRouter() {
           />
           <Route path="/order/:token" element={placeholder('Your order', 'Order status arrives with the payment step.')} />
           <Route path="/payment-failed" element={placeholder('Payment', 'The payment result page arrives with the payment step.')} />
-          <Route path="/admin" element={placeholder('Admin', 'The admin dashboard arrives in a later step.')} />
-          <Route path="/admin/login" element={placeholder('Admin sign-in', 'Admin sign-in arrives in a later step.')} />
+          <Route
+            path="/admin"
+            element={
+              <Suspense fallback={null}>
+                <AdminOrders />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/admin/login"
+            element={
+              <Suspense fallback={null}>
+                <AdminLogin />
+              </Suspense>
+            }
+          />
           <Route path={site.policies.contact} element={placeholder('Contact us', policyNote)} />
           <Route path={site.policies.shipping} element={placeholder('Shipping policy', policyNote)} />
           <Route path={site.policies.refund} element={placeholder('Refund & cancellation policy', policyNote)} />

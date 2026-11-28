@@ -16,11 +16,51 @@ Requires Node 20+.
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173
+npm run dev       # http://localhost:5173 (the /api functions run inside the dev server too)
 npm run build     # type-check + production build → dist/
 npm run preview   # serve dist/ at http://localhost:4173
 npm run lint      # oxlint
+npm test          # unit tests (database tests run when local Supabase is up)
 ```
+
+### Local backend (orders, invoices, emails, admin) — no cloud accounts needed
+
+Requires Docker Desktop (running).
+
+```bash
+cp .env.example .env              # then fill in the local values printed by the next command
+npx supabase start                # Postgres + Auth + Storage + a local mailbox, in Docker
+npm run seed:orders               # fictional test orders in every status (local + test mode only)
+npm run admin:create -- you@example.com   # local admin login (also add the email to ADMIN_EMAILS)
+npm run dev
+```
+
+| What | Where |
+|---|---|
+| Admin dashboard | http://localhost:5173/admin (sign in at `/admin/login`) |
+| Local mailbox (every email the app sends) | http://127.0.0.1:54324 |
+| Database UI (Supabase Studio) | http://127.0.0.1:54323 |
+
+`npm run seed:orders` refuses to run when `PAYMENTS_MODE=live` or when `SUPABASE_URL` isn't a local address.
+`npx supabase db reset` rebuilds the database from `supabase/migrations/`.
+
+---
+
+## Admins
+
+The dashboard at `/admin` is for staff only. Access needs **both** a Supabase Auth account **and** the email
+on the `ADMIN_EMAILS` allowlist (comma-separated). Public sign-up is disabled.
+
+### Adding admins on the live site
+1. **Supabase dashboard → Authentication → URL Configuration:** set **Site URL** to `https://<your-domain>` and add
+   `https://<your-domain>/admin/login` to **Redirect URLs** (once).
+2. **Authentication → Users → Add user → Send invitation**, enter the person's email.
+3. **Vercel → Project → Settings → Environment Variables:** add the email to `ADMIN_EMAILS`
+   (e.g. `owner@vedikcare.in,packing@vedikcare.in`) and **redeploy**.
+4. They open the invite email, land on `/admin/login`, choose a password, and they're in.
+
+To remove an admin: delete them from `ADMIN_EMAILS` (redeploy) **and** delete the user in Supabase → Authentication.
+Forgotten password: "Forgot password?" on `/admin/login` emails a reset link.
 
 ---
 
