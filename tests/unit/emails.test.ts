@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest'
+import type { Config } from '../../server/config'
+import { customerConfirmation, statusUpdate } from '../../server/emails'
+import type { InvoiceRow, OrderRow } from '../../server/types'
+import { DIRECTIONS_FOR_USE } from '../../src/content/site'
+
+const cfg: Config = {
+  paymentsMode: 'test',
+  gst: { sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
+  invoiceSeries: 'TEST',
+  invoiceDraft: true,
+  shipping: { status: 'tbc' }, // shipping fee not decided yet
+  whatsappEnabled: false,
+  adminEmails: [],
+  adminAlertEmails: [],
+  mailFrom: 'x',
+  siteUrl: 'http://localhost',
+}
+const order = {
+  id: 'o1', order_no: 'VC-000013', public_token: 't', is_test: true, email: 'aarav@example.com', mobile: '9876543210', name: 'Aarav Shah',
+  line1: 'B-204', line2: 'Vesu', landmark: '', pincode: '395007', city: 'Surat', state: 'Gujarat', state_code: '24', gstin: null, business_name: null,
+  qty: 1, unit_price_paise: 223920, unit_mrp_paise: 279900, subtotal_paise: 223920, discount_paise: 55980, shipping_paise: 0, total_paise: 223920,
+  currency: 'INR', courier: 'Delhivery', tracking_no: 'AWB1',
+} as OrderRow
+const invoice = { invoice_no: 'TEST/26-27/0010' } as InvoiceRow
+
+describe('post-payment emails', () => {
+  it('show shipping as charged (₹0.00), never "To be confirmed"', () => {
+    for (const m of [customerConfirmation(order, invoice, cfg), customerConfirmation(order, invoice, cfg, { resent: true })]) {
+      expect(m.html).toContain('₹0.00')
+      expect(m.html).not.toMatch(/to be confirmed/i)
+    }
+  })
+
+  it('delivered email carries the pack directions verbatim', () => {
+    const m = statusUpdate(order, 'delivered', cfg)
+    for (const line of DIRECTIONS_FOR_USE) {
+      expect(m.html).toContain(line.replace(/&/g, '&amp;'))
+      expect(m.text).toContain(line)
+    }
+  })
+
+  it('do not promise WhatsApp while it is disabled', () => {
+    expect(customerConfirmation(order, invoice, cfg).html).not.toMatch(/whatsapp/i)
+    expect(customerConfirmation(order, invoice, { ...cfg, whatsappEnabled: true }).html).toMatch(/WhatsApp/)
+  })
+})

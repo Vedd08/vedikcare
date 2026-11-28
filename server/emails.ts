@@ -3,8 +3,7 @@
  * Outlook and Apple Mail). Brand colours from the site; logos are PNG (email clients
  * don't reliably support WebP). WhatsApp is mentioned only when it is enabled.
  */
-import { site } from '../src/content/site'
-import { shippingLabel } from '../src/shared/pricing'
+import { DIRECTIONS_FOR_USE, site } from '../src/content/site'
 import type { Config } from './config'
 import { rs } from './invoice-data'
 import type { InvoiceRow, OrderRow } from './types'
@@ -38,16 +37,24 @@ ${esc(site.company.marketedBy.name)} · ${esc(site.company.marketedBy.address)}<
 const button = (href: string, label: string) =>
   `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 6px;"><tr><td style="background:${C.brown};border-radius:999px;"><a href="${esc(href)}" style="display:inline-block;padding:14px 24px;font:800 15px ${FONT};color:#FFF3DA;text-decoration:none;">${esc(label)}</a></td></tr></table>`
 
-function summaryTable(o: OrderRow, cfg: Config) {
+function summaryTable(o: OrderRow) {
   const pct = Math.round((o.discount_paise / (o.unit_mrp_paise * o.qty)) * 100)
   const rows: [string, string, string?][] = [
     [`${site.product.name} — Chocolate · box of 28 sachets × ${o.qty}`, ''],
     ['MRP', rs(o.unit_mrp_paise * o.qty)],
     [`Discount (${pct}%)`, `− ${rs(o.discount_paise)}`, C.green],
-    ['Shipping', o.shipping_paise ? rs(o.shipping_paise) : shippingLabel(cfg.shipping)],
+    // After payment: what was actually charged (₹0.00 while no fee is set), matching the invoice.
+    // "To be confirmed" is only ever shown before payment (cart, checkout).
+    ['Shipping', rs(o.shipping_paise)],
   ]
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;border:1px solid ${C.line};border-radius:14px;">
-${rows.map(([k, v, color]) => `<tr><td style="padding:9px 16px;font:500 14px ${FONT};color:${C.body};">${esc(k)}</td><td align="right" style="padding:9px 16px;font:600 14px ${FONT};color:${color ?? C.ink};">${esc(v)}</td></tr>`).join('')}
+${rows
+  .map(([k, v, color]) =>
+    v === ''
+      ? `<tr><td colspan="2" style="padding:12px 16px 4px;font:700 14px ${FONT};color:${C.ink};">${esc(k)}</td></tr>`
+      : `<tr><td style="padding:9px 16px;font:500 14px ${FONT};color:${C.body};">${esc(k)}</td><td align="right" style="padding:9px 16px;font:600 14px ${FONT};color:${color ?? C.ink};">${esc(v)}</td></tr>`,
+  )
+  .join('')}
 <tr><td style="padding:12px 16px;border-top:1px solid ${C.line};font:800 16px ${FONT};color:${C.ink};">Paid</td><td align="right" style="padding:12px 16px;border-top:1px solid ${C.line};font:800 18px ${FONT};color:${C.ink};">${rs(o.total_paise)}</td></tr>
 </table>`
 }
@@ -62,7 +69,7 @@ export function customerConfirmation(o: OrderRow, inv: InvoiceRow, cfg: Config, 
   const body = `
 <p style="margin:0;">${resent ? 'As requested, here is your GST tax invoice again.' : `Thank you, ${esc(firstName(o))}! We’ve received your payment and your order is confirmed.`}</p>
 <p style="margin:12px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">ORDER ${esc(o.order_no)} · INVOICE ${esc(inv.invoice_no)}</p>
-${summaryTable(o, cfg)}
+${summaryTable(o)}
 <p style="margin:18px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">DELIVER TO</p>
 <p style="margin:6px 0 0;">${address(o)}</p>
 <p style="margin:16px 0 0;">Your GST tax invoice (${esc(inv.invoice_no)}) is attached as a PDF. We’ll email you${wa} when your box is packed and shipped.</p>
@@ -111,12 +118,14 @@ export function statusUpdate(o: OrderRow, status: 'packed' | 'shipped' | 'delive
       : ''
   const howTo =
     status === 'delivered'
-      ? `<p style="margin:14px 0 0;">Empty 1 sachet (approx. 36 g) into 200 ml water or milk, shake well, and your thick &amp; creamy shake is ready.</p>`
+      ? `<p style="margin:16px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">DIRECTION FOR USE</p><ol style="margin:6px 0 0;padding-left:20px;">${DIRECTIONS_FOR_USE.map((d) => `<li style="margin:4px 0;">${esc(d)}</li>`).join('')}</ol>`
       : ''
   const body = `<p style="margin:0;">Hi ${esc(firstName(o))},</p><p style="margin:8px 0 0;">${copy.line}</p>${tracking}${howTo}
 <p style="margin:14px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">ORDER ${esc(o.order_no)}</p>
 ${button(orderUrl(o, cfg), 'View your order')}`
   const text = `Hi ${firstName(o)},
-${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}` : ''}\nOrder ${o.order_no}: ${orderUrl(o, cfg)}`
+${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}` : ''}${
+    status === 'delivered' ? `\n\nDirection for use:\n${DIRECTIONS_FOR_USE.map((d, i) => `${i + 1}. ${d}`).join('\n')}` : ''
+  }\nOrder ${o.order_no}: ${orderUrl(o, cfg)}`
   return { subject: copy.subject, text, html: layout(cfg, { preheader: copy.line, heading: copy.heading, body, test: o.is_test }) }
 }

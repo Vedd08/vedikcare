@@ -1,7 +1,7 @@
 # Open items blocked on the client
 
 Living list for the checkout & payments phase. The site stays in **Razorpay test mode** until every
-"Before launch" item is resolved. Last updated: 25 Nov 2026.
+"Before launch" item is resolved. Last updated: 28 Nov 2026.
 
 ## Questions for the client's CA (GST)
 
@@ -13,25 +13,35 @@ Living list for the checkout & payments phase. The site stays in **Razorpay test
 | 4 | **Credit-note process for refunds** on invoiced orders | A refund after invoicing needs a GST credit note | Refunds are recorded from Razorpay webhooks and shown in admin as "Refunded — credit note required"; no credit-note PDFs yet |
 | 5 | **E-invoicing (IRN/QR)**: does the client's annual turnover require e-invoicing for B2B invoices issued to a GSTIN? | If yes, B2B invoices need an IRN from the GST portal (IRP) — extra scope and an API integration | Not implemented |
 | 6 | **Place of supply when the buyer's GSTIN state differs from the delivery state** (e.g. a `27…` Maharashtra GSTIN delivering to Gujarat) | Decides CGST+SGST vs IGST on B2B invoices | Place of supply = **delivery state** (standard for goods). Please confirm |
+| 7 | **Rounding**: on a GST-inclusive price we keep CGST = SGST and let the taxable value absorb the odd paisa, so taxable + taxes always equals the amount paid (e.g. ₹2,239.20 @ 18% in Gujarat → taxable ₹1,897.62, CGST ₹170.79, SGST ₹170.79). Is that acceptable? | Every intra-state invoice | Implemented as described; unit-tested |
+| 8 | Must invoices show **"Reverse charge: No"** and an **"Authorised Signatory"** line, with a signature image? | Required fields on a tax invoice | Not shown yet; the footer says "computer-generated invoice, no physical signature required". Can add both (signature image to be supplied) |
+| 9 | Confirm the **seller's legal name and address exactly as on the GST registration** | Must match the GSTIN on every invoice | Invoices use "Vedik Nutra (OPC) Pvt. Ltd., FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Chorasi, SMC, Gujarat 395007" (from the pack) |
 
 ## Business decisions
 
 | # | Item | Current handling |
 |---|---|---|
-| 7 | **Shipping fee** (flat, free above a threshold, or courier-based) and courier partner | One config value `SHIPPING_PAISE` (unset = "To be confirmed"); adding a fee is a one-line change |
-| 8 | **Courier serviceability** by pincode | Checkout only fills city/state from India Post and never says "Delivery available" (`COURIER_SERVICEABILITY = false`) |
-| 9 | **Monthly hosting cost** — Vercel Pro ($20) + Supabase Pro ($25) at launch; Resend free to start | Developing against a local Supabase until approved |
-| 10 | **Policy pages**: Privacy (must cover data collected under India's DPDP Act), Terms, Refund & cancellation, Shipping, Contact | Placeholder pages at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`, `/contact`; Razorpay requires them before live activation |
+| 10 | **Shipping fee** (flat, free above a threshold, or courier-based) and courier partner | One config value `SHIPPING_PAISE` (unset = "To be confirmed"); adding a fee is a one-line change |
+| 11 | **Courier serviceability** by pincode | Checkout only fills city/state from India Post and never says "Delivery available" (`COURIER_SERVICEABILITY = false`) |
+| 12 | **Monthly hosting cost** — Vercel Pro ($20) + Supabase Pro ($25) at launch; Resend free to start | Developing against a local Supabase until approved |
+| 13 | **Policy pages**: Privacy (must cover data collected under India's DPDP Act), Terms, Refund & cancellation, Shipping, Contact | Placeholder pages at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`, `/contact`; Razorpay requires them before live activation |
 
 ## Accounts & details to supply
 
 | # | Item | Current handling |
 |---|---|---|
-| 11 | **Razorpay** test keys now; live keys + KYC activation before launch | Test keys go in `.env` (never in chat or git) |
-| 12 | **Production domain** | Placeholder in `site.seo.siteUrl`; needed for canonical/OG URLs and the Resend sending domain |
-| 13 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
-| 14 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
-| 15 | **Client email, phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact` / `site.socials` |
-| 16 | **Admin email addresses** for the dashboard | `ADMIN_EMAILS` allowlist |
-| 17 | **New share image** (1200×630) based on the new hero | Old image in place with a TODO |
-| 18 | **Hi-res ingredient photos** (same filenames) | Low-res placeholders |
+| 14 | **Razorpay** test keys now; live keys + KYC activation before launch | Test keys go in `.env` (never in chat or git) |
+| 15 | **Production domain** | Placeholder in `site.seo.siteUrl`; needed for canonical/OG URLs and the Resend sending domain |
+| 16 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
+| 17 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
+| 18 | **Client email, phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact` / `site.socials` |
+| 19 | **Admin email addresses** for the dashboard | `ADMIN_EMAILS` allowlist |
+| 20 | **New share image** (1200×630) based on the new hero | Old image in place with a TODO |
+| 21 | **Hi-res ingredient photos** (same filenames) | Low-res placeholders |
+
+## Content to confirm against the printed pack
+
+| # | Item | Current handling |
+|---|---|---|
+| 22 | **Serving directions** — TODO: confirm against the printed pack | Emails use the pack's "Direction for use" verbatim (`DIRECTIONS_FOR_USE` in `site.ts`), read from the sachet-back artwork: "Pour 1 Sachet (Approx. 36 GM) into 200 ml water or warm milk." / "Shake well or use a blender to mix and enjoy your thick & creamy shake." |
+| 23 | **Homepage "How to use" wording differs from the pack** | The approved homepage says "200 ml water or milk"; the pack says "200 ml water or **warm** milk". Homepage left as approved — should it match the pack? |

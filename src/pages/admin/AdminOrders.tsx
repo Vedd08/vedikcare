@@ -244,6 +244,9 @@ export default function AdminOrders() {
     )
 
   const s = list?.stats
+  // ≥1280px the detail panel sits beside the table: drop City (it's in the panel) so every
+  // column fits. Below that the panel overlays the page and City stays.
+  const cityCls = selected ? 'xl:hidden' : ''
   const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1
 
   return (
@@ -361,7 +364,7 @@ export default function AdminOrders() {
               <thead>
                 <tr>
                   {['ORDER', 'DATE', 'CUSTOMER', 'CITY', 'QTY'].map((h) => (
-                    <th key={h} scope="col" className="adm-th">
+                    <th key={h} scope="col" className={`adm-th ${h === 'CITY' ? cityCls : ''}`}>
                       {h}
                     </th>
                   ))}
@@ -396,7 +399,7 @@ export default function AdminOrders() {
                         {o.gstin && <Pill style="ml-1.5 bg-[#EADCC8] text-brown">GST</Pill>}
                         {o.needs_review && <Pill style="ml-1.5 bg-[#FFE2A8] text-[#6B4A06]">Review</Pill>}
                       </td>
-                      <td className="adm-td !whitespace-normal">
+                      <td className={`adm-td !whitespace-normal ${cityCls}`}>
                         {o.city}, {ABBR[o.state] ?? o.state}
                       </td>
                       <td className="adm-td">{o.qty}</td>

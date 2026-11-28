@@ -25,6 +25,16 @@ export const PRICE_PAISE = 223920
 export const SAVE_PAISE = MRP_PAISE - PRICE_PAISE
 
 export const SACHETS_PER_BOX = 28
+
+/**
+ * "Direction for use", verbatim from the sachet back (design-source/final/sachet-back.png).
+ * Used wherever serving directions appear outside the approved homepage copy (emails, order page).
+ * TODO: confirm against the printed pack (docs/client-blockers.md).
+ */
+export const DIRECTIONS_FOR_USE = [
+  'Pour 1 Sachet (Approx. 36 GM) into 200 ml water or warm milk.',
+  'Shake well or use a blender to mix and enjoy your thick & creamy shake.',
+] as const
 export const MAX_QTY = 10
 
 const inr = new Intl.NumberFormat('en-IN')
