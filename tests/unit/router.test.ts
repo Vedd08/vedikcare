@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { dispatch, matchRoute, routePath, ROUTES } from '../../server/router'
@@ -16,6 +16,23 @@ describe('api router', () => {
   it('lists only api/router.ts as a Vercel function', () => {
     const fns = (readdirSync(join(process.cwd(), 'api'), { recursive: true }) as string[]).filter((f) => /\.[cm]?[jt]s$/.test(f))
     expect(fns).toEqual(['router.ts'])
+  })
+
+  it('server code uses explicit .js on relative imports (Node ESM on Vercel needs it)', () => {
+    // Vite and vitest resolve "./x" for us; Vercel runs the transpiled files under plain Node
+    // ESM, where "./x" is ERR_MODULE_NOT_FOUND and every /api route fails to load.
+    const dirs = ['api', 'routes', 'server', 'src/shared', 'src/content']
+    const bad: string[] = []
+    for (const dir of dirs) {
+      for (const f of readdirSync(join(process.cwd(), dir), { recursive: true }) as string[]) {
+        if (!/\.tsx?$/.test(f) || f.endsWith('.d.ts')) continue
+        const src = readFileSync(join(process.cwd(), dir, f), 'utf8')
+        for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"](\.{1,2}\/[^'"]*)['"]/g)) {
+          if (!/\.(js|json)$/.test(m[1])) bad.push(`${dir}/${f}: ${m[1]}`)
+        }
+      }
+    }
+    expect(bad).toEqual([])
   })
 
   it('prefers static segments over [param] ones', () => {

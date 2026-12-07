@@ -1,7 +1,7 @@
-import { db, must } from '../../../server/db'
-import { badRequest, json, log, pathSegment } from '../../../server/http'
-import { getInvoice, invoiceSignedUrl } from '../../../server/orders'
-import { allow, clientIp } from '../../../server/rate-limit'
+import { db, must } from '../../../server/db.js'
+import { badRequest, json, log, pathSegment } from '../../../server/http.js'
+import { getInvoice, invoiceSignedUrl } from '../../../server/orders.js'
+import { allow, clientIp } from '../../../server/rate-limit.js'
 
 /**
  * GET /api/order/:token/invoice → 302 to a fresh 5-minute signed URL for the invoice PDF,

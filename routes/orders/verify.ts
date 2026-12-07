@@ -1,10 +1,10 @@
 import { z } from 'zod'
-import { loadConfig, type Config } from '../../server/config'
-import { db, must } from '../../server/db'
-import { badRequest, json, log } from '../../server/http'
-import { markPaid, runPostPayment } from '../../server/orders'
-import { allow, clientIp } from '../../server/rate-limit'
-import { capturePayment, fetchPayment, isValidPaymentSignature, RazorpayError, type RazorpayPaymentRef } from '../../server/razorpay'
+import { loadConfig, type Config } from '../../server/config.js'
+import { db, must } from '../../server/db.js'
+import { badRequest, json, log } from '../../server/http.js'
+import { markPaid, runPostPayment } from '../../server/orders.js'
+import { allow, clientIp } from '../../server/rate-limit.js'
+import { capturePayment, fetchPayment, isValidPaymentSignature, RazorpayError, type RazorpayPaymentRef } from '../../server/razorpay.js'
 
 const bodySchema = z.object({
   razorpay_order_id: z.string().trim().regex(/^order_[A-Za-z0-9]{6,40}$/),

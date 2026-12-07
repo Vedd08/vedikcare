@@ -4,7 +4,7 @@
  *   SMTP_URL set       → plain SMTP (local: Supabase's Mailpit mailbox at smtp://127.0.0.1:54325)
  *   neither            → logged (subject + recipient domain only — no personal data)
  */
-import { log } from './http'
+import { log } from './http.js'
 
 export type Attachment = { filename: string; content: Uint8Array; contentType: string }
 export type Mail = {

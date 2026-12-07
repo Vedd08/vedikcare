@@ -1,8 +1,8 @@
-import { isResponse, requireAdmin } from '../../../server/admin-auth'
-import { json } from '../../../server/http'
-import { createOffer, listOffers } from '../../../server/promos'
-import { issuesByField } from '../../../server/zod-errors'
-import { offerInputSchema } from '../../../src/shared/promos'
+import { isResponse, requireAdmin } from '../../../server/admin-auth.js'
+import { json } from '../../../server/http.js'
+import { createOffer, listOffers } from '../../../server/promos.js'
+import { issuesByField } from '../../../server/zod-errors.js'
+import { offerInputSchema } from '../../../src/shared/promos.js'
 
 /** GET /api/admin/offers → { offers } */
 export async function GET(request: Request) {

@@ -1,11 +1,11 @@
 /**
  * Coupons and offers: admin CRUD and the public offers feed (server only).
  */
-import { describeCoupon } from '../src/shared/coupons'
-import type { CouponInput, OfferInput, PublicOffer } from '../src/shared/promos'
-import { isLive, ruleOf } from './coupons'
-import { db, must } from './db'
-import type { CouponRow, OfferRow } from './types'
+import { describeCoupon } from '../src/shared/coupons.js'
+import type { CouponInput, OfferInput, PublicOffer } from '../src/shared/promos.js'
+import { isLive, ruleOf } from './coupons.js'
+import { db, must } from './db.js'
+import type { CouponRow, OfferRow } from './types.js'
 
 const couponCols = (v: CouponInput) => ({
   code: v.code,

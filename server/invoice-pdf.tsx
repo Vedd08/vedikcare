@@ -10,7 +10,7 @@ import { Document, Font, Image, Page, Path, renderToBuffer, StyleSheet, Svg, Tex
 import type { Style } from '@react-pdf/types'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { isPending, type Cell, type InvoiceData } from './invoice-data'
+import { isPending, type Cell, type InvoiceData } from './invoice-data.js'
 
 const ROOT = process.cwd()
 const asset = (p: string) => join(ROOT, 'server', p)

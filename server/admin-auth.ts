@@ -2,9 +2,9 @@
  * Admin API guard: a valid Supabase session (Bearer access token) whose email is on the
  * ADMIN_EMAILS allowlist. Sign-ups are disabled; admins are created/invited in Supabase.
  */
-import { loadConfig } from './config'
-import { db } from './db'
-import { json, log } from './http'
+import { loadConfig } from './config.js'
+import { db } from './db.js'
+import { json, log } from './http.js'
 
 export type Admin = { email: string }
 

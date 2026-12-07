@@ -1,8 +1,8 @@
-import { isResponse, requireAdmin } from '../../server/admin-auth'
-import { loadDashboard } from '../../server/admin-dashboard'
-import { abandonStaleOrders } from '../../server/admin-orders'
-import { json } from '../../server/http'
-import { DASHBOARD_RANGES, type DashboardRange } from '../../src/shared/dashboard'
+import { isResponse, requireAdmin } from '../../server/admin-auth.js'
+import { loadDashboard } from '../../server/admin-dashboard.js'
+import { abandonStaleOrders } from '../../server/admin-orders.js'
+import { json } from '../../server/http.js'
+import { DASHBOARD_RANGES, type DashboardRange } from '../../src/shared/dashboard.js'
 
 /** GET /api/admin/dashboard?days=7|30|90 → DashboardData (default 30 days) */
 export async function GET(request: Request) {

@@ -4,10 +4,10 @@
  * the subtotal meets its minimum, and — if once per customer — this email / mobile has no
  * paid order with it yet. The discount itself comes from couponDiscountPaise() (shared).
  */
-import { couponDiscountPaise, COUPON_RE, describeCoupon, normalizeCode, type CouponRule } from '../src/shared/coupons'
-import { formatPaise } from '../src/content/site'
-import { db, must } from './db'
-import type { CouponRow } from './types'
+import { couponDiscountPaise, COUPON_RE, describeCoupon, normalizeCode, type CouponRule } from '../src/shared/coupons.js'
+import { formatPaise } from '../src/content/site.js'
+import { db, must } from './db.js'
+import type { CouponRow } from './types.js'
 
 export const ruleOf = (c: Pick<CouponRow, 'kind' | 'value' | 'max_discount_paise' | 'min_order_paise'>): CouponRule => ({
   kind: c.kind,

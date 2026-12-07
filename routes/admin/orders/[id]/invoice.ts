@@ -1,7 +1,7 @@
-import { isResponse, requireAdmin } from '../../../../server/admin-auth'
-import { loadConfig } from '../../../../server/config'
-import { json, pathSegment } from '../../../../server/http'
-import { generateInvoicePdf, getInvoice, getOrder, invoiceSignedUrl } from '../../../../server/orders'
+import { isResponse, requireAdmin } from '../../../../server/admin-auth.js'
+import { loadConfig } from '../../../../server/config.js'
+import { json, pathSegment } from '../../../../server/http.js'
+import { generateInvoicePdf, getInvoice, getOrder, invoiceSignedUrl } from '../../../../server/orders.js'
 
 /** GET /api/admin/orders/:id/invoice → { url } (signed, valid 5 minutes) */
 export async function GET(request: Request) {

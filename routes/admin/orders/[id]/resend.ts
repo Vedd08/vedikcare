@@ -1,6 +1,6 @@
-import { isResponse, requireAdmin } from '../../../../server/admin-auth'
-import { json, pathSegment } from '../../../../server/http'
-import { resendInvoice } from '../../../../server/orders'
+import { isResponse, requireAdmin } from '../../../../server/admin-auth.js'
+import { json, pathSegment } from '../../../../server/http.js'
+import { resendInvoice } from '../../../../server/orders.js'
 
 /** POST /api/admin/orders/:id/resend — email the GST invoice to the customer again */
 export async function POST(request: Request) {

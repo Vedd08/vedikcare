@@ -1,6 +1,6 @@
-import { badRequest, json, lastSegment, log } from '../../server/http'
-import { lookupPincode } from '../../server/pincode'
-import { PINCODE_RE } from '../../src/shared/checkout'
+import { badRequest, json, lastSegment, log } from '../../server/http.js'
+import { lookupPincode } from '../../server/pincode.js'
+import { PINCODE_RE } from '../../src/shared/checkout.js'
 
 /**
  * GET /api/pincode/:pin → { status: 'found', city, state, deliverable } | { status: 'not_found' | 'unavailable' }

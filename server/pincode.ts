@@ -1,5 +1,5 @@
-import { PINCODE_RE } from '../src/shared/checkout'
-import { normalizeState, type StateName } from '../src/shared/states'
+import { PINCODE_RE } from '../src/shared/checkout.js'
+import { normalizeState, type StateName } from '../src/shared/states.js'
 
 /**
  * Pincode → city/state via India Post's public API (api.postalpincode.in).

@@ -2,7 +2,7 @@
  * Coupon maths, shared by the server (which decides) and the browser (which only displays
  * what the server returned). All amounts are integer paise.
  */
-import { formatPaise } from '../content/site'
+import { formatPaise } from '../content/site.js'
 
 export type CouponRule = {
   kind: 'percent' | 'flat'

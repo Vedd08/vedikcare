@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { loadConfig } from '../../server/config'
-import { checkCoupon } from '../../server/coupons'
-import { json, log } from '../../server/http'
-import { allow, clientIp } from '../../server/rate-limit'
-import { computeTotals } from '../../src/shared/pricing'
+import { loadConfig } from '../../server/config.js'
+import { checkCoupon } from '../../server/coupons.js'
+import { json, log } from '../../server/http.js'
+import { allow, clientIp } from '../../server/rate-limit.js'
+import { computeTotals } from '../../src/shared/pricing.js'
 
 const body = z.object({
   code: z.string().max(30),

@@ -1,8 +1,8 @@
 /**
  * Admin order queries: tabs, search, date range, pagination, counts, today's stats, CSV.
  */
-import { db, must } from './db'
-import type { OrderRow } from './types'
+import { db, must } from './db.js'
+import type { OrderRow } from './types.js'
 
 export const TABS = ['all', 'new', 'packed', 'shipped', 'delivered', 'failed', 'refunded'] as const
 export type Tab = (typeof TABS)[number]

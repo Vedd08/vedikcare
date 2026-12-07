@@ -3,7 +3,7 @@
  * are used by the admin form (browser) and again by the admin API (server). Money is paise.
  */
 import { z } from 'zod'
-import { COUPON_RE, normalizeCode } from './coupons'
+import { COUPON_RE, normalizeCode } from './coupons.js'
 
 export const OFFER_THEMES = ['cocoa', 'gold', 'diwali', 'holi', 'rakhi', 'navratri', 'christmas', 'newyear'] as const
 export type OfferTheme = (typeof OFFER_THEMES)[number]

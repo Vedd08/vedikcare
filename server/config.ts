@@ -2,7 +2,7 @@
  * Server configuration from environment variables (never exposed to the browser).
  * Read lazily so tests and scripts can set process.env first.
  */
-import { parseShipping, type Shipping } from '../src/shared/pricing'
+import { parseShipping, type Shipping } from '../src/shared/pricing.js'
 
 export type PaymentsMode = 'test' | 'live'
 

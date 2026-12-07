@@ -3,7 +3,7 @@
  * With WHATSAPP_ENABLED=false (default) nothing is sent; with true, the stub only logs
  * (no personal data) so the rest of the flow can be exercised.
  */
-import { log } from './http'
+import { log } from './http.js'
 
 export type WhatsAppMessage =
   | { kind: 'customer_order_confirmed'; orderNo: string }

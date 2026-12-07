@@ -1,6 +1,6 @@
-import { isResponse, requireAdmin } from '../../server/admin-auth'
-import { exportCsv, parseListParams } from '../../server/admin-orders'
-import { log } from '../../server/http'
+import { isResponse, requireAdmin } from '../../server/admin-auth.js'
+import { exportCsv, parseListParams } from '../../server/admin-orders.js'
+import { log } from '../../server/http.js'
 
 /** GET /api/admin/export?(same filters as the list) → CSV download (max 5,000 rows) */
 export async function GET(request: Request) {

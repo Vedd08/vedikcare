@@ -3,8 +3,8 @@
  * errors) and on the server (/api/orders/create never trusts the client).
  */
 import { z } from 'zod'
-import { MAX_QTY } from '../content/site'
-import { STATE_NAMES, STATES } from './states'
+import { MAX_QTY } from '../content/site.js'
+import { STATE_NAMES, STATES } from './states.js'
 
 export const MOBILE_RE = /^[6-9]\d{9}$/
 export const PINCODE_RE = /^[1-9]\d{5}$/

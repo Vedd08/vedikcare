@@ -3,7 +3,7 @@
  * the customer sees is computed by exactly the same code the server charges with.
  * All money is integer paise.
  */
-import { formatPaise, MRP_PAISE, PRICE_PAISE } from '../content/site'
+import { formatPaise, MRP_PAISE, PRICE_PAISE } from '../content/site.js'
 
 /**
  * Shipping comes from ONE config value, SHIPPING_PAISE:

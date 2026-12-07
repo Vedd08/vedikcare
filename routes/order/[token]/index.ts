@@ -1,9 +1,9 @@
-import { db, must } from '../../../server/db'
-import { badRequest, json, lastSegment, log } from '../../../server/http'
-import { getInvoice } from '../../../server/orders'
-import { allow, clientIp } from '../../../server/rate-limit'
-import type { OrderRow } from '../../../server/types'
-import type { OrderStatusView } from '../../../src/shared/order-status'
+import { db, must } from '../../../server/db.js'
+import { badRequest, json, lastSegment, log } from '../../../server/http.js'
+import { getInvoice } from '../../../server/orders.js'
+import { allow, clientIp } from '../../../server/rate-limit.js'
+import type { OrderRow } from '../../../server/types.js'
+import type { OrderStatusView } from '../../../src/shared/order-status.js'
 
 const TOKEN_RE = /^[a-f0-9]{48}$/
 

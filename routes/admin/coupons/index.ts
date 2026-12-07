@@ -1,8 +1,8 @@
-import { isResponse, requireAdmin } from '../../../server/admin-auth'
-import { json } from '../../../server/http'
-import { createCoupon, listCoupons } from '../../../server/promos'
-import { issuesByField } from '../../../server/zod-errors'
-import { couponInputSchema } from '../../../src/shared/promos'
+import { isResponse, requireAdmin } from '../../../server/admin-auth.js'
+import { json } from '../../../server/http.js'
+import { createCoupon, listCoupons } from '../../../server/promos.js'
+import { issuesByField } from '../../../server/zod-errors.js'
+import { couponInputSchema } from '../../../src/shared/promos.js'
 
 /** GET /api/admin/coupons → { coupons } (with live state, discount given, pending orders) */
 export async function GET(request: Request) {

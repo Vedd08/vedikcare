@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { db } from '../../server/db'
-import { json, log } from '../../server/http'
-import { allow, clientIp } from '../../server/rate-limit'
+import { db } from '../../server/db.js'
+import { json, log } from '../../server/http.js'
+import { allow, clientIp } from '../../server/rate-limit.js'
 
 const body = z.object({
   orderNo: z.string().trim().max(20),

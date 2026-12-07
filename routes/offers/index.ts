@@ -1,5 +1,5 @@
-import { json, log } from '../../server/http'
-import { publicOffers } from '../../server/promos'
+import { json, log } from '../../server/http.js'
+import { publicOffers } from '../../server/promos.js'
 
 /** GET /api/offers → PublicOffer[] (live offers for the website; cached for a minute). */
 export async function GET() {

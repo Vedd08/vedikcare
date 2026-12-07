@@ -9,7 +9,7 @@
  * When gst/2 isn't a whole paisa, CGST and SGST are kept equal (as they must be) and the
  * taxable value absorbs the single paisa, so taxable + CGST + SGST still equals the total.
  */
-import { SELLER_STATE_CODE } from '../src/shared/states'
+import { SELLER_STATE_CODE } from '../src/shared/states.js'
 
 export type GstSplit = {
   totalPaise: number

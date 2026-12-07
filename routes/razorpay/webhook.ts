@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
-import { loadConfig } from '../../server/config'
-import { db, must } from '../../server/db'
-import { json, log } from '../../server/http'
-import { markFailed, markPaid, recordRefund, runPostPayment } from '../../server/orders'
-import { capturePayment, isValidWebhookSignature, RazorpayError } from '../../server/razorpay'
+import { loadConfig } from '../../server/config.js'
+import { db, must } from '../../server/db.js'
+import { json, log } from '../../server/http.js'
+import { markFailed, markPaid, recordRefund, runPostPayment } from '../../server/orders.js'
+import { capturePayment, isValidWebhookSignature, RazorpayError } from '../../server/razorpay.js'
 
 type PaymentEntity = { id: string; order_id: string | null; amount: number; currency: string; status: string; method?: string | null; error_code?: string | null }
 type RefundEntity = { id: string; payment_id: string; amount: number; status: string }

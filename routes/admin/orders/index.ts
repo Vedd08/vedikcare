@@ -1,6 +1,6 @@
-import { isResponse, requireAdmin } from '../../../server/admin-auth'
-import { abandonStaleOrders, listOrders, parseListParams, todayStats } from '../../../server/admin-orders'
-import { json } from '../../../server/http'
+import { isResponse, requireAdmin } from '../../../server/admin-auth.js'
+import { abandonStaleOrders, listOrders, parseListParams, todayStats } from '../../../server/admin-orders.js'
+import { json } from '../../../server/http.js'
 
 /** GET /api/admin/orders?tab=&chip=&q=&from=&to=&page= → rows, counts, today's stats */
 export async function GET(request: Request) {

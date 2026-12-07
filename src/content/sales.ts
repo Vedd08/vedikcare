@@ -3,7 +3,7 @@
  * Same rules as site.ts: only facts from the pack / catalogue, no invented reviews, badges or claims.
  * Prices, nutrition values and allergen wording are read from site.ts, never repeated here.
  */
-import { assets, site } from './site'
+import { assets, site } from './site.js'
 
 const ing = assets.ingredient
 const photo = (name: string, large: [number, number], small: number) => ({

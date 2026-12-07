@@ -2,12 +2,12 @@
  * Everything printed on the GST tax invoice, computed from the order, the invoice row and
  * config. Pure (no I/O) so it is unit-tested; the PDF component only lays it out.
  */
-import { site } from '../src/content/site'
-import { stateCode } from '../src/shared/states'
-import type { Config } from './config'
-import { ratePct, splitInclusive, type GstSplit } from './gst'
-import type { InvoiceRow, OrderRow } from './types'
-import { amountInWords } from './words'
+import { site } from '../src/content/site.js'
+import { stateCode } from '../src/shared/states.js'
+import type { Config } from './config.js'
+import { ratePct, splitInclusive, type GstSplit } from './gst.js'
+import type { InvoiceRow, OrderRow } from './types.js'
+import { amountInWords } from './words.js'
 
 /** A value the CA still has to supply — rendered as a highlighted placeholder. */
 export type Pending = { pending: string }

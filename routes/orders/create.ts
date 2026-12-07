@@ -1,11 +1,11 @@
-import { loadConfig, type Config } from '../../server/config'
-import { checkCoupon } from '../../server/coupons'
-import { insertOrder, setRazorpayOrderId, type AppliedCoupon } from '../../server/create-order'
-import { json, log } from '../../server/http'
-import { allow, clientIp } from '../../server/rate-limit'
-import { createRazorpayOrder, RazorpayError, razorpayKeys } from '../../server/razorpay'
-import { checkoutSchema, fieldErrors } from '../../src/shared/checkout'
-import { computeTotals } from '../../src/shared/pricing'
+import { loadConfig, type Config } from '../../server/config.js'
+import { checkCoupon } from '../../server/coupons.js'
+import { insertOrder, setRazorpayOrderId, type AppliedCoupon } from '../../server/create-order.js'
+import { json, log } from '../../server/http.js'
+import { allow, clientIp } from '../../server/rate-limit.js'
+import { createRazorpayOrder, RazorpayError, razorpayKeys } from '../../server/razorpay.js'
+import { checkoutSchema, fieldErrors } from '../../src/shared/checkout.js'
+import { computeTotals } from '../../src/shared/pricing.js'
 
 /**
  * POST /api/orders/create — body: the checkout form (src/shared/checkout.ts) + qty.

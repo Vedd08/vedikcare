@@ -1,6 +1,6 @@
-import { db, must } from '../../server/db'
-import { json, log } from '../../server/http'
-import { runPostPayment } from '../../server/orders'
+import { db, must } from '../../server/db.js'
+import { json, log } from '../../server/http.js'
+import { runPostPayment } from '../../server/orders.js'
 
 /**
  * GET /api/cron/maintenance — Vercel Cron, once a day at 03:00 IST (vercel.json; the Hobby plan allows

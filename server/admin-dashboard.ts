@@ -2,8 +2,8 @@
  * Admin dashboard figures. summarize() is pure (unit-tested); loadDashboard() fetches the rows.
  * Revenue counts paid orders by the day they were paid (IST), net of refunds.
  */
-import type { DashboardData, DashboardRange, Kpi } from '../src/shared/dashboard'
-import { db, must } from './db'
+import type { DashboardData, DashboardRange, Kpi } from '../src/shared/dashboard.js'
+import { db, must } from './db.js'
 
 export type DashRow = {
   id: string

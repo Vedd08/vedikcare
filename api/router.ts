@@ -2,7 +2,7 @@
  * The only Vercel function: every /api/* request is rewritten here (vercel.json) and
  * dispatched to its handler in routes/**. See server/router.ts for why.
  */
-import { dispatch } from '../server/router'
+import { dispatch } from '../server/router.js'
 
 const handle = (request: Request) => dispatch(request)
 

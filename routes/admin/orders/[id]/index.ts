@@ -1,6 +1,6 @@
-import { isResponse, requireAdmin } from '../../../../server/admin-auth'
-import { db, must } from '../../../../server/db'
-import { json, pathSegment } from '../../../../server/http'
+import { isResponse, requireAdmin } from '../../../../server/admin-auth.js'
+import { db, must } from '../../../../server/db.js'
+import { json, pathSegment } from '../../../../server/http.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 

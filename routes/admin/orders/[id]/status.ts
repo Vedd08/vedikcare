@@ -1,7 +1,7 @@
 import { z } from 'zod'
-import { isResponse, requireAdmin } from '../../../../server/admin-auth'
-import { badRequest, json, pathSegment } from '../../../../server/http'
-import { advanceFulfilment } from '../../../../server/orders'
+import { isResponse, requireAdmin } from '../../../../server/admin-auth.js'
+import { badRequest, json, pathSegment } from '../../../../server/http.js'
+import { advanceFulfilment } from '../../../../server/orders.js'
 
 const body = z.object({
   to: z.enum(['packed', 'shipped', 'delivered']),

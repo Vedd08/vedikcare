@@ -4,15 +4,15 @@
  * never downgrade a paid order, gap-free invoice numbers, valid fulfilment transitions —
  * hold no matter who calls them.
  */
-import { loadConfig, type Config } from './config'
-import { db, INVOICE_BUCKET, must } from './db'
-import { adminNewOrder, customerConfirmation, statusUpdate } from './emails'
-import { log } from './http'
-import { buildInvoiceData } from './invoice-data'
-import { renderInvoicePdf } from './invoice-pdf'
-import { sendMail } from './mail'
-import type { InvoiceRow, OrderRow } from './types'
-import { sendWhatsApp } from './whatsapp'
+import { loadConfig, type Config } from './config.js'
+import { db, INVOICE_BUCKET, must } from './db.js'
+import { adminNewOrder, customerConfirmation, statusUpdate } from './emails.js'
+import { log } from './http.js'
+import { buildInvoiceData } from './invoice-data.js'
+import { renderInvoicePdf } from './invoice-pdf.js'
+import { sendMail } from './mail.js'
+import type { InvoiceRow, OrderRow } from './types.js'
+import { sendWhatsApp } from './whatsapp.js'
 
 export async function getOrder(id: string): Promise<OrderRow | null> {
   const { data, error } = await db().from('orders').select('*').eq('id', id).maybeSingle()

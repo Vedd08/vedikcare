@@ -2,13 +2,13 @@
  * Insert a new order from validated checkout data. Amounts are recomputed here from
  * site.ts + SHIPPING_PAISE — never taken from the client.
  */
-import { MRP_PAISE, PRICE_PAISE } from '../src/content/site'
-import type { CheckoutData } from '../src/shared/checkout'
-import { computeTotals } from '../src/shared/pricing'
-import { stateCode } from '../src/shared/states'
-import { loadConfig, type Config } from './config'
-import { db, must } from './db'
-import type { OrderRow } from './types'
+import { MRP_PAISE, PRICE_PAISE } from '../src/content/site.js'
+import type { CheckoutData } from '../src/shared/checkout.js'
+import { computeTotals } from '../src/shared/pricing.js'
+import { stateCode } from '../src/shared/states.js'
+import { loadConfig, type Config } from './config.js'
+import { db, must } from './db.js'
+import type { OrderRow } from './types.js'
 
 /** A coupon already validated by checkCoupon() (server/coupons.ts). */
 export type AppliedCoupon = { id: string; code: string; discountPaise: number }

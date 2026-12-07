@@ -1,9 +1,9 @@
 import { z } from 'zod'
-import { isResponse, requireAdmin } from '../../../server/admin-auth'
-import { badRequest, json, lastSegment } from '../../../server/http'
-import { deleteCoupon, setCouponActive, updateCoupon } from '../../../server/promos'
-import { issuesByField } from '../../../server/zod-errors'
-import { couponInputSchema } from '../../../src/shared/promos'
+import { isResponse, requireAdmin } from '../../../server/admin-auth.js'
+import { badRequest, json, lastSegment } from '../../../server/http.js'
+import { deleteCoupon, setCouponActive, updateCoupon } from '../../../server/promos.js'
+import { issuesByField } from '../../../server/zod-errors.js'
+import { couponInputSchema } from '../../../src/shared/promos.js'
 
 const idOf = (request: Request) => {
   const id = lastSegment(request)

@@ -3,10 +3,10 @@
  * Outlook and Apple Mail). Brand colours from the site; logos are PNG (email clients
  * don't reliably support WebP). WhatsApp is mentioned only when it is enabled.
  */
-import { DIRECTIONS_FOR_USE, site } from '../src/content/site'
-import type { Config } from './config'
-import { rs } from './invoice-data'
-import type { InvoiceRow, OrderRow } from './types'
+import { DIRECTIONS_FOR_USE, site } from '../src/content/site.js'
+import type { Config } from './config.js'
+import { rs } from './invoice-data.js'
+import type { InvoiceRow, OrderRow } from './types.js'
 
 export type EmailContent = { subject: string; html: string; text: string }
 
