@@ -25,6 +25,7 @@ describe('api router', () => {
     const bad: string[] = []
     for (const dir of dirs) {
       for (const f of readdirSync(join(process.cwd(), dir), { recursive: true }) as string[]) {
+        if (f.endsWith('.tsx')) bad.push(`${dir}/${f}: JSX file (Vercel may not compile JSX in server code; use createElement)`)
         if (!/\.tsx?$/.test(f) || f.endsWith('.d.ts')) continue
         const src = readFileSync(join(process.cwd(), dir, f), 'utf8')
         for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)['"](\.{1,2}\/[^'"]*)['"]/g)) {
