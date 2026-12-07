@@ -76,16 +76,49 @@ function guardDesignSource(): Plugin {
   }
 }
 
+/**
+ * The browser's Supabase settings (admin sign-in): the project URL and its public anon /
+ * publishable key. Both are public by design (RLS is on with no policies, so the key alone
+ * reads nothing). Accepts the names Vercel's Supabase integration creates under any of the
+ * usual prefixes, so the prefix chosen at install time doesn't matter.
+ * Never the service-role / secret key: the build fails if one ends up here.
+ */
+function supabasePublic(env: Record<string, string>) {
+  const first = (names: string[]) => names.map((n) => env[n]?.trim()).find(Boolean) ?? ''
+  const url = first(['VITE_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL'])
+  const key = first([
+    'VITE_SUPABASE_ANON_KEY',
+    'VITE_SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+    'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    'SUPABASE_ANON_KEY',
+    'SUPABASE_PUBLISHABLE_KEY',
+  ])
+  let role = ''
+  try {
+    role = JSON.parse(Buffer.from(key.split('.')[1] ?? '', 'base64url').toString()).role ?? ''
+  } catch {
+    // Not a JWT (new-style sb_publishable_ keys aren't).
+  }
+  if (key.startsWith('sb_secret_') || role === 'service_role' || (key && key === env.SUPABASE_SERVICE_ROLE_KEY?.trim())) {
+    throw new Error('The Supabase key for the browser is a secret / service-role key. Use the anon (publishable) key.')
+  }
+  return { url, key }
+}
+
 export default defineConfig(({ mode }) => {
   // One shipping value for the whole app: the server reads SHIPPING_PAISE at runtime,
   // the browser gets the same value baked in at build time (changing it needs a redeploy).
   const env = loadEnv(mode, process.cwd(), '')
+  const supabase = supabasePublic(env)
   return {
     plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
     define: {
       __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
       // WhatsApp copy is shown only when the WhatsApp Business API is connected.
       __WHATSAPP_ENABLED__: JSON.stringify(env.WHATSAPP_ENABLED === 'true'),
+      __SUPABASE_URL__: JSON.stringify(supabase.url),
+      __SUPABASE_ANON_KEY__: JSON.stringify(supabase.key),
     },
   }
 })

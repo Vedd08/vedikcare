@@ -5,8 +5,9 @@
  */
 import { createClient } from '@supabase/supabase-js'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const anon = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
+// Baked in at build time by vite.config.ts (VITE_, NEXT_PUBLIC_ or unprefixed names all work).
+const url = __SUPABASE_URL__ || undefined
+const anon = __SUPABASE_ANON_KEY__ || undefined
 
 export const supabaseConfigured = !!(url && anon)
 

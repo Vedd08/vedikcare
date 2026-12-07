@@ -68,7 +68,8 @@ export default function AdminLogin() {
         </p>
         {!supabaseConfigured && (
           <p role="alert" className="mt-4 rounded-xl bg-[#F6D9D4] px-3.5 py-2.5 text-[13px] font-semibold text-[#8E2B1F]">
-            VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not set for this build.
+            Sign-in isn’t connected yet: this build has no Supabase URL and anon key. Add them in Vercel (Settings → Environment
+            Variables, Production) and redeploy.
           </p>
         )}
         <form onSubmit={submit} className="mt-6 flex flex-col gap-4" noValidate>
