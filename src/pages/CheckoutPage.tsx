@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { assets, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { Logo } from '../components/ui/Logo'
 import { COURIER_SERVICEABILITY, WHATSAPP_ENABLED } from '../lib/features'
+import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
 import { SHIPPING } from '../lib/shipping'
 import { checkoutSchema, fieldErrors, normalizeMobile, type CheckoutField } from '../shared/checkout'
 import { computeTotals, shippingLabel } from '../shared/pricing'
+import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
 import { PRODUCT_SKU, useCart } from '../store/cart'
 import { useUi } from '../store/ui'
@@ -17,6 +19,25 @@ const DRAFT_KEY = 'vc-checkout-draft'
 const FIELD_ORDER: CheckoutField[] = ['email', 'mobile', 'name', 'line1', 'line2', 'landmark', 'pincode', 'city', 'state', 'gstin', 'businessName']
 
 type PinState = 'idle' | 'loading' | 'found' | 'found-nodelivery' | 'not_found' | 'unavailable'
+
+/** idle → busy (creating the order / Razorpay window open / verifying) → the order page. */
+type PayState = { phase: 'idle' } | { phase: 'busy'; label: string; overlay: boolean }
+
+/** A coupon the server accepted for this quantity (it is checked again when the order is created). */
+type Applied = { code: string; discountPaise: number; summary: string }
+
+/** fetch + JSON; a non-2xx response throws its { error } message (and carries field errors). */
+async function postJson<T>(url: string, body: unknown): Promise<T> {
+  let res: Response
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  } catch {
+    throw new Error('You seem to be offline. Check your connection and try again.')
+  }
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string; fields?: Partial<Record<CheckoutField, string>> }
+  if (!res.ok) throw Object.assign(new Error(data.error ?? 'Something went wrong. Please try again.'), { fields: data.fields, coupon: (data as { coupon?: string }).coupon })
+  return data
+}
 
 /** Draft kept for this tab only (sessionStorage), so Back / "Try again" don't lose the form. */
 function loadDraft(): { form: Form; wantsGst: boolean } {
@@ -41,6 +62,8 @@ const LockIcon = ({ stroke = '#2F6B2E', size = 16 }: { stroke?: string; size?: n
 /** Guest checkout (Checkout.dc.html). */
 export default function CheckoutPage() {
   const line = useCart((s) => s.items.find((i) => i.sku === PRODUCT_SKU))
+  const clearCart = useCart((s) => s.clear)
+  const navigate = useNavigate()
   const openCart = useUi((s) => s.openCart)
   const [{ form: initialForm, wantsGst: initialGst }] = useState(loadDraft)
   const [form, setForm] = useState<Form>(initialForm)
@@ -48,7 +71,13 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({})
   const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({})
   const [lookup, setLookup] = useState<{ pin: string; state: PinState }>({ pin: '', state: 'idle' })
-  const [modal, setModal] = useState(false)
+  const [pay, setPay] = useState<PayState>({ phase: 'idle' })
+  const [payError, setPayError] = useState<string | null>(null)
+  const [coupon, setCoupon] = useState<Applied | null>(null)
+  const [couponNotice, setCouponNotice] = useState<string | null>(null)
+  // The order created for exactly these details: "Pay" again after a cancel reuses it
+  // (Razorpay allows several attempts on one order) instead of creating a duplicate.
+  const created = useRef<{ key: string; order: CreatedOrder } | null>(null)
   const autoFilled = useRef<{ city: string; state: string } | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -62,7 +91,7 @@ export default function CheckoutPage() {
   }, [form, wantsGst])
 
   const qty = line?.qty ?? 0
-  const totals = qty ? computeTotals(qty, SHIPPING) : null
+  const totals = qty ? computeTotals(qty, SHIPPING, coupon?.discountPaise ?? 0) : null
 
   const validate = (next: Form, gst: boolean) => {
     const r = checkoutSchema.safeParse({ ...next, wantsGst: gst, qty: Math.max(qty, 1) })
@@ -120,18 +149,104 @@ export default function CheckoutPage() {
     }
   }, [form.pincode])
 
+  const focusFirstError = (errs: Partial<Record<CheckoutField, string>>) => {
+    const first = FIELD_ORDER.find((f) => errs[f])
+    if (first) formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
+    return !!first
+  }
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
+    if (pay.phase !== 'idle') return
     const errs = validate(form, wantsGst)
     setErrors(errs)
     setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])))
-    const first = FIELD_ORDER.find((f) => errs[f])
-    if (first) {
-      formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
+    if (!focusFirstError(errs)) void startPayment()
+  }
+
+  // 1. create the order on the server (amount computed there) → 2. open Razorpay Checkout
+  // → 3. send the signed result to /api/orders/verify.
+  const startPayment = async () => {
+    setPayError(null)
+    setPay({ phase: 'busy', label: 'Starting secure payment…', overlay: true })
+    const input = { ...form, wantsGst, qty, couponCode: coupon?.code ?? '' }
+    const key = JSON.stringify(input)
+    let order: CreatedOrder
+    try {
+      ;[order] = await Promise.all([
+        created.current?.key === key ? created.current.order : postJson<CreatedOrder>('/api/orders/create', input),
+        loadRazorpay().catch(() => {
+          throw new Error('The secure payment window couldn’t load. Check your connection (or turn off an ad blocker) and try again.')
+        }),
+      ])
+    } catch (err) {
+      setPay({ phase: 'idle' })
+      const fields = (err as { fields?: Partial<Record<CheckoutField, string>> }).fields
+      const couponError = (err as { coupon?: string }).coupon
+      if (couponError) {
+        // The coupon stopped applying (expired, used up…): drop it so the customer sees the new total.
+        setCoupon(null)
+        setCouponNotice(couponError)
+      }
+      if (fields) {
+        setErrors(fields)
+        focusFirstError(fields)
+      }
+      setPayError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
       return
     }
-    // Step 3 connects this to /api/orders/create + Razorpay Checkout (test mode).
-    setModal(true)
+    created.current = { key, order }
+
+    let failure: string | null = null
+    setPay({ phase: 'busy', label: 'Complete the payment in the Razorpay window…', overlay: false })
+    openRazorpay(
+      {
+        key: order.keyId,
+        amount: order.amount,
+        currency: order.currency,
+        order_id: order.razorpayOrderId,
+        name: site.brand.name,
+        description: `Order ${order.orderNo}`,
+        image: `${window.location.origin}${assets.logoMark}`,
+        prefill: { name: input.name.trim(), email: input.email.trim(), contact: `+91${normalizeMobile(input.mobile)}` },
+        notes: { order_no: order.orderNo },
+        theme: { color: '#4A2416' },
+        retry: { enabled: true },
+        handler: (res) => void verifyPayment(res),
+        modal: {
+          confirm_close: true,
+          ondismiss: () => {
+            setPay({ phase: 'idle' })
+            setPayError(failure ? `Payment failed: ${failure} You can try again.` : 'Payment cancelled — you haven’t been charged. You can try again.')
+          },
+        },
+      },
+      // The window stays open so the customer can retry; remember why for when they close it.
+      (res) => {
+        failure = res.error.description ?? 'the payment was declined.'
+        if (!/[.!?]$/.test(failure)) failure += '.'
+      },
+    )
+  }
+
+  const verifyPayment = async (res: RazorpaySuccess) => {
+    setPay({ phase: 'busy', label: 'Confirming your payment…', overlay: true })
+    try {
+      const { token } = await postJson<{ status: 'paid'; orderNo: string; token: string }>('/api/orders/verify', res)
+      created.current = null
+      try {
+        sessionStorage.removeItem(DRAFT_KEY)
+        sessionStorage.removeItem(COUPON_PREFILL_KEY)
+      } catch {
+        /* ignore */
+      }
+      // The order page (OrderConfirmed design) is the confirmation; leave checkout first, then empty the cart.
+      navigate(`/order/${token}`, { replace: true })
+      clearCart()
+    } catch (err) {
+      setPay({ phase: 'idle' })
+      setPayError(`${err instanceof Error ? err.message : 'We couldn’t confirm your payment.'} Payment ID: ${res.razorpay_payment_id}`)
+    }
   }
 
   if (!line || !totals) return <EmptyCheckout />
@@ -143,7 +258,7 @@ export default function CheckoutPage() {
       <CheckoutHeader />
 
       <main className="mx-auto max-w-[1280px] px-[5%] pb-20 pt-11 max-sm:pt-7">
-        <MobileSummaryBar qty={qty} />
+        <MobileSummaryBar qty={qty} coupon={coupon} />
         <button type="button" onClick={openCart} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-semibold text-body hover:text-ink">
           ← Back to cart
         </button>
@@ -319,11 +434,30 @@ export default function CheckoutPage() {
                 <LockIcon stroke="#4A2416" size={22} />
               </label>
               <p className="co-hint mt-3">Cash on delivery isn’t available — all orders are prepaid.</p>
+              <CouponBox
+                qty={qty}
+                email={form.email}
+                mobile={form.mobile}
+                applied={coupon}
+                notice={couponNotice}
+                disabled={pay.phase !== 'idle'}
+                onChange={(c, notice) => {
+                  setCoupon(c)
+                  setCouponNotice(notice)
+                }}
+              />
+              {payError && (
+                <p role="alert" className="mt-[18px] rounded-[14px] border border-[#E2B4A8] bg-[#FBEDEA] px-4 py-3 text-sm font-semibold leading-[1.5] text-[#8A2A16]">
+                  {payError}
+                </p>
+              )}
               <button
                 type="submit"
-                className="mt-[22px] h-[62px] w-full cursor-pointer rounded-full border-0 bg-brown text-lg font-extrabold text-[#FFF3DA] shadow-[0_14px_30px_rgba(74,36,22,.25)] transition-colors hover:bg-cocoa-deep"
+                disabled={pay.phase !== 'idle'}
+                aria-busy={pay.phase === 'busy'}
+                className="mt-[22px] h-[62px] w-full cursor-pointer rounded-full border-0 bg-brown text-lg font-extrabold text-[#FFF3DA] shadow-[0_14px_30px_rgba(74,36,22,.25)] transition-colors hover:bg-cocoa-deep disabled:cursor-wait disabled:opacity-70"
               >
-                Pay {formatPaise(totals.totalPaise)} securely
+                {pay.phase === 'busy' ? 'Processing…' : `Pay ${formatPaise(totals.totalPaise)} securely`}
               </button>
               <p className="co-hint mt-3 text-center">
                 By placing this order you agree to our{' '}
@@ -339,11 +473,11 @@ export default function CheckoutPage() {
             </section>
           </div>
 
-          <OrderSummary qty={qty} />
+          <OrderSummary qty={qty} coupon={coupon} />
         </form>
       </main>
 
-      {modal && <PaymentPendingModal amount={formatPaise(totals.totalPaise)} onClose={() => setModal(false)} />}
+      {pay.phase === 'busy' && pay.overlay && <PaymentBusy label={pay.label} />}
     </div>
   )
 }
@@ -444,8 +578,8 @@ function CheckoutHeader() {
 }
 
 /** Product row + price breakdown (used by the summary card and the mobile summary bar). */
-function SummaryBody({ qty }: { qty: number }) {
-  const t = computeTotals(qty, SHIPPING)
+function SummaryBody({ qty, coupon }: { qty: number; coupon: Applied | null }) {
+  const t = computeTotals(qty, SHIPPING, coupon?.discountPaise ?? 0)
   return (
     <>
       <div className="flex items-center gap-3.5 border-b border-gold-text/18 pb-[18px]">
@@ -473,6 +607,14 @@ function SummaryBody({ qty }: { qty: number }) {
         <dd className="m-0 text-right">{formatPaise(t.mrpPaise, 'never')}</dd>
         <dt>Discount ({DISCOUNT_PERCENT}%)</dt>
         <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
+        {coupon && (
+          <>
+            <dt>
+              Coupon <strong className="tracking-[.06em] text-ink">{coupon.code}</strong>
+            </dt>
+            <dd className="m-0 text-right font-bold text-veg">− {formatPaise(coupon.discountPaise)}</dd>
+          </>
+        )}
         <dt>Shipping</dt>
         <dd className="m-0 text-right text-muted">{shippingLabel(SHIPPING)}</dd>
         <dt className="border-t border-gold-text/20 pt-3 text-lg font-extrabold text-ink">To pay</dt>
@@ -480,17 +622,19 @@ function SummaryBody({ qty }: { qty: number }) {
       </dl>
       <p className="co-hint mt-0.5 text-right">Inclusive of all taxes</p>
       <div className="mt-4 rounded-[14px] bg-[rgba(47,107,46,.08)] px-3.5 py-3 text-[13px] font-bold text-veg">
-        You’re saving {formatPaise(t.discountPaise)} with {DISCOUNT_PERCENT}% off
+        {coupon
+          ? `You’re saving ${formatPaise(t.discountPaise + coupon.discountPaise)} with ${DISCOUNT_PERCENT}% off + ${coupon.code}`
+          : `You’re saving ${formatPaise(t.discountPaise)} with ${DISCOUNT_PERCENT}% off`}
       </div>
     </>
   )
 }
 
 /** < 1024px: collapsible "Order summary · ₹X" bar at the top of the checkout. */
-function MobileSummaryBar({ qty }: { qty: number }) {
+function MobileSummaryBar({ qty, coupon }: { qty: number; coupon: Applied | null }) {
   const [open, setOpen] = useState(false)
   const panelId = useId()
-  const t = computeTotals(qty, SHIPPING)
+  const t = computeTotals(qty, SHIPPING, coupon?.discountPaise ?? 0)
   return (
     <div className="co-card mb-6 !p-0 lg:hidden">
       <button
@@ -522,18 +666,18 @@ function MobileSummaryBar({ qty }: { qty: number }) {
         </span>
       </button>
       <div id={panelId} hidden={!open} className="border-t border-gold-text/18 px-5 pb-5 pt-[18px]">
-        <SummaryBody qty={qty} />
+        <SummaryBody qty={qty} coupon={coupon} />
       </div>
     </div>
   )
 }
 
-function OrderSummary({ qty }: { qty: number }) {
+function OrderSummary({ qty, coupon }: { qty: number; coupon: Applied | null }) {
   return (
     <aside aria-label="Order summary" className="lg:sticky lg:top-6 lg:max-w-[440px] lg:flex-[1_1_360px]">
       <div className="co-card !p-[26px]">
         <h2 className="mb-[18px] font-display text-[22px] font-extrabold">Order summary</h2>
-        <SummaryBody qty={qty} />
+        <SummaryBody qty={qty} coupon={coupon} />
       </div>
       <ul className="m-0 mt-4 grid list-none gap-2.5 px-1.5 py-0 text-[13px] font-semibold text-body">
         <li className="flex items-center gap-2.5">
@@ -557,28 +701,16 @@ function OrderSummary({ qty }: { qty: number }) {
   )
 }
 
-/** Shown on a valid submit until step 3 wires Razorpay Checkout (test mode). */
-function PaymentPendingModal({ amount, onClose }: { amount: string; onClose: () => void }) {
-  const closeRef = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    closeRef.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+/** Blocks the page while the order is created and while the payment is confirmed. */
+function PaymentBusy({ label }: { label: string }) {
   return (
     <div className="co-fade fixed inset-0 z-[70] flex items-center justify-center bg-[rgba(43,20,11,.55)] p-5">
-      <div role="dialog" aria-modal="true" aria-labelledby="rzp-title" className="co-rise w-[min(440px,100%)] rounded-[20px] bg-white p-7 shadow-[0_30px_80px_rgba(0,0,0,.35)]">
-        <p className="m-0 text-[11px] font-extrabold tracking-[.2em] text-gold-text">TEST BUILD</p>
-        <h2 id="rzp-title" className="mt-2 text-[22px] font-extrabold text-[#1F1F1F]">
-          Razorpay Checkout opens here
-        </h2>
-        <p className="mt-2.5 text-sm font-medium leading-[1.6] text-[#444]">
-          Your details are valid. The secure Razorpay payment window for {amount} is connected in the next build step (test mode only).
+      <div role="alertdialog" aria-modal="true" aria-live="polite" aria-labelledby="pay-busy" className="co-rise flex w-[min(400px,100%)] items-center gap-4 rounded-[20px] bg-white p-6 shadow-[0_30px_80px_rgba(0,0,0,.35)]">
+        <LockIcon stroke="#4A2416" size={26} />
+        <p id="pay-busy" className="m-0 text-[15px] font-bold text-[#1F1F1F]">
+          {label}
+          <span className="mt-1 block text-[13px] font-medium text-[#555]">Please don’t close or refresh this page.</span>
         </p>
-        <button ref={closeRef} type="button" onClick={onClose} className="mt-5 w-full cursor-pointer rounded-xl border-0 bg-transparent p-2.5 text-sm font-semibold text-[#555] hover:bg-black/5">
-          Close
-        </button>
       </div>
     </div>
   )
@@ -598,6 +730,156 @@ function EmptyCheckout() {
           Go to the shop
         </Link>
       </main>
+    </div>
+  )
+}
+
+/**
+ * "Have a coupon?" — checks the code on the server (/api/coupons/validate) and shows the
+ * discount. A code picked from an offer card on the homepage is filled in and applied.
+ */
+function CouponBox({
+  qty,
+  email,
+  mobile,
+  applied,
+  notice,
+  disabled,
+  onChange,
+}: {
+  qty: number
+  email: string
+  mobile: string
+  applied: Applied | null
+  notice: string | null
+  disabled: boolean
+  onChange: (c: Applied | null, notice: string | null) => void
+}) {
+  const [prefill] = useState(() => {
+    try {
+      return sessionStorage.getItem(COUPON_PREFILL_KEY) ?? ''
+    } catch {
+      return ''
+    }
+  })
+  const [open, setOpen] = useState(!!prefill)
+  const [code, setCode] = useState(prefill)
+  const [busy, setBusy] = useState(false)
+  const id = useId()
+
+  const apply = useCallback(
+    async (raw: string) => {
+      const value = raw.trim()
+      if (!value) {
+        onChange(null, 'Enter a coupon code.')
+        return
+      }
+      setBusy(true)
+      try {
+        const res = await fetch('/api/coupons/validate', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ code: value, qty, email: email.trim() || undefined, mobile: normalizeMobile(mobile) || undefined }),
+        })
+        const r = (await res.json().catch(() => ({}))) as { ok?: boolean; code?: string; discountPaise?: number; summary?: string; message?: string }
+        if (r.ok && r.code && r.discountPaise) {
+          onChange({ code: r.code, discountPaise: r.discountPaise, summary: r.summary ?? '' }, null)
+          setCode(r.code)
+        } else onChange(null, r.message ?? 'That code didn’t work.')
+      } catch {
+        onChange(null, 'We couldn’t check that code. Please try again.')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [qty, email, mobile, onChange],
+  )
+
+  // Apply a code chosen from an offer once; re-check when the quantity changes (percent coupons scale).
+  const latest = useRef({ apply, code: applied?.code ?? null })
+  useLayoutEffect(() => {
+    latest.current = { apply, code: applied?.code ?? null }
+  })
+  useEffect(() => {
+    const c = latest.current.code ?? (prefill || null)
+    if (!c) return
+    const t = window.setTimeout(() => void latest.current.apply(c), 0)
+    return () => clearTimeout(t)
+  }, [qty, prefill])
+
+  const remove = () => {
+    onChange(null, null)
+    setCode('')
+    try {
+      sessionStorage.removeItem(COUPON_PREFILL_KEY)
+    } catch {
+      /* ignore */
+    }
+  }
+
+  if (applied)
+    return (
+      <div className="mt-[18px] flex items-center gap-3 rounded-[16px] border border-[rgba(47,107,46,.35)] bg-[rgba(47,107,46,.08)] px-4 py-3" role="status">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2F6B2E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+        <span className="flex-1 text-sm font-semibold text-body">
+          <strong className="tracking-[.06em] text-ink">{applied.code}</strong> applied — you save <strong className="text-veg">{formatPaise(applied.discountPaise)}</strong>
+          {applied.summary && <span className="co-hint block">{applied.summary}</span>}
+        </span>
+        <button type="button" onClick={remove} disabled={disabled} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-bold text-brown underline">
+          Remove
+        </button>
+      </div>
+    )
+
+  return (
+    <div className="mt-[18px]">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="cursor-pointer border-0 bg-transparent p-0 text-sm font-bold text-brown underline underline-offset-[3px]">
+          Have a coupon code?
+        </button>
+      ) : (
+        <div>
+          <label htmlFor={id} className="co-lbl">
+            Coupon code
+          </label>
+          <div className="flex gap-2.5">
+            <input
+              id={id}
+              className="co-inp flex-1 font-bold uppercase tracking-[.08em]"
+              value={code}
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={24}
+              placeholder="e.g. DIWALI20"
+              aria-invalid={!!notice}
+              aria-describedby={notice ? `${id}-msg` : undefined}
+              onChange={(e) => setCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                // Enter applies the code instead of submitting the checkout form.
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  void apply(code)
+                }
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => void apply(code)}
+              disabled={busy || disabled}
+              className="h-[52px] cursor-pointer rounded-[14px] border-2 border-brown bg-transparent px-5 text-[14px] font-extrabold text-brown hover:bg-brown hover:text-[#FFF3DA] disabled:cursor-wait disabled:opacity-60"
+            >
+              {busy ? 'Checking…' : 'Apply'}
+            </button>
+          </div>
+          {notice && (
+            <p id={`${id}-msg`} role="alert" className="m-0 mt-2 text-[13px] font-semibold text-[#8A2A16]">
+              {notice}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { Fragment, useRef, type CSSProperties } from 'react'
-import { useSectionReveal } from '../../animations'
+import { useSectionReveal, useTilt } from '../../animations'
 import { site } from '../../content/site'
 import { Icon } from '../ui/Icon'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -7,10 +7,14 @@ import { SectionHeading } from '../ui/SectionHeading'
 const { why } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
 
-/** Why VedikCare: 4 benefit cards (rise in) + the brown "Who can use it" strip. */
+/**
+ * Why VedikCare: 4 benefit cards (rise in, icons pop, lean toward the cursor) + the brown
+ * "Who can use it" strip (items arrive one by one).
+ */
 export function WhyVedikCare() {
   const root = useRef<HTMLElement>(null)
   useSectionReveal(root)
+  useTilt(root)
 
   return (
     <section ref={root} id={why.id} aria-labelledby="h-ben" className="relative bg-cream py-20 md:py-[120px]">
@@ -25,8 +29,8 @@ export function WhyVedikCare() {
         <ul className="m-0 mt-14 grid list-none grid-cols-1 gap-[22px] p-0 md:grid-cols-2 xl:grid-cols-4">
           {why.benefits.map((b, i) => (
             <li key={b.title} data-reveal="up" style={d(0.15 + i * 0.1)}>
-              <div className="card h-full rounded-[26px] border border-gold/28 bg-card px-[26px] pb-8 pt-[30px]">
-                <span className="flex size-[60px] items-center justify-center rounded-full bg-on-dark">
+              <div data-tilt className="card h-full rounded-[26px] border border-gold/28 bg-card px-[26px] pb-8 pt-[30px]">
+                <span data-pop style={d(0.35 + i * 0.1)} className="flex size-[60px] items-center justify-center rounded-full bg-on-dark">
                   <Icon name={b.icon} size={28} />
                 </span>
                 <h3 className="mt-[22px] text-[21px] font-bold text-ink">{b.title}</h3>
@@ -55,11 +59,13 @@ export function WhyVedikCare() {
             {why.who.map((w, i) => (
               <Fragment key={w}>
                 {i > 0 && (
-                  <li aria-hidden="true" className="text-gold max-sm:hidden">
+                  <li aria-hidden="true" data-pop style={d(0.6 + i * 0.1)} className="text-gold max-sm:hidden">
                     •
                   </li>
                 )}
-                <li className="text-[15px] font-semibold">{w}</li>
+                <li data-reveal="left" style={d(0.6 + i * 0.1)} className="text-[15px] font-semibold">
+                  {w}
+                </li>
               </Fragment>
             ))}
           </ul>

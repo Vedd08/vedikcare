@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
-import { countUp, prefersReducedMotion } from '../../animations'
+import { countUp, prefersReducedMotion, useParallax } from '../../animations'
 import { site } from '../../content/site'
 import { ButtonLink } from '../ui/Button'
 import { Swoosh } from '../ui/Swoosh'
@@ -13,8 +13,8 @@ const d = (s: number) => ({ '--d': `${s}s` }) as CSSProperties
 
 /**
  * Hero (HeroA_TearAndPour) + brown marquee band.
- * It follows the opening film, so the entrance (eyebrow tracking, line rise, swoosh,
- * fades, stat count-up) starts when the hero scrolls into view; until then the animated
+ * The entrance (eyebrow tracking, line rise, swoosh,
+ * fades, stat count-up) starts when the hero is in view; until then the animated
  * parts wait in their start state (.hero-pre). Reduced motion: no entrance.
  */
 export function Hero() {
@@ -24,6 +24,8 @@ export function Hero() {
   const [go, setGo] = useState(prefersReducedMotion)
   const [paused, setPaused] = useState(false)
   const { phase, tear, reset, markTouched } = useTearSequence({ autoPlay: !prefersReducedMotion(), stageRef })
+  // As the hero scrolls away the copy rises faster than the page and fades (depth against the stage).
+  useParallax(root)
 
   // Entrance once a fifth of the hero is on screen.
   useEffect(() => {
@@ -79,7 +81,12 @@ export function Hero() {
 
       <div className="relative z-[2] mx-auto flex max-w-[1440px] flex-col items-center gap-6 px-[6%] pb-12 pt-[76px] md:min-h-[836px] md:flex-row md:pb-0 md:pt-[74px]">
         {/* Copy */}
-        <div className="w-full pb-4 pt-8 md:max-w-[560px] md:flex-[1_1_420px] md:pb-[60px] md:pt-10">
+        <div
+          data-parallax="110"
+          data-parallax-from="top"
+          data-parallax-fade
+          className="w-full pb-4 pt-8 md:max-w-[560px] md:flex-[1_1_420px] md:pb-[60px] md:pt-10"
+        >
           <p className="hero-track eyebrow mb-[22px] text-gold-text">{hero.eyebrow}</p>
           <h1
             id="hero-title"

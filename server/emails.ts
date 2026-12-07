@@ -43,6 +43,7 @@ function summaryTable(o: OrderRow) {
     [`${site.product.name} — Chocolate · box of 28 sachets × ${o.qty}`, ''],
     ['MRP', rs(o.unit_mrp_paise * o.qty)],
     [`Discount (${pct}%)`, `− ${rs(o.discount_paise)}`, C.green],
+    ...((o.coupon_discount_paise ?? 0) > 0 ? [[`Coupon ${o.coupon_code}`, `− ${rs(o.coupon_discount_paise)}`, C.green] as [string, string, string]] : []),
     // After payment: what was actually charged (₹0.00 while no fee is set), matching the invoice.
     // "To be confirmed" is only ever shown before payment (cart, checkout).
     ['Shipping', rs(o.shipping_paise)],
@@ -84,13 +85,14 @@ View your order: ${orderUrl(o, cfg)}`
 export function adminNewOrder(o: OrderRow, inv: InvoiceRow | null, cfg: Config): EmailContent {
   const place = `${o.city}, ${o.state}`
   const subject = `New order ${o.order_no} · ${rs(o.total_paise)} · ${place}`
-  const admin = `${cfg.siteUrl}/admin?order=${encodeURIComponent(o.order_no)}`
+  const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`
   const body = `
 <p style="margin:0;">A new paid order is ready to pack.</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border:1px solid ${C.line};border-radius:14px;">
 ${[
   ['Order', o.order_no],
   ['Amount', `${rs(o.total_paise)} (qty ${o.qty})`],
+  ...(o.coupon_code ? [['Coupon', `${o.coupon_code} · − ${rs(o.coupon_discount_paise)}`]] : []),
   ['Customer', o.gstin ? `${o.name} · ${o.business_name} (GSTIN ${o.gstin})` : o.name],
   ['Phone', `+91 ${o.mobile}`],
   ['Email', o.email],
@@ -112,9 +114,10 @@ export function statusUpdate(o: OrderRow, status: 'packed' | 'shipped' | 'delive
     shipped: { subject: `Your VedikCare order ${o.order_no} has shipped`, heading: 'On its way!', line: 'Your order has shipped.' },
     delivered: { subject: `Your VedikCare order ${o.order_no} was delivered`, heading: 'Delivered — enjoy!', line: 'Your order has been delivered. Tear, pour, shake — enjoy your first serve.' },
   }[status]
+  const trackUrl = status === 'shipped' && o.tracking_url?.startsWith('https://') ? o.tracking_url : null
   const tracking =
     status === 'shipped' && o.courier && o.tracking_no
-      ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#F3EADC;"><strong style="color:${C.ink};">${esc(o.courier)}</strong><br>Tracking number: <strong style="color:${C.ink};">${esc(o.tracking_no)}</strong></p>`
+      ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#F3EADC;"><strong style="color:${C.ink};">${esc(o.courier)}</strong><br>Tracking number: <strong style="color:${C.ink};">${esc(o.tracking_no)}</strong></p>${trackUrl ? button(trackUrl, `Track your parcel on ${o.courier}`) : ''}`
       : ''
   const howTo =
     status === 'delivered'
@@ -124,7 +127,7 @@ export function statusUpdate(o: OrderRow, status: 'packed' | 'shipped' | 'delive
 <p style="margin:14px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">ORDER ${esc(o.order_no)}</p>
 ${button(orderUrl(o, cfg), 'View your order')}`
   const text = `Hi ${firstName(o)},
-${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}` : ''}${
+${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}${trackUrl ? `\nTrack your parcel: ${trackUrl}` : ''}` : ''}${
     status === 'delivered' ? `\n\nDirection for use:\n${DIRECTIONS_FOR_USE.map((d, i) => `${i + 1}. ${d}`).join('\n')}` : ''
   }\nOrder ${o.order_no}: ${orderUrl(o, cfg)}`
   return { subject: copy.subject, text, html: layout(cfg, { preheader: copy.line, heading: copy.heading, body, test: o.is_test }) }

@@ -55,6 +55,8 @@ export const checkoutSchema = z
     gstin: z.string().trim().toUpperCase().optional().default(''),
     businessName: z.string().trim().max(120, 'Business name is too long (max 120 characters).').optional().default(''),
     qty: z.number().int().min(1).max(MAX_QTY),
+    /** Optional coupon; the server validates it and computes the discount. */
+    couponCode: z.string().trim().max(30).optional().default(''),
   })
   .superRefine((v, ctx) => {
     if (!v.wantsGst) return
@@ -64,7 +66,7 @@ export const checkoutSchema = z
 
 export type CheckoutInput = z.input<typeof checkoutSchema>
 export type CheckoutData = z.output<typeof checkoutSchema>
-export type CheckoutField = Exclude<keyof CheckoutInput, 'qty' | 'wantsGst'>
+export type CheckoutField = Exclude<keyof CheckoutInput, 'qty' | 'wantsGst' | 'couponCode'>
 
 /** Field → first error message. */
 export function fieldErrors(error: z.ZodError): Partial<Record<CheckoutField, string>> {

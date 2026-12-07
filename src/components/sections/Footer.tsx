@@ -157,6 +157,7 @@ export function Footer() {
 
             <nav aria-label="Help" className="flex flex-col items-start">
               <span className={colTitle}>{footer.columns.help.title}</span>
+              <FooterLink href="/track">{footer.columns.help.track}</FooterLink>
               {footer.columns.help.links.map((l) => (
                 <FooterLink key={l.label} href={policies[l.key]}>
                   {l.label}

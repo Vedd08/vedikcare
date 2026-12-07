@@ -69,6 +69,14 @@ export async function markFailed(orderId: string, paymentId: string | null, code
     | 'not_found'
 }
 
+/** Record / update a refund (webhook). The database recomputes refunded totals and flags credit notes. */
+export async function recordRefund(orderId: string, refundId: string, paymentId: string, amountPaise: number, status: string, source: string) {
+  return must(
+    await db().rpc('record_refund', { p_order: orderId, p_refund_id: refundId, p_payment_id: paymentId, p_amount_paise: amountPaise, p_status: status, p_source: source }),
+    'record_refund',
+  ) as 'ok' | 'not_found'
+}
+
 // ── Invoice PDF ──────────────────────────────────────────────────────────────
 const pdfPath = (inv: InvoiceRow) => `${inv.fy}/${inv.invoice_no.replace(/[^A-Za-z0-9-]+/g, '_')}.pdf`
 
@@ -169,12 +177,14 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
 // ── Fulfilment (admin) ───────────────────────────────────────────────────────
 export type Transition = 'packed' | 'shipped' | 'delivered'
 
-export async function advanceFulfilment(orderId: string, to: Transition, actor: string, courier?: string, tracking?: string, cfg: Config = loadConfig()) {
+export async function advanceFulfilment(orderId: string, to: Transition, actor: string, courier?: string, tracking?: string, cfg: Config = loadConfig(), trackingUrl?: string) {
   const result = must(
     await db().rpc('advance_fulfilment', { p_order: orderId, p_to: to, p_courier: courier ?? null, p_tracking: tracking ?? null, p_actor: actor }),
     'advance_fulfilment',
   ) as 'ok' | 'not_paid' | 'invalid_transition' | 'tracking_required' | 'not_found'
   if (result !== 'ok') return result
+  // Saved before the "shipped" email goes out, so the email can link to it.
+  if (to === 'shipped') must(await db().from('orders').update({ tracking_url: trackingUrl || null }).eq('id', orderId).select('id'), 'tracking url')
   const order = (await getOrder(orderId))!
   try {
     const mail = statusUpdate(order, to, cfg)

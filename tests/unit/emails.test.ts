@@ -44,4 +44,14 @@ describe('post-payment emails', () => {
     expect(customerConfirmation(order, invoice, cfg).html).not.toMatch(/whatsapp/i)
     expect(customerConfirmation(order, invoice, { ...cfg, whatsappEnabled: true }).html).toMatch(/WhatsApp/)
   })
+
+  it('shipped email links to the courier only for an https tracking link', () => {
+    const url = 'https://www.delhivery.com/track/package/AWB1'
+    const m = statusUpdate({ ...order, tracking_url: url }, 'shipped', cfg)
+    expect(m.html).toContain('Track your parcel on Delhivery')
+    expect(m.html).toContain(url)
+    expect(m.text).toContain(`Track your parcel: ${url}`)
+    expect(statusUpdate({ ...order, tracking_url: 'javascript:alert(1)' }, 'shipped', cfg).html).not.toContain('Track your parcel')
+    expect(statusUpdate({ ...order, tracking_url: null }, 'shipped', cfg).html).toContain('AWB1')
+  })
 })

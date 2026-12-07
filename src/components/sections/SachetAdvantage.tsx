@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react'
-import { ScrollTrigger, useMotion, useSectionReveal } from '../../animations'
+import { ScrollTrigger, useDrawLines, useMotion, useParallax, useSectionReveal } from '../../animations'
 import { assets, site } from '../../content/site'
 import { Icon } from '../ui/Icon'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -10,12 +10,15 @@ const { advantage } = site
 /**
  * The sachet advantage: sticky sachet left, 5 USP rows right. The row at the
  * viewport centre turns its number gold and tilts the sachet (−8° + 4° × index).
- * Below 768px the sachet is not sticky.
+ * Below 768px the sachet is not sticky. Scroll also floats the sachet (parallax wrapper,
+ * so it doesn't fight the tilt) and draws a gold line under each row as it passes the centre.
  */
 export function SachetAdvantage() {
   const root = useRef<HTMLElement>(null)
   const [active, setActive] = useState(0)
   useSectionReveal(root)
+  useParallax(root)
+  useDrawLines(root)
 
   useMotion(root, () => {
     root.current?.querySelectorAll<HTMLElement>('[data-usp]').forEach((row, i) => {
@@ -44,6 +47,7 @@ export function SachetAdvantage() {
               className="absolute inset-x-[10%] -bottom-3.5 h-[26px] rounded-full"
               style={{ background: 'radial-gradient(closest-side, rgba(60,35,18,.32), rgba(60,35,18,0))' }}
             />
+            <div data-parallax="40" data-parallax-rotate="3">
             <Img
               src={assets.sachetFront}
               alt={advantage.sachetAlt}
@@ -57,6 +61,7 @@ export function SachetAdvantage() {
                 transition: 'transform .9s cubic-bezier(.19,1,.22,1)',
               }}
             />
+            </div>
           </div>
         </div>
 
@@ -69,8 +74,9 @@ export function SachetAdvantage() {
                 data-usp
                 data-reveal="up"
                 style={{ '--d': `${(0.12 + i * 0.08).toFixed(2)}s` } as CSSProperties}
-                className="flex items-start gap-4 border-b border-gold-text/22 py-7 md:gap-[26px] md:py-[34px]"
+                className="relative flex items-start gap-4 border-b border-gold-text/22 py-7 md:gap-[26px] md:py-[34px]"
               >
+                <span aria-hidden="true" data-draw className="absolute inset-x-0 -bottom-px h-[2px] bg-gold" />
                 <span
                   aria-hidden="true"
                   data-num={`0${i + 1}`}
@@ -83,7 +89,7 @@ export function SachetAdvantage() {
                 >
                   <Icon name={u.icon} />
                 </span>
-                <div>
+                <div className="transition-transform duration-700 ease-[cubic-bezier(.19,1,.22,1)]" style={{ transform: on ? 'translateX(8px)' : 'none' }}>
                   <h3 className="m-0 text-lg font-bold text-ink md:text-[22px]">{u.title}</h3>
                   <p className="mt-2 max-w-[440px] text-[15px] font-medium leading-[1.6] text-body md:text-base">{u.text}</p>
                 </div>

@@ -20,7 +20,7 @@ const buttonClass =(variant: Variant = 'primary', size: Size = 'md', extra = '')
 
 type Common = { variant?: Variant; size?: Size; className?: string; children: ReactNode }
 
-/** Pill link. In-page hashes smooth-scroll via Lenis (or route to /#hash off the homepage). */
+/** Pill link. In-page hashes smooth-scroll via Lenis (or route to /home#hash off the homepage). */
 export function ButtonLink({
   variant,
   size,

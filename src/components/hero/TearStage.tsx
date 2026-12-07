@@ -5,6 +5,8 @@ import type { TearPhase } from './useTearSequence'
 import { Img } from '../ui/Img'
 
 const { hero } = site
+/** The sachet is above the fold on desktop only; on mobile it waits for first paint. */
+const SACHET_DEFERRED = matchMedia('(max-width: 767.98px)').matches
 const EASE_SACHET = 'cubic-bezier(.7,0,.2,1)'
 const FLAP_SPRING = 'transform .4s cubic-bezier(.34,1.56,.64,1)'
 
@@ -257,6 +259,8 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
             <div style={{ animation: 'hero-bob 4s ease-in-out infinite' }} className="relative">
               <Img
                 src={assets.sachetTornBody}
+                deferred={SACHET_DEFERRED}
+                fetchPriority="high"
                 alt={hero.sachetAlt}
                 width={620}
                 height={908}
@@ -266,6 +270,7 @@ export function TearStage({ phase, tear, reset, markTouched, stageRef }: Props) 
               <Img
                 ref={flapRef}
                 src={assets.sachetFlap}
+                deferred={SACHET_DEFERRED}
                 alt=""
                 aria-hidden="true"
                 width={620}

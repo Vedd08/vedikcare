@@ -3,13 +3,12 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 /**
  * Tear-and-pour state machine (HeroA_TearAndPour):
  *   idle → tear → pour (+750ms) → fill (+1900ms) → reward (+4600ms)
- * Auto-plays once the stage is ≥50% in view (after a short settle, so it isn't fired by a
- * visitor scrolling straight past), on desktop and mobile alike, unless the visitor has
+ * Auto-plays after the stage has been ≥50% in view for 6.5 s (DESIGN_SPEC.md §3b), on desktop and mobile alike, unless the visitor has
  * interacted. It plays once; Reset hands control back to the visitor.
  */
 export type TearPhase = 'idle' | 'tear' | 'pour' | 'fill' | 'reward'
 
-export const TEAR_TIMING = { pour: 750, fill: 1900, reward: 4600, autoPlay: 600 } as const
+export const TEAR_TIMING = { pour: 750, fill: 1900, reward: 4600, autoPlay: 6500 } as const
 
 export function useTearSequence({ autoPlay = true, stageRef }: { autoPlay?: boolean; stageRef: RefObject<HTMLElement | null> }) {
   const [phase, setPhase] = useState<TearPhase>('idle')
@@ -43,8 +42,7 @@ export function useTearSequence({ autoPlay = true, stageRef }: { autoPlay?: bool
     go('idle')
   }, [go])
 
-  // Auto-play: starts while the stage is at least half in view (the hero comes after the
-  // opening film, so never on page load).
+  // Auto-play: 6.5 s idle timer that runs only while the stage is at least half in view.
   useEffect(() => {
     if (!autoPlay) return
     let visible = false

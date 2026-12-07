@@ -1,4 +1,7 @@
 /* Admin (AdminOrders.dc.html) */
+/* Pin Tailwind's layer order: this chunk can load before the main CSS, and the first mention of a
+   layer fixes its place — without this, `components` would sit below `base` (preflight's a { color: inherit }). */
+@layer theme, base, components, utilities;
 @layer components {
   .admin {
     font-family: var(--font-sans);

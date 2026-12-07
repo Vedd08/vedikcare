@@ -4,7 +4,7 @@
   background: radial-gradient(ellipse 70% 80% at 72% 48%, #f8f1e6 0%, #f1e6d4 55%, #e6d6be 100%);
 }
 
-/* ── Entrance: runs when .hero-go is added (the hero scrolls into view after the opening film).
+/* ── Entrance: runs when .hero-go is added (the hero is in view).
    Until then (.hero-pre) the animated parts wait in their start state, so nothing flashes. ── */
 @keyframes hero-riseIn {
   from {

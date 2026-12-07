@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { scrollToHash } from '../animations'
+import { HOME_PATH } from './paths'
 
 /**
  * One link for the whole site:
@@ -21,8 +22,8 @@ export function useSiteNav() {
     }
     if (href.startsWith('#')) {
       e.preventDefault()
-      if (pathname === '/') scrollToHash(href)
-      else navigate(`/${href}`)
+      if (pathname === HOME_PATH) scrollToHash(href)
+      else navigate(`${HOME_PATH}${href}`)
       return
     }
     if (href.startsWith('/')) {

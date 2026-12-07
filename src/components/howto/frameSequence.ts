@@ -3,9 +3,9 @@ import { FRAME_COUNT } from './timeline'
 
 /**
  * The How to Use video as a 46-frame WebP sequence (public/assets/howto/). The loader and
- * canvas drawing live in lib/frameSequence (shared with the opening film).
+ * canvas drawing live in lib/frameSequence.
  */
-export { FrameSequence, afterFilmFrames, whenIdleAfterLoad } from '../../lib/frameSequence'
+export { FrameSequence, whenIdleAfterLoad } from '../../lib/frameSequence'
 
 export type FrameMeta = { files: string[]; surface: number[]; w: number; h: number }
 

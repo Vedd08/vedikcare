@@ -44,6 +44,34 @@ npm run dev
 `npm run seed:orders` refuses to run when `PAYMENTS_MODE=live` or when `SUPABASE_URL` isn't a local address.
 `npx supabase db reset` rebuilds the database from `supabase/migrations/`.
 
+### Payments (Razorpay Standard Checkout, test mode)
+
+Set `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `.env` (test keys, `rzp_test_…`). The browser never sees the secret:
+the public key id is returned by the create call, so there is no `VITE_` copy to keep in sync.
+
+1. `POST /api/orders/create` ([api/orders/create.ts](api/orders/create.ts)): re-validates the checkout form, saves the
+   order with amounts computed on the server, creates the Razorpay order (`receipt` = our order number).
+2. The checkout page loads `checkout.js` on demand ([src/lib/razorpay.ts](src/lib/razorpay.ts)) and opens the modal.
+   Closing it or a failed payment shows a message; “Pay” again reuses the same order.
+3. `POST /api/orders/verify` ([api/orders/verify.ts](api/orders/verify.ts)): checks
+   `HMAC-SHA256(order_id|payment_id, secret)` (400 on mismatch, never marked paid), fetches the payment, then
+   `mark_order_paid` → invoice PDF → emails.
+
+4. `POST /api/razorpay/webhook` ([api/razorpay/webhook.ts](api/razorpay/webhook.ts)): Razorpay → us, so a payment
+   counts even if the customer closes the window before step 3. Signature = `HMAC-SHA256(raw body,
+   RAZORPAY_WEBHOOK_SECRET)`; each `x-razorpay-event-id` runs once; same database rules as verify. Handles
+   `payment.authorized|captured|failed`, `order.paid`, `refund.created|processed|failed`.
+5. `/order/:token` ([src/pages/OrderStatusPage.tsx](src/pages/OrderStatusPage.tsx), data from
+   [api/order/[token]](api/order/[token]/index.ts)): checkout lands here after paying, and every email links here.
+   Status timeline, summary, masked contact details; the invoice downloads via `/api/order/:token/invoice` (fresh
+   signed URL each click).
+
+Razorpay can't reach localhost, so locally the webhook is tested with self-signed events (any random
+`RAZORPAY_WEBHOOK_SECRET` in `.env`). On Vercel: Dashboard → Webhooks → Add, URL `https://<domain>/api/razorpay/webhook`,
+the events above, and the same secret in the Vercel env.
+
+Test with card `4100 2800 0000 1007` (CVV `123`, expiry `12/26`) or UPI `test@razorpay` (`failure@razorpay` to try a failed payment).
+
 ---
 
 ## Admins
@@ -62,21 +90,52 @@ on the `ADMIN_EMAILS` allowlist (comma-separated). Public sign-up is disabled.
 To remove an admin: delete them from `ADMIN_EMAILS` (redeploy) **and** delete the user in Supabase → Authentication.
 Forgotten password: "Forgot password?" on `/admin/login` emails a reset link.
 
+### Admin pages
+| Page | What it does |
+|---|---|
+| `/admin` — Dashboard | Net revenue (hero), paid orders, average order, boxes, checkout conversion, customers, coupon discounts, refunds, abandoned — each vs the previous period; revenue by day (IST); fulfilment pipeline; payment methods; top states; coupons used; recent orders. 7 / 30 / 90 days. Data: `GET /api/admin/dashboard` (`server/admin-dashboard.ts`, maths unit-tested). |
+| `/admin/orders` | The orders table + detail panel. **Track order** opens the customer's own order page (`/order/<token>`) in a new tab; **Copy link** copies it to share on WhatsApp/email. Old `/admin?order=…` links redirect here. |
+| `/admin/coupons` | Create / edit / turn off / delete coupon codes (percent with optional cap, or flat ₹; minimum order, start/end, total uses, once per customer). A coupon already on an order is turned off instead of deleted. |
+| `/admin/offers` | Offers and festive offers (Diwali, Holi, Raksha Bandhan, Navratri, Christmas, New Year themes) shown on the homepage, with a live preview; optional top banner. |
+
+### Coupons & offers — how they work
+- **The server decides every discount.** Checkout's *Apply* calls `POST /api/coupons/validate` (a preview, rate-limited);
+  `POST /api/orders/create` checks the code again and stores `coupon_code` + `coupon_discount_paise` on the order
+  (database constraint: total = subtotal − coupon + shipping). Maths: `src/shared/coupons.ts`.
+- The coupon comes off the **product price only** (never shipping) and never takes the total under ₹1. It stacks with
+  the 20% launch price.
+- A use is counted when the order is **paid** (`mark_order_paid`), so abandoned checkouts don't use up a limited coupon.
+- The invoice shows the coupon as a discount line and charges GST on the amount actually paid (see CA question 9a in
+  `docs/client-blockers.md`). Emails, the order page, the admin panel and the CSV export show it too.
+- Offers: `GET /api/offers` (public, cached 60 s) returns live offers — festive first, then by "order" — with the coupon
+  code only while that coupon is usable. Homepage: `src/components/offers/` (section above Shop + top banner).
+  Copying a code or pressing the card's button stores it for checkout, which applies it automatically.
+
+### Customers tracking an order
+`/track` — order number + the email or mobile used at checkout → their order page (`POST /api/order/lookup`,
+rate-limited, same "not found" answer for any mismatch). Linked from the footer (HELP) and the order/policy page header.
+Entry points: **Track order** in the homepage header, sticky header and mobile menu; the footer; the order-page header;
+and "View your order" in every email. When marking an order shipped, the admin can paste the courier's **tracking link**
+(optional, https only) — the customer then gets a "Track your parcel on <courier>" button on their order page and in
+the shipped email.
+
 ---
 
 ## 2. Page and code map
 
+**Homepage** — `/` (`HOME_PATH` in `src/lib/paths.ts`). `/home` and `/protein-powder` redirect here:
+
 | # | Section | Code |
 |---|---|---|
-| 1 | Opening scroll film (pinned, 229 frames, flows into the hero) | `src/components/landing/` |
-| 2 | Header (static, in the hero) + tear-and-pour hero + marquee band | `src/components/hero/` |
-| 3 | The sachet advantage | `src/components/sections/SachetAdvantage.tsx` |
-| 4 | What's inside | `src/components/sections/WhatsInside.tsx` |
-| 5 | Nutrition | `src/components/sections/Nutrition.tsx` |
-| 6 | Why VedikCare | `src/components/sections/WhyVedikCare.tsx` |
-| 7 | How to use — "Make your shake" (the only pinned section) | `src/components/howto/` |
-| 8 | Shop | `src/components/sections/Shop.tsx` + `src/store/cart.ts` |
-| 9 | Footer — "Sachet Seal" (tear line, tear-off ticket sign-up, columns, trust, legal) | `src/components/sections/Footer.tsx` |
+| 1 | Header (static, in the hero) + tear-and-pour hero + marquee band | `src/components/hero/` |
+| 2 | The sachet advantage | `src/components/sections/SachetAdvantage.tsx` |
+| 3 | What's inside | `src/components/sections/WhatsInside.tsx` |
+| 4 | Nutrition | `src/components/sections/Nutrition.tsx` |
+| 5 | Why VedikCare | `src/components/sections/WhyVedikCare.tsx` |
+| 6 | How to use — "Make your shake" (the only pinned section) | `src/components/howto/` |
+| 6a | Offers / festive offers (only when an offer is live) + top banner | `src/components/offers/` |
+| 7 | Shop | `src/components/sections/Shop.tsx` + `src/store/cart.ts` |
+| 8 | Footer — "Sachet Seal" (tear line, tear-off ticket sign-up, columns, trust, legal) | `src/components/sections/Footer.tsx` |
 
 Shared UI: `src/components/ui/` (`SectionHeading`, `Swoosh`, `Button`/`ButtonLink`, `Icon`, `Logo`, `VegMark`).
 
@@ -99,11 +158,12 @@ Assets (`public/assets/`):
 
 | Path | Notes |
 |---|---|
-| `brand/logo-mark.webp`, `logo-wordmark.webp`, `logo-wordmark-cream.webp` | Header, opening film, footer |
+| `brand/logo-mark.webp`, `logo-wordmark.webp`, `logo-wordmark-cream.webp` | Header, footer |
 | `brand/og-image.jpg` | Share image — TODO: replace with a 1200×630 image based on the new hero |
 | `product/sachet-front.webp`, `sachet-torn-body.webp`, `sachet-flap.webp` | Real artwork, 620×908 (flap 620×74) |
 | `hero/glass-milk.webp`, `glass-shake.webp` | 416×915, transparent cutouts, identical framing |
 | `howto/frames/how_00…45.webp` + `frames.json` | How to Use frame sequence + liquid-surface metadata |
+| `sales/*.webp` | Sales page photos, cropped from the product shoot and catalogue (`design-source/extracted/`), two widths each |
 | `ingredients/*.webp` | **Low-res placeholders** — replace with hi-res files under the same names |
 
 ---
@@ -128,20 +188,25 @@ Everything shared lives in [`src/animations/`](src/animations).
 - **Reveal** — `useSectionReveal(ref)` adds `.is-in` to a section when ~18% of it is visible (plays once). CSS does the
   rest: `data-reveal="up|left|right|row"` (28px / ±36px fade, 0.9s `cubic-bezier(.19,1,.22,1)`, stagger via `--d`),
   `.mask-line` heading rise, `.swoosh` draw. `SectionHeading` wires the heading pattern.
-- **Opening film** — `filmTimeline.ts` maps scroll progress to a frame (piecewise, as approved) and to the text-beat
-  fades (the prototype's `renderVals()`); `OpeningFilm.tsx` pins the stage for 5 viewport heights (4 on mobile) and
-  scrubs it. Frames live in `public/assets/landing/{desktop,mobile}/` (1280×720 cover / 800×720 fitted to the width);
-  the set is picked once by breakpoint, loaded after first paint (every 8th frame first) and released on leaving `/`.
-  How to Use's frames wait until the film's have loaded. The hero entrance and tear auto-play start when the hero
-  scrolls into view.
 - **`useMotion`** — `useGSAP` + `gsap.matchMedia`; reverts on unmount and re-runs on breakpoint / reduced-motion change.
 - **How to Use** — `timeline.ts` is a pure function of scroll progress (ported from the prototype); `lib/frameSequence.ts`
-  (shared with the film) loads the 46 frames after first paint (idle) and draws them by index on one canvas; `HowToUse.tsx` pins the stage and
+  loads the 46 frames after first paint (idle) and draws them by index on one canvas; `HowToUse.tsx` pins the stage and
   scrubs a GSAP tween over 1800px (1100px on mobile), writing transforms/opacity directly — no React re-renders.
-- Only `transform` and `opacity` are animated (exceptions: the film and How to Use canvases, SVG swoosh draws, and the hero
+- **Scroll-linked depth** ([`useScrollMotion.ts`](src/animations/useScrollMotion.ts)) — `useParallax(ref)`: any
+  `[data-parallax="N"]` travels +N → −N px while its section crosses the viewport (scrubbed; optional
+  `data-parallax-rotate|scale|fade|from="top"`). Never on an element with `data-reveal` or a React-set transform — wrap it.
+  `useDrawLines(ref)`: `[data-draw]` gold lines scale in as their row passes the centre. `useTilt(ref)`: `[data-tilt]`
+  cards lean toward a fine pointer with a following light (touch keeps the CSS hover lift).
+- **Where it's used** — hero copy rises and fades on the way out; the marquee speeds up (≤6×) and leans with scroll
+  velocity; USP rows draw gold underlines and the sachet floats; the What's inside ring's dashes run with scroll;
+  a glow drifts through Nutrition; benefit/ingredient cards tilt; icons pop (`[data-pop]`); the Shop fan floats and
+  the price ticks on quantity change (`.tick-in`); a gold scroll-progress line runs along the top (`ScrollProgress`).
+  Still one pinned section (How to Use) and no scroll-jacking.
+- Tailwind v4 `translate-*` / `scale-*` / `rotate-*` set separate CSS properties that GSAP's `transform` doesn't
+  override: don't put them on elements GSAP moves.
+- Only `transform` and `opacity` are animated (exceptions: the How to Use canvas, SVG swoosh draws, and the hero
   "shake." gloss, which pauses off-screen).
-- **Reduced motion**: no pins, no entrances, no auto-play; the film is one still (the ring) with beats 1 and 3, and
-  How to Use shows its finished state.
+- **Reduced motion**: no pins, no entrances, no auto-play; How to Use shows its finished state.
 
 ---
 
@@ -149,16 +214,18 @@ Everything shared lives in [`src/animations/`](src/animations).
 
 `src/store/cart.ts` — Zustand, persisted to `localStorage` (`vedikcare-cart`, v2). Lines keep `unitPricePaise` and
 `mrpPaise`, so Razorpay's `amount` (paise) is `selectTotalPaise(state)`. `add(qty)` merges into the line; Buy now calls `setCartQty(qty)` (the same single-product cart the drawer shows) and goes to `/checkout`.
-The cart page, sticky header cart icon and Razorpay checkout are the next phase.
+Razorpay checkout is live in test mode (see “Payments” above); the cart page and sticky header cart icon are the next phase.
 
 ---
 
 ## 7. Open TODOs
+- [ ] Sales page (parked, off the site): `src/pages/SalesPage.tsx`, `src/components/sales/`, `src/content/sales.ts`, `public/assets/sales/`. Too static; rework before routing it again.
 - [ ] Confirm the **production domain** (`site.seo.siteUrl`).
 - [ ] New **share image** (1200×630) based on the new hero.
 - [ ] Hi-res **ingredient images** (same filenames).
 - [ ] Client **email, phone/WhatsApp and social URLs** (`site.contact`, `site.socials` — placeholders shown until then).
 - [ ] Connect the footer ticket sign-up to the list provider (`Footer.tsx`, UI only for now).
-- [ ] Checkout phase: cart page, Razorpay, and the policy pages at `site.policies` (`/contact`, `/shipping-policy`,
+- [ ] Go live: see the checklist in [docs/client-blockers.md](docs/client-blockers.md).
+- [ ] Checkout phase: cart page and the policy pages at `site.policies` (`/contact`, `/shipping-policy`,
       `/refund-policy`, `/privacy-policy`, `/terms`)
       (required by Razorpay before live activation).

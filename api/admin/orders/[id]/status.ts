@@ -7,6 +7,8 @@ const body = z.object({
   to: z.enum(['packed', 'shipped', 'delivered']),
   courier: z.string().trim().max(60).optional(),
   tracking: z.string().trim().max(60).optional(),
+  // The courier's tracking page; optional. https only (it is shown to the customer as a link).
+  trackingUrl: z.union([z.literal(''), z.string().trim().max(500).url().startsWith('https://')]).optional(),
 })
 
 const MESSAGES = {
@@ -21,9 +23,12 @@ export async function POST(request: Request) {
   const admin = await requireAdmin(request)
   if (isResponse(admin)) return admin
   const parsed = body.safeParse(await request.json().catch(() => null))
-  if (!parsed.success) return badRequest('Invalid status change')
-  const { to, courier, tracking } = parsed.data
-  const result = await advanceFulfilment(pathSegment(request, 3), to, admin.email, courier, tracking)
+  if (!parsed.success) {
+    const badUrl = parsed.error.issues.some((i) => i.path[0] === 'trackingUrl')
+    return badRequest(badUrl ? 'The tracking link must be a full https:// address' : 'Invalid status change')
+  }
+  const { to, courier, tracking, trackingUrl } = parsed.data
+  const result = await advanceFulfilment(pathSegment(request, 3), to, admin.email, courier, tracking, undefined, trackingUrl)
   if (result !== 'ok') {
     const [status, error] = MESSAGES[result]
     return json({ error }, { status })

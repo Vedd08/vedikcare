@@ -116,6 +116,7 @@ describe('pricing', () => {
       mrpPaise: 839700,
       subtotalPaise: 671760,
       discountPaise: 167940,
+      couponDiscountPaise: 0,
       shippingPaise: 0,
       totalPaise: 671760,
     })

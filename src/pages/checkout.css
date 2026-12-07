@@ -1,3 +1,5 @@
+/* Pin Tailwind's layer order (this file loads in a lazy chunk, possibly before the main CSS). */
+@layer theme, base, components, utilities;
 /* Checkout (Checkout.dc.html) */
 @layer components {
   .checkout {

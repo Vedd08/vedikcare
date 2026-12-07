@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { markFirstPaintSoon } from './animations'
+import { HOME_PATH } from './lib/paths'
 import { useUi } from './store/ui'
 
 const CartDrawer = lazy(() => import('./components/cart/CartDrawer'))
@@ -19,7 +20,7 @@ export function RootLayout() {
   // New page → top of the page, cart closed. (The homepage handles its own scroll.)
   useLayoutEffect(() => {
     closeCart()
-    if (pathname !== '/') window.scrollTo(0, 0)
+    if (pathname !== HOME_PATH) window.scrollTo(0, 0)
   }, [pathname, closeCart])
 
   // The drawer mounts the first time it's opened; prefetch its code when the browser is idle.

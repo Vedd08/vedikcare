@@ -35,13 +35,17 @@ export type Totals = {
   subtotalPaise: number
   /** MRP − selling price, × qty */
   discountPaise: number
+  /** Coupon discount on the subtotal (0 without a coupon) */
+  couponDiscountPaise: number
   shippingPaise: number
   /** What the customer pays */
   totalPaise: number
 }
 
-export function computeTotals(qty: number, shipping: Shipping): Totals {
+/** `couponDiscount` comes from couponDiscountPaise() (src/shared/coupons.ts), decided on the server. */
+export function computeTotals(qty: number, shipping: Shipping, couponDiscount = 0): Totals {
   if (!Number.isInteger(qty) || qty < 1) throw new Error('qty must be a positive integer')
+  if (!Number.isInteger(couponDiscount) || couponDiscount < 0) throw new Error('couponDiscount must be a non-negative integer')
   const mrp = MRP_PAISE * qty
   const subtotal = PRICE_PAISE * qty
   const ship = shippingPaise(shipping)
@@ -50,7 +54,8 @@ export function computeTotals(qty: number, shipping: Shipping): Totals {
     mrpPaise: mrp,
     subtotalPaise: subtotal,
     discountPaise: mrp - subtotal,
+    couponDiscountPaise: couponDiscount,
     shippingPaise: ship,
-    totalPaise: subtotal + ship,
+    totalPaise: subtotal - couponDiscount + ship,
   }
 }

@@ -178,6 +178,50 @@
     }
   }
 
+  /* useTilt(): GSAP owns the transform; a soft light follows the pointer */
+  .card.is-tilting {
+    position: relative;
+    transition: box-shadow 0.35s;
+    will-change: transform;
+  }
+  .card.is-tilting::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 236, 196, 0.55), rgba(255, 236, 196, 0) 70%);
+  }
+  .card.is-tilting:hover::after {
+    opacity: 1;
+  }
+
+  /* useDrawLines(): gold underline drawn by scroll (full width when motion is off) */
+  [data-draw] {
+    transform-origin: left center;
+  }
+
+  /* Icon pop on reveal: scale + turn, expo-out (no bounce) */
+  [data-pop] {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+    transition:
+      opacity 0.6s var(--ease-expo) var(--d, 0s),
+      transform 0.9s var(--ease-expo) var(--d, 0s);
+  }
+  .is-in [data-pop] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* A number that changed (Shop price × quantity): rises into place */
+  .tick-in {
+    display: inline-block;
+    animation: tick-in 0.5s var(--ease-expo);
+  }
+
   .eyebrow {
     font: 700 13px/1.4 var(--font-sans);
     letter-spacing: 0.22em;
@@ -207,6 +251,12 @@
 .cart-drawer[data-open='true'] .cart-panel {
   transform: none;
 }
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
 @keyframes cart-pop {
   0% {
     transform: scale(0.6);
@@ -221,6 +271,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-reveal],
+  [data-pop],
   .mask-line > span,
   .swoosh path {
     transition: none !important;

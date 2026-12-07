@@ -26,6 +26,9 @@ export type OrderRow = {
   subtotal_paise: number
   discount_paise: number
   shipping_paise: number
+  coupon_id: string | null
+  coupon_code: string | null
+  coupon_discount_paise: number
   total_paise: number
   currency: string
   refunded_paise: number
@@ -42,6 +45,8 @@ export type OrderRow = {
   fulfilment_status: FulfilmentStatus
   courier: string | null
   tracking_no: string | null
+  /** Courier tracking page (https), optional */
+  tracking_url: string | null
   packed_at: string | null
   shipped_at: string | null
   delivered_at: string | null
@@ -82,4 +87,43 @@ export type OrderEventRow = {
   detail: Record<string, unknown>
   actor: string | null
   created_at: string
+}
+
+export type CouponRow = {
+  id: string
+  code: string
+  description: string
+  kind: 'percent' | 'flat'
+  value: number
+  max_discount_paise: number | null
+  min_order_paise: number
+  starts_at: string | null
+  ends_at: string | null
+  usage_limit: number | null
+  once_per_customer: boolean
+  used_count: number
+  active: boolean
+  created_by: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type OfferRow = {
+  id: string
+  kind: 'offer' | 'festive'
+  festival: string
+  theme: 'cocoa' | 'gold' | 'diwali' | 'holi' | 'rakhi' | 'navratri' | 'christmas' | 'newyear'
+  title: string
+  subtitle: string
+  badge: string
+  coupon_id: string | null
+  cta_label: string
+  show_banner: boolean
+  starts_at: string | null
+  ends_at: string | null
+  active: boolean
+  sort_order: number
+  created_by: string | null
+  created_at: string
+  updated_at: string
 }

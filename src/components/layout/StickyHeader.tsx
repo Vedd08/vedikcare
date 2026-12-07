@@ -46,9 +46,8 @@ export function StickyHeader({ alwaysVisible = false }: { alwaysVisible?: boolea
     if (alwaysVisible) return
     const hero = document.getElementById('top')
     if (!hero) return
-    // Only once the hero has scrolled away upwards — not while the opening film is above it.
-    // A scroll check rather than an IntersectionObserver: a jump straight from the film to a
-    // lower section never "crosses" the hero, so an observer would not fire.
+    // A scroll check rather than an IntersectionObserver: a jump straight to a lower section
+    // never "crosses" the hero, so an observer would not fire.
     let raf = 0
     const check = () => {
       raf = 0
@@ -90,6 +89,12 @@ export function StickyHeader({ alwaysVisible = false }: { alwaysVisible?: boolea
           </ul>
         </nav>
         <div className="flex items-center gap-3.5">
+          <SiteLink href={site.trackOrder.href} className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-body no-underline hover:text-cocoa-deep md:flex">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
+            </svg>
+            {site.trackOrder.label}
+          </SiteLink>
           <CartButton />
           <ButtonLink href={site.navCta.href} size="sm" className="!px-[22px] !py-3 max-sm:hidden">
             {site.navCta.label}

@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties } from 'react'
-import { countUp, useIsMobile, useSectionReveal } from '../../animations'
+import { countUp, useIsMobile, useParallax, useSectionReveal } from '../../animations'
 import { site } from '../../content/site'
 import { SectionHeading } from '../ui/SectionHeading'
 
@@ -17,6 +17,7 @@ const cellPad = (j: number) =>
  * Nutrition: dark cocoa section, 4 stats (24 and 138 count up on enter) and the
  * pack nutrition table (rows cascade 50ms apart; the table scrolls inside its
  * box on narrow screens, where Per serve and %RDA move ahead of Per 100 g).
+ * Scroll: a warm glow drifts through the section; stats rise and the table lags (depth).
  */
 export function Nutrition() {
   const root = useRef<HTMLElement>(null)
@@ -26,19 +27,27 @@ export function Nutrition() {
       ?.querySelectorAll<HTMLElement>('[data-count]')
       .forEach((el) => countUp(el, Number(el.dataset.count), { delay: 0.3, duration: 1.3, reduce }))
   })
+  useParallax(root)
 
   return (
     <section
       ref={root}
       id={nutrition.id}
       aria-labelledby="h-nut"
-      className="on-dark relative py-20 text-on-dark md:py-[120px]"
+      className="on-dark relative overflow-hidden py-20 text-on-dark md:py-[120px]"
       style={{ background: 'radial-gradient(ellipse 70% 80% at 30% 30%, #5A2C16 0%, #3A1B0E 55%, #2B140B 100%)' }}
     >
-      <div className="mx-auto flex max-w-[1440px] flex-col gap-12 px-[6%] xl:flex-row xl:items-center xl:gap-[60px]">
+      <div
+        aria-hidden="true"
+        data-parallax="180"
+        data-parallax-scale="1.35"
+        className="pointer-events-none absolute right-[4%] top-[12%] size-[min(560px,90vw)] rounded-full"
+        style={{ background: 'radial-gradient(closest-side, rgba(227,176,122,.16), rgba(227,176,122,0))' }}
+      />
+      <div className="relative mx-auto flex max-w-[1440px] flex-col gap-12 px-[6%] xl:flex-row xl:items-center xl:gap-[60px]">
         <div className="xl:flex-[1_1_420px]">
           <SectionHeading id="h-nut" eyebrow={nutrition.eyebrow} lines={nutrition.titleLines} accent={nutrition.titleAccent} tone="dark" />
-          <dl className="m-0 mt-11 grid max-w-[520px] grid-cols-2 gap-x-[30px] gap-y-[34px]">
+          <dl data-parallax="24" className="m-0 mt-11 grid max-w-[520px] grid-cols-2 gap-x-[30px] gap-y-[34px]">
             {nutrition.stats.map((s, i) => (
               <div key={s.label} data-reveal="up" style={d(0.15 + i * 0.1)} className="flex flex-col-reverse">
                 <dt className="mt-2 text-sm font-semibold text-on-dark-muted">{s.label}</dt>
@@ -58,7 +67,7 @@ export function Nutrition() {
         </div>
 
         <div data-reveal="up" style={d(0.2)} className="min-w-0 xl:flex-[1_1_520px]">
-          <div className="overflow-hidden rounded-[26px] bg-[#FBF5EC] text-ink shadow-[0_30px_60px_rgba(0,0,0,.35)]">
+          <div data-parallax="-18" className="overflow-hidden rounded-[26px] bg-[#FBF5EC] text-ink shadow-[0_30px_60px_rgba(0,0,0,.35)]">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-brown px-[26px] py-[18px] text-[#FFF3DA]">
               <h3 className="m-0 text-base font-extrabold tracking-[.06em] md:text-lg">{nutrition.tableTitle}</h3>
               <div className="flex flex-col items-start gap-1.5 sm:items-end">

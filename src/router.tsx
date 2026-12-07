@@ -1,13 +1,21 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { lazy, Suspense, type ReactNode } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
 import { site } from './content/site'
 import { HomePage } from './pages/HomePage'
 import { RootLayout } from './RootLayout'
 
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
+const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage'))
+const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'))
+const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
+const AdminCoupons = lazy(() => import('./pages/admin/AdminCoupons'))
+const AdminOffers = lazy(() => import('./pages/admin/AdminOffers'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
+
+const lazyEl = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>
 
 const policyNote = 'This page is being prepared and will be published before the store goes live.'
 
@@ -19,9 +27,26 @@ const placeholder = (title: string, note: string) => (
 )
 
 /**
+ * Old addresses (the sales-page experiment used "/" and moved the homepage to "/home") →
+ * the homepage. Keeps ?utm_… and #section so shared links still work.
+ */
+/** /admin?order=… (links in older admin emails) → /admin/orders?order=…; otherwise the dashboard. */
+function AdminIndex() {
+  const { search } = useLocation()
+  if (new URLSearchParams(search).has('order')) return <Navigate to={{ pathname: '/admin/orders', search }} replace />
+  return lazyEl(<AdminDashboard />)
+}
+
+function ToHome() {
+  const { hash, search } = useLocation()
+  return <Navigate to={{ pathname: '/', search, hash }} replace />
+}
+
+/**
  * Routes (declarative mode — we don't use loaders/actions, and it keeps the router
  * small). The homepage is in the main bundle; every other page is code-split so the
  * homepage's load (and Lighthouse score) doesn't grow.
+ * The sales page (src/pages/SalesPage.tsx) is off the site for now: not routed, not bundled.
  */
 export function AppRouter() {
   return (
@@ -29,6 +54,8 @@ export function AppRouter() {
       <Routes>
         <Route element={<RootLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/home" element={<ToHome />} />
+          <Route path="/protein-powder" element={<ToHome />} />
           <Route
             path="/checkout"
             element={
@@ -37,16 +64,22 @@ export function AppRouter() {
               </Suspense>
             }
           />
-          <Route path="/order/:token" element={placeholder('Your order', 'Order status arrives with the payment step.')} />
-          <Route path="/payment-failed" element={placeholder('Payment', 'The payment result page arrives with the payment step.')} />
           <Route
-            path="/admin"
+            path="/order/:token"
             element={
               <Suspense fallback={null}>
-                <AdminOrders />
+                <OrderStatusPage />
               </Suspense>
             }
           />
+          <Route path="/payment-failed" element={placeholder('Payment', 'The payment result page arrives with the payment step.')} />
+          <Route path="/track" element={lazyEl(<TrackOrderPage />)} />
+          <Route path="/admin" element={lazyEl(<AdminShell />)}>
+            <Route index element={<AdminIndex />} />
+            <Route path="orders" element={lazyEl(<AdminOrders />)} />
+            <Route path="coupons" element={lazyEl(<AdminCoupons />)} />
+            <Route path="offers" element={lazyEl(<AdminOffers />)} />
+          </Route>
           <Route
             path="/admin/login"
             element={

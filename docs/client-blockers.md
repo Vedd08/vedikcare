@@ -1,7 +1,23 @@
 # Open items blocked on the client
 
 Living list for the checkout & payments phase. The site stays in **Razorpay test mode** until every
-"Before launch" item is resolved. Last updated: 28 Nov 2026.
+"Before launch" item is resolved. Last updated: 7 Dec 2026.
+
+## Go-live checklist
+
+Built and tested in test mode: checkout → Razorpay → verify, the webhook, the order page, invoices and emails.
+Switching to real payments needs, in order:
+
+1. **From the client:** Razorpay KYC approved and **live API keys** (Dashboard → live mode → API Keys); the **GST details**
+   (items 1–2 below); the **policy page texts** (item 13); the **production domain** (item 15).
+2. **Vercel env:** `PAYMENTS_MODE=live`, `RAZORPAY_KEY_ID=rzp_live_…`, `RAZORPAY_KEY_SECRET`, `SELLER_GSTIN`, `HSN_CODE`,
+   `GST_RATE`, `INVOICE_PREFIX`, `SITE_URL`. The server refuses live mode with a test key or missing GST details.
+3. **Live webhook:** Razorpay (live mode) → Webhooks → Add `https://<domain>/api/razorpay/webhook` with the events listed
+   in `.env.example`; put the secret in `RAZORPAY_WEBHOOK_SECRET`.
+4. **Policy pages:** replace the placeholders at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`,
+   `/contact` with the client's text (Razorpay checks these during activation).
+5. **Smoke test:** one real ₹ order on the live site, then refund it from the Razorpay dashboard and confirm the order shows
+   "Refunded — credit note required" in `/admin`.
 
 ## Questions for the client's CA (GST)
 
@@ -16,6 +32,7 @@ Living list for the checkout & payments phase. The site stays in **Razorpay test
 | 7 | **Rounding**: on a GST-inclusive price we keep CGST = SGST and let the taxable value absorb the odd paisa, so taxable + taxes always equals the amount paid (e.g. ₹2,239.20 @ 18% in Gujarat → taxable ₹1,897.62, CGST ₹170.79, SGST ₹170.79). Is that acceptable? | Every intra-state invoice | Implemented as described; unit-tested |
 | 8 | Must invoices show **"Reverse charge: No"** and an **"Authorised Signatory"** line, with a signature image? | Required fields on a tax invoice | Not shown yet; the footer says "computer-generated invoice, no physical signature required". Can add both (signature image to be supplied) |
 | 9 | Confirm the **seller's legal name and address exactly as on the GST registration** | Must match the GSTIN on every invoice | Invoices use "Vedik Nutra (OPC) Pvt. Ltd., FL-602, Swarnvilla-1, Opp. Swarsangini, Vesu, Surat, Chorasi, SMC, Gujarat 395007" (from the pack) |
+| 9a | **Coupon discounts on the invoice**: a coupon is shown as a discount on the tax invoice and GST is charged on the amount actually paid (e.g. ₹2,239.20 − 20% coupon ₹447.84 = ₹1,791.36 → taxable ₹1,518.10 + CGST ₹136.63 + SGST ₹136.63). Is treating it as a discount at the time of supply (reducing the taxable value) correct? | Every order that uses a coupon or festive offer | Implemented as described; unit-tested |
 
 ## Business decisions
 
@@ -25,6 +42,7 @@ Living list for the checkout & payments phase. The site stays in **Razorpay test
 | 11 | **Courier serviceability** by pincode | Checkout only fills city/state from India Post and never says "Delivery available" (`COURIER_SERVICEABILITY = false`) |
 | 12 | **Monthly hosting cost** — Vercel Pro ($20) + Supabase Pro ($25) at launch; Resend free to start | Developing against a local Supabase until approved |
 | 13 | **Policy pages**: Privacy (must cover data collected under India's DPDP Act), Terms, Refund & cancellation, Shipping, Contact | Placeholder pages at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`, `/contact`; Razorpay requires them before live activation |
+| 13a | **Coupon rules**: may coupons stack with the 20% launch price, and is there a maximum discount the client never wants to exceed? | Coupons stack with the launch price; the admin sets each coupon's cap. Percent coupons are limited to 90% |
 
 ## Accounts & details to supply
 

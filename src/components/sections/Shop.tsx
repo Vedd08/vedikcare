@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { useSectionReveal } from '../../animations'
+import { useParallax, useSectionReveal } from '../../animations'
 import { assets, formatPaise, MAX_QTY, MRP_PAISE, PRICE_PAISE, SACHETS_PER_BOX, SAVE_PAISE, site } from '../../content/site'
 import { useNavigate } from 'react-router'
 import { selectCount, useCart } from '../../store/cart'
@@ -15,10 +15,19 @@ const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
 /** ≈ ₹80 — selling price per sachet, rounded to whole rupees. */
 const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 
-/** Shop: 3 sachets fan out on enter, price × quantity, Add to cart / Buy now wired to the cart store. */
+/**
+ * Shop: 3 sachets fan out on enter (and float with scroll), price × quantity (the amounts tick
+ * when it changes), Add to cart / Buy now wired to the cart store.
+ */
 export function Shop() {
   const root = useRef<HTMLElement>(null)
   const [qty, setQty] = useState(1)
+  // The price ticks only after the visitor changes the quantity (not on first render).
+  const [ticked, setTicked] = useState(false)
+  const changeQty = (next: (q: number) => number) => {
+    setTicked(true)
+    setQty(next)
+  }
   const [flash, setFlash] = useState<'add' | null>(null)
   const [status, setStatus] = useState('')
   const add = useCart((s) => s.add)
@@ -26,6 +35,7 @@ export function Shop() {
   const openCart = useUi((s) => s.openCart)
   const navigate = useNavigate()
   useSectionReveal(root)
+  useParallax(root)
 
   useEffect(() => {
     if (!flash) return
@@ -53,9 +63,11 @@ export function Shop() {
     <section ref={root} id={shop.id} aria-labelledby="h-shop" className="relative overflow-hidden bg-cream pb-24 pt-20 md:pb-[130px] md:pt-[120px]">
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-10 px-[6%] lg:flex-row lg:gap-[60px]">
         {/* Fanned sachets */}
-        <div className="relative aspect-[1/.85] w-full max-w-[620px] lg:flex-[1_1_460px]">
+        <div data-parallax="48" className="relative aspect-[1/.85] w-full max-w-[620px] lg:flex-[1_1_460px]">
           <div
             aria-hidden="true"
+            data-parallax="0"
+            data-parallax-scale="1.25"
             className="absolute inset-x-[8%] bottom-[2%] top-[8%] rounded-full"
             style={{ background: 'radial-gradient(closest-side, rgba(201,150,43,.22), rgba(201,150,43,0))' }}
           />
@@ -96,7 +108,9 @@ export function Shop() {
             <div className="flex flex-wrap items-center gap-3.5">
               <span className="text-[40px] font-extrabold leading-none text-ink md:text-[48px]">
                 <span className="sr-only">{shop.price.sellingLabel} </span>
-                {formatPaise(PRICE_PAISE * qty)}
+                <span key={qty} className={ticked ? 'tick-in' : undefined}>
+                  {formatPaise(PRICE_PAISE * qty)}
+                </span>
               </span>
               <span className="inline-flex flex-col gap-[3px]">
                 <s className="text-[19px] font-semibold text-[#7D6450] decoration-[#A3392B] decoration-2">
@@ -132,7 +146,7 @@ export function Shop() {
                 type="button"
                 aria-label={shop.decrease}
                 disabled={qty <= 1}
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
+                onClick={() => changeQty((q) => Math.max(1, q - 1))}
                 className="size-[52px] cursor-pointer rounded-full border-0 bg-transparent text-[22px] font-bold text-brown disabled:cursor-not-allowed disabled:opacity-40"
               >
                 −
@@ -144,7 +158,7 @@ export function Shop() {
                 type="button"
                 aria-label={shop.increase}
                 disabled={qty >= MAX_QTY}
-                onClick={() => setQty((q) => Math.min(MAX_QTY, q + 1))}
+                onClick={() => changeQty((q) => Math.min(MAX_QTY, q + 1))}
                 className="size-[52px] cursor-pointer rounded-full border-0 bg-transparent text-[22px] font-bold text-brown disabled:cursor-not-allowed disabled:opacity-40"
               >
                 +

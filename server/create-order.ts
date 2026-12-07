@@ -10,8 +10,11 @@ import { loadConfig, type Config } from './config'
 import { db, must } from './db'
 import type { OrderRow } from './types'
 
-export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig()): Promise<OrderRow> {
-  const t = computeTotals(input.qty, cfg.shipping)
+/** A coupon already validated by checkCoupon() (server/coupons.ts). */
+export type AppliedCoupon = { id: string; code: string; discountPaise: number }
+
+export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(), coupon: AppliedCoupon | null = null): Promise<OrderRow> {
+  const t = computeTotals(input.qty, cfg.shipping, coupon?.discountPaise ?? 0)
   const code = stateCode(input.state)
   if (!code) throw new Error('unknown state')
   const row = {
@@ -34,11 +37,14 @@ export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(
     subtotal_paise: t.subtotalPaise,
     discount_paise: t.discountPaise,
     shipping_paise: t.shippingPaise,
+    coupon_id: coupon?.id ?? null,
+    coupon_code: coupon?.code ?? null,
+    coupon_discount_paise: t.couponDiscountPaise,
     total_paise: t.totalPaise,
     currency: 'INR',
   }
   const order = must(await db().from('orders').insert(row).select('*').single(), 'insert order') as OrderRow
-  must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise } }), 'insert event')
+  must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise, coupon: coupon?.code ?? null } }), 'insert event')
   return order
 }
 

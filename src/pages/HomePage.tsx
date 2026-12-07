@@ -4,7 +4,9 @@ import { afterMotionSetup, getLenis, scrollToHash, ScrollTrigger, SmoothScroll }
 import { Header } from '../components/hero/Header'
 import { Hero } from '../components/hero/Hero'
 import { HowToUse } from '../components/howto/HowToUse'
-import { OpeningFilm } from '../components/landing/OpeningFilm'
+import { ScrollProgress } from '../components/layout/ScrollProgress'
+import { OfferBanner } from '../components/offers/OfferBanner'
+import { OffersSection } from '../components/offers/OffersSection'
 import { StickyHeader } from '../components/layout/StickyHeader'
 import { Footer } from '../components/sections/Footer'
 import { Nutrition } from '../components/sections/Nutrition'
@@ -17,9 +19,9 @@ import { WhyVedikCare } from '../components/sections/WhyVedikCare'
 let savedScrollY = 0
 
 /**
- * The homepage. It owns Lenis and every ScrollTrigger: they are created when it mounts
+ * The homepage ("/"). It owns Lenis and every ScrollTrigger: they are created when it mounts
  * and torn down when the visitor goes to /checkout etc., then rebuilt cleanly on return.
- * It opens with the scroll film, which flows straight into Hero A.
+ * It opens with Hero A.
  */
 export function HomePage() {
   const navType = useNavigationType()
@@ -55,18 +57,17 @@ export function HomePage() {
     // Read the target now, at mount: while the sections rebuild, the page may be scrolled by
     // layout changes, and the recorder above would otherwise overwrite the saved position.
     const restoreTo = navType === 'POP' ? savedScrollY : 0
-    // Once every section's ScrollTriggers (and the film + How to Use pins) exist, go where the visitor expects.
+    // Once every section's ScrollTriggers (and the How to Use pin) exist, go where the visitor expects.
     const cancel = afterMotionSetup(() => {
-      if (hash.length > 1 && document.querySelector(hash)) {
-        ScrollTrigger.refresh()
-        scrollToHash(hash)
-        return
-      }
       // Recalculate first: pin spacers change the page height, and Lenis caches its scroll
       // limit (without resize() it would clamp the jump to the old, shorter page).
       ScrollTrigger.refresh()
       const lenis = getLenis()
       lenis?.resize()
+      if (hash.length > 1 && document.querySelector(hash)) {
+        scrollToHash(hash)
+        return
+      }
       window.scrollTo(0, restoreTo)
       lenis?.scrollTo(restoreTo, { immediate: true, force: true })
     })
@@ -82,15 +83,15 @@ export function HomePage() {
   return (
     <SmoothScroll>
       <div data-page className="relative">
-        {/* First in the page (and in tab order, via its "Skip to shop" button). */}
-        <OpeningFilm />
         <a
           href="#main"
           className="sr-only z-[110] rounded-full bg-brown px-5 py-3 text-btn-text focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
         >
           Skip to content
         </a>
+        <ScrollProgress />
         <StickyHeader />
+        <OfferBanner />
         <div className="relative">
           <Header />
           <main id="main">
@@ -100,6 +101,7 @@ export function HomePage() {
             <Nutrition />
             <WhyVedikCare />
             <HowToUse />
+            <OffersSection />
             <Shop />
           </main>
         </div>

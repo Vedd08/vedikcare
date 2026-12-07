@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
-import { adminFetch, adminJson, ApiError, supabase } from '../../admin/client'
-import { assets, formatPaise } from '../../content/site'
-import './admin.css'
+import { useSearchParams } from 'react-router'
+import { adminFetch, adminJson } from '../../admin/client'
+import { formatPaise } from '../../content/site'
+import { useAdmin } from './context'
+import { AdminPage, TrackButtons } from './ui'
 
 // ── Types (mirror /api/admin/*) ──────────────────────────────────────────────
 type PaymentStatus = 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
@@ -26,6 +27,8 @@ type Row = {
   gstin: string | null
   needs_review: boolean
   credit_note_required: boolean
+  coupon_code: string | null
+  public_token: string
 }
 type ListResponse = {
   rows: Row[]
@@ -51,9 +54,12 @@ type Detail = {
     review_reason: string | null
     courier: string | null
     tracking_no: string | null
+    tracking_url: string | null
     paid_at: string | null
     failure_code: string | null
     post_payment_error: string | null
+    subtotal_paise: number
+    coupon_discount_paise: number
   }
   invoice: { invoice_no: string; is_draft: boolean } | null
   refunds: { refund_id: string; amount_paise: number; status: string; created_at: string }[]
@@ -131,10 +137,8 @@ function Pill({ style, children }: { style: string; children: ReactNode }) {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function AdminOrders() {
-  const navigate = useNavigate()
+  const { notify, handleError, setToPack, setWhatsapp } = useAdmin()
   const [params, setParams] = useSearchParams()
-  const [email, setEmail] = useState<string | null>(null)
-  const [authError, setAuthError] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('all')
   const [chip, setChip] = useState<Chip>('all')
   const [range, setRange] = useState<Range>('7d')
@@ -144,20 +148,7 @@ export default function AdminOrders() {
   const [list, setList] = useState<ListResponse | null>(null)
   const [loadedQs, setLoadedQs] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(params.get('order'))
-  const [toast, setToast] = useState('')
   const searchId = useId()
-
-  // Session guard.
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) navigate('/admin/login', { replace: true })
-      else setEmail(data.session.user.email ?? null)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') navigate('/admin/login', { replace: true })
-    })
-    return () => sub.subscription.unsubscribe()
-  }, [navigate])
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebounced(query.trim()), 300)
@@ -182,32 +173,23 @@ export default function AdminOrders() {
       const data = await adminJson<ListResponse>(`/api/admin/orders?${qs}`)
       setList(data)
       setLoadedQs(qs)
-      setAuthError(null)
+      setToPack(data.stats.toPack)
+      setWhatsapp(data.whatsappEnabled)
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) navigate('/admin/login', { replace: true })
-      else if (err instanceof ApiError && err.status === 403) setAuthError(err.message)
-      else setToast(err instanceof Error ? err.message : 'Could not load orders')
+      handleError(err, 'Could not load orders')
     }
-  }, [qs, navigate])
+  }, [qs, handleError, setToPack, setWhatsapp])
 
   useEffect(() => {
-    if (!email) return
     const t = window.setTimeout(load, 0)
     return () => clearTimeout(t)
-  }, [email, load])
+  }, [load])
 
   // New-order badge + list refresh every 30 s while the tab is visible.
   useEffect(() => {
-    if (!email) return
     const t = window.setInterval(() => document.visibilityState === 'visible' && load(), 30_000)
     return () => clearInterval(t)
-  }, [email, load])
-
-  useEffect(() => {
-    if (!toast) return
-    const t = window.setTimeout(() => setToast(''), 3500)
-    return () => clearTimeout(t)
-  }, [toast])
+  }, [load])
 
   const select = (id: string | null) => {
     setSelected(id)
@@ -226,22 +208,9 @@ export default function AdminOrders() {
       a.click()
       URL.revokeObjectURL(a.href)
     } catch (err) {
-      setToast(err instanceof Error ? err.message : 'Export failed')
+      notify(err instanceof Error ? err.message : 'Export failed')
     }
   }
-
-  if (authError)
-    return (
-      <div className="admin flex min-h-svh items-center justify-center bg-cream p-6 text-ink">
-        <div className="max-w-[440px] rounded-[22px] border border-gold/28 bg-card p-8 text-center">
-          <h1 className="font-display text-[26px] font-extrabold">Not an admin account</h1>
-          <p className="mt-2 text-sm text-body">{authError}. Ask the store owner to add {email ?? 'your email'} to the admin list.</p>
-          <button type="button" className="adm-btn adm-btn-primary mt-5" onClick={() => supabase.auth.signOut()}>
-            Sign out
-          </button>
-        </div>
-      </div>
-    )
 
   const s = list?.stats
   // ≥1280px the detail panel sits beside the table: drop City (it's in the panel) so every
@@ -250,21 +219,12 @@ export default function AdminOrders() {
   const pages = list ? Math.max(1, Math.ceil(list.total / list.pageSize)) : 1
 
   return (
-    <div className="admin flex min-h-svh flex-col bg-cream text-ink lg:flex-row">
-      <title>Orders · VedikCare admin</title>
-      <meta name="robots" content="noindex" />
-
-      <Sidebar badge={s?.toPack ?? 0} email={email} whatsapp={list?.whatsappEnabled ?? false} />
-
-      <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:px-6 lg:py-[26px]">
-        <div className="rounded-xl bg-[#FBE7B8] px-4 py-2 text-[12.5px] font-bold text-[#6B4A06]">TEST MODE — orders and payments here are not real.</div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="m-0 font-display text-[32px] font-extrabold">Orders</h1>
-            <p className="mt-0.5 text-[13px] font-medium text-muted">Guest orders · paid via Razorpay</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5">
+    <div className="flex min-w-0 flex-1 flex-col xl:flex-row">
+      <AdminPage
+        title="Orders"
+        sub="Guest orders · paid via Razorpay"
+        actions={
+          <>
             <label htmlFor={searchId} className="flex h-11 items-center gap-2 rounded-full border border-gold-text/25 bg-card px-3.5">
               <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6E4B30" strokeWidth="2" strokeLinecap="round">
                 <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5" />
@@ -305,8 +265,9 @@ export default function AdminOrders() {
             <button type="button" className="adm-btn adm-btn-primary h-11" onClick={exportCsv}>
               Export CSV
             </button>
-          </div>
-        </div>
+          </>
+        }
+      >
 
         <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
           <Stat k="ORDERS TODAY" v={s ? String(s.ordersToday) : '…'} sub="Paid orders" />
@@ -359,7 +320,7 @@ export default function AdminOrders() {
               <span className="text-xs font-medium text-muted">Abandoned = no payment within 30 minutes. They get no emails and aren’t counted in sales.</span>
             </div>
           )}
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full border-collapse" aria-busy={loading}>
               <thead>
                 <tr>
@@ -376,6 +337,9 @@ export default function AdminOrders() {
                   </th>
                   <th scope="col" className="adm-th">
                     STATUS
+                  </th>
+                  <th scope="col" className={`adm-th ${cityCls}`}>
+                    <span className="sr-only">Track</span>
                   </th>
                 </tr>
               </thead>
@@ -398,6 +362,7 @@ export default function AdminOrders() {
                         <span className="font-bold">{o.name}</span>
                         {o.gstin && <Pill style="ml-1.5 bg-[#EADCC8] text-brown">GST</Pill>}
                         {o.needs_review && <Pill style="ml-1.5 bg-[#FFE2A8] text-[#6B4A06]">Review</Pill>}
+                        {o.coupon_code && <Pill style="ml-1.5 bg-[#E3EFD9] text-veg">{o.coupon_code}</Pill>}
                       </td>
                       <td className={`adm-td !whitespace-normal ${cityCls}`}>
                         {o.city}, {ABBR[o.state] ?? o.state}
@@ -410,12 +375,15 @@ export default function AdminOrders() {
                       <td className="adm-td">
                         <Pill style={st.style}>{st.label}</Pill>
                       </td>
+                      <td className={`adm-td ${cityCls}`}>
+                        <TrackButtons token={o.public_token} orderNo={o.order_no} notify={notify} compact />
+                      </td>
                     </tr>
                   )
                 })}
                 {list && !list.rows.length && (
                   <tr>
-                    <td colSpan={8} className="adm-td py-10 text-center text-muted">
+                    <td colSpan={9} className="adm-td py-10 text-center text-muted">
                       No orders match these filters.
                     </td>
                   </tr>
@@ -439,7 +407,7 @@ export default function AdminOrders() {
             </nav>
           )}
         </div>
-      </div>
+      </AdminPage>
 
       {selected && (
         <OrderPanel
@@ -448,16 +416,13 @@ export default function AdminOrders() {
           whatsapp={list?.whatsappEnabled ?? false}
           onClose={() => select(null)}
           onChanged={(msg) => {
-            setToast(msg)
+            notify(msg)
             load()
           }}
-          onError={setToast}
+          onError={notify}
+          notify={notify}
         />
       )}
-
-      <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2">
-        {toast && <div className="rounded-full bg-cocoa-deep px-5 py-3 text-sm font-bold text-[#FFF3DA] shadow-[0_12px_30px_rgba(0,0,0,.25)]">{toast}</div>}
-      </div>
     </div>
   )
 }
@@ -472,72 +437,15 @@ function Stat({ k, v, sub }: { k: string; v: string; sub: string }) {
   )
 }
 
-const NavIcon = ({ d }: { d: string }) => (
-  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-    <path d={d} />
-  </svg>
-)
-
-function Sidebar({ badge, email, whatsapp }: { badge: number; email: string | null; whatsapp: boolean }) {
-  const soon = [
-    ['Customers', 'M16 20v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6'],
-    ['GST invoices', 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],
-    ['Alerts & settings', 'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M13.7 21a2 2 0 0 1-3.4 0'],
-  ]
-  return (
-    <nav aria-label="Admin" className="flex flex-col gap-1 bg-cocoa-deep px-4 py-4 lg:w-[236px] lg:flex-none lg:py-6">
-      <div className="flex items-center justify-between gap-3 px-1.5 lg:pb-[22px]">
-        <span className="flex items-center gap-2">
-          <img src={assets.logoMark} alt="" width={326} height={220} className="h-[34px] w-auto" />
-          <img src={assets.wordmarkCream} alt="VedikCare" width={559} height={110} className="h-[19px] w-auto" />
-        </span>
-        <button type="button" onClick={() => supabase.auth.signOut()} className="adm-btn !px-3.5 !py-2 bg-[rgba(255,243,218,.1)] text-[#F3E3C8] lg:hidden">
-          Sign out
-        </button>
-      </div>
-      <a href="/admin" aria-current="page" className="adm-nav bg-[rgba(201,150,43,.18)] text-[#FFF3DA] no-underline max-lg:mt-2">
-        <NavIcon d="M6 7h12l-1 13H7zM9 7a3 3 0 0 1 6 0" />
-        Orders
-        {badge > 0 && (
-          <span className="ml-auto rounded-full bg-gold px-2 py-px text-[11px] font-extrabold text-cocoa-deep" aria-label={`${badge} new orders to pack`}>
-            {badge}
-          </span>
-        )}
-      </a>
-      {soon.map(([label, d]) => (
-        <span key={label} aria-disabled="true" className="adm-nav cursor-not-allowed opacity-60 max-lg:hidden">
-          <NavIcon d={d} />
-          {label}
-          <span className="ml-auto text-[10px] font-bold uppercase tracking-[.1em] text-[#D8BF98]">Soon</span>
-        </span>
-      ))}
-      <div className="mt-auto hidden rounded-[14px] bg-[rgba(255,243,218,.06)] p-3.5 text-xs font-medium leading-[1.6] text-[#D8BF98] lg:block">
-        New-order alerts
-        <br />
-        <strong className="text-[#F3E3C8]">Dashboard ✓ · Email ✓</strong>
-        <br />
-        {whatsapp ? 'WhatsApp ✓' : 'WhatsApp — needs Business API'}
-      </div>
-      <div className="mt-3 hidden px-1.5 text-xs text-[#D8BF98] lg:block">
-        <div className="truncate" title={email ?? ''}>
-          {email}
-        </div>
-        <button type="button" onClick={() => supabase.auth.signOut()} className="mt-1.5 cursor-pointer border-0 bg-transparent p-0 text-xs font-bold text-[#E9C46A] underline">
-          Sign out
-        </button>
-      </div>
-    </nav>
-  )
-}
-
 // ── Order detail panel ───────────────────────────────────────────────────────
-function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void }) {
+function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id: string; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void; notify: (m: string) => void }) {
   const [d, setD] = useState<Detail | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [courier, setCourier] = useState('')
   const [tracking, setTracking] = useState('')
+  const [trackingUrl, setTrackingUrl] = useState('')
   const closeRef = useRef<HTMLButtonElement>(null)
-  const ids = { courier: useId(), tracking: useId() }
+  const ids = { courier: useId(), tracking: useId(), trackingUrl: useId() }
 
   const reload = useCallback(async () => {
     try {
@@ -578,7 +486,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string;
     if (!d) return
     act(
       to,
-      () => adminFetch(`/api/admin/orders/${d.order.id}/status`, { method: 'POST', body: JSON.stringify({ to, courier, tracking }) }),
+      () => adminFetch(`/api/admin/orders/${d.order.id}/status`, { method: 'POST', body: JSON.stringify({ to, courier, tracking, trackingUrl: trackingUrl.trim() }) }),
       `${d.order.order_no} marked ${to} — customer emailed`,
     )
   }
@@ -646,6 +554,11 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string;
           <p className="text-sm text-muted">Loading…</p>
         ) : (
           <>
+            <div className="adm-card flex flex-col gap-2.5">
+              <div className="adm-k">CUSTOMER’S ORDER PAGE</div>
+              <TrackButtons token={o.public_token} orderNo={o.order_no} notify={notify} />
+              <p className="m-0 text-[11.5px] font-medium text-muted">Opens exactly what the customer sees: status, tracking and invoice. Share the link on WhatsApp or email.</p>
+            </div>
             {o.needs_review && (
               <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">
                 Needs review — {REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.
@@ -696,6 +609,12 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string;
                 <span>Protein Powder — Choc × {o.qty}</span>
                 <strong className="text-ink">{formatPaise(o.total_paise)}</strong>
               </div>
+              {o.coupon_code && (
+                <div className="mt-1.5 flex justify-between gap-3 text-veg">
+                  <span>Coupon {o.coupon_code}</span>
+                  <span>− {formatPaise(o.coupon_discount_paise)}</span>
+                </div>
+              )}
               <div className="mt-1.5 flex justify-between gap-3">
                 <span>Razorpay</span>
                 <span className="truncate">{o.razorpay_payment_id && o.payment_status !== 'failed' && o.payment_status !== 'abandoned' ? `${o.razorpay_payment_id}${o.payment_method ? ` · ${o.payment_method}` : ''}` : 'not captured'}</span>
@@ -748,6 +667,21 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string;
                     </label>
                     <input id={ids.tracking} required className="adm-inp" placeholder="AWB / tracking number" value={tracking} onChange={(e) => setTracking(e.target.value)} />
                   </div>
+                  <div>
+                    <label htmlFor={ids.trackingUrl} className="mb-1.5 block text-[12.5px] font-bold">
+                      Tracking link <span className="font-medium text-muted">(optional)</span>
+                    </label>
+                    <input
+                      id={ids.trackingUrl}
+                      type="url"
+                      inputMode="url"
+                      className="adm-inp"
+                      placeholder="https://… (from the courier)"
+                      value={trackingUrl}
+                      onChange={(e) => setTrackingUrl(e.target.value)}
+                    />
+                    <p className="m-0 mt-1 text-[11.5px] font-medium text-muted">The customer gets a “Track your parcel” button on their order page and in the email.</p>
+                  </div>
                   <button type="submit" className="adm-btn adm-btn-primary w-full" disabled={!!busy || !courier.trim() || !tracking.trim()}>
                     {busy === 'shipped' ? 'Saving…' : 'Mark as shipped & notify'}
                   </button>
@@ -757,6 +691,14 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError }: { id: string;
                 <>
                   <p className="mb-2.5 mt-0 text-[13px] font-medium text-body">
                     {o.courier} · {o.tracking_no}
+                    {o.tracking_url && (
+                      <>
+                        {' · '}
+                        <a href={o.tracking_url} target="_blank" rel="noopener noreferrer" className="font-bold text-brown">
+                          courier page ↗
+                        </a>
+                      </>
+                    )}
                   </p>
                   <button type="button" className="adm-btn w-full bg-veg text-white" disabled={!!busy} onClick={() => advance('delivered')}>
                     {busy === 'delivered' ? 'Saving…' : 'Mark as delivered'}

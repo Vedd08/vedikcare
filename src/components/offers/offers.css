@@ -1,0 +1,236 @@
+/* Same layer-order pin as admin.css (this file can load in a lazy chunk). */
+@layer theme, base, components, utilities;
+/* Offer cards — one theme per festival. Decorations are CSS gradients (no images). */
+@layer components {
+  .offer-card {
+    --o-bg: linear-gradient(140deg, #3a1b0e, #2b140b);
+    --o-ink: #fff3da;
+    --o-sub: #e3cdaa;
+    --o-accent: #e9c46a;
+    --o-accent-ink: #2b140b;
+    --o-chip: rgba(255, 243, 218, 0.1);
+    --o-chip-line: rgba(233, 196, 106, 0.7);
+    --o-deco: radial-gradient(circle at 88% 12%, rgba(233, 196, 106, 0.28), transparent 42%);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 260px;
+    border-radius: 26px;
+    padding: 26px;
+    background: var(--o-bg);
+    color: var(--o-ink);
+    box-shadow: 0 18px 40px rgba(43, 20, 11, 0.16);
+    transition:
+      transform 0.5s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+      box-shadow 0.5s;
+  }
+  .offer-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 26px 50px rgba(43, 20, 11, 0.22);
+  }
+  .offer-deco {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--o-deco);
+    pointer-events: none;
+  }
+  .offer-badge {
+    display: inline-block;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: var(--o-accent);
+    color: var(--o-accent-ink);
+    font: 800 12px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .offer-eyebrow {
+    font: 800 11px var(--font-sans);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--o-sub);
+  }
+  .offer-title {
+    margin: 0;
+    font: 800 clamp(24px, 2.2vw, 32px) / 1.12 var(--font-display);
+    color: var(--o-ink);
+    text-wrap: balance;
+  }
+  .offer-sub {
+    margin: 0;
+    font: 500 14.5px/1.55 var(--font-sans);
+    color: var(--o-sub);
+    max-width: 44ch;
+  }
+  .offer-code {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    border: 1.5px dashed var(--o-chip-line);
+    background: var(--o-chip);
+    color: var(--o-ink);
+    border-radius: 14px;
+    padding: 9px 12px 9px 14px;
+    cursor: pointer;
+    font: 800 15px var(--font-sans);
+    letter-spacing: 0.12em;
+  }
+  .offer-code-act {
+    border-radius: 999px;
+    background: var(--o-accent);
+    color: var(--o-accent-ink);
+    padding: 4px 9px;
+    font: 800 11px var(--font-sans);
+    letter-spacing: 0.04em;
+  }
+  .offer-cta {
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 18px;
+    background: var(--o-ink);
+    color: var(--o-cta-ink, #2b140b);
+    font: 800 14px var(--font-sans);
+    cursor: pointer;
+  }
+  .offer-cta:hover {
+    filter: brightness(0.95);
+  }
+  .offer-meta {
+    margin: 0;
+    font: 600 12.5px/1.5 var(--font-sans);
+    color: var(--o-sub);
+  }
+  .offer-card :focus-visible {
+    outline: 2px solid var(--o-ink);
+    outline-offset: 3px;
+  }
+
+  .offer-card[data-theme='gold'] {
+    --o-bg: linear-gradient(135deg, #f6dc98, #dcae4c 60%, #c9962b);
+    --o-ink: #2b140b;
+    --o-sub: #4a2416;
+    --o-accent: #4a2416;
+    --o-accent-ink: #fff3da;
+    --o-chip: rgba(255, 251, 246, 0.55);
+    --o-chip-line: rgba(74, 36, 22, 0.55);
+    --o-cta-ink: #fff3da;
+    --o-deco:
+      radial-gradient(circle at 90% 0%, rgba(255, 255, 255, 0.55), transparent 40%),
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.12) 0 2px, transparent 2px 22px);
+  }
+  .offer-card[data-theme='diwali'] {
+    --o-bg: linear-gradient(150deg, #4b0d33, #2c0820 70%);
+    --o-ink: #fff1d6;
+    --o-sub: #f6d7a8;
+    --o-accent: #f7b733;
+    --o-accent-ink: #3b0a2a;
+    --o-chip: rgba(247, 183, 51, 0.12);
+    --o-chip-line: rgba(247, 183, 51, 0.75);
+    --o-cta-ink: #4b0d33;
+    --o-deco:
+      radial-gradient(circle at 86% 88%, rgba(255, 170, 51, 0.55), transparent 18%),
+      radial-gradient(circle at 72% 96%, rgba(255, 140, 40, 0.4), transparent 14%),
+      radial-gradient(circle at 96% 70%, rgba(255, 196, 80, 0.35), transparent 12%),
+      radial-gradient(1.5px 1.5px at 20% 20%, #ffd98a 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 62% 14%, #ffd98a 50%, transparent 51%),
+      radial-gradient(2px 2px at 80% 30%, #ffe7b0 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 40% 8%, #ffd98a 50%, transparent 51%),
+      radial-gradient(circle at 100% 0%, rgba(247, 183, 51, 0.22), transparent 45%);
+  }
+  .offer-card[data-theme='holi'] {
+    --o-bg: #fff8ee;
+    --o-ink: #3b1d10;
+    --o-sub: #5a3b26;
+    --o-accent: #c2185b;
+    --o-accent-ink: #ffffff;
+    --o-chip: rgba(255, 255, 255, 0.8);
+    --o-chip-line: rgba(194, 24, 91, 0.6);
+    --o-cta-ink: #fff8ee;
+    --o-deco:
+      radial-gradient(circle at 100% 0%, rgba(255, 95, 162, 0.55), transparent 32%),
+      radial-gradient(circle at 82% 100%, rgba(76, 141, 255, 0.45), transparent 30%),
+      radial-gradient(circle at 100% 60%, rgba(255, 201, 60, 0.55), transparent 24%),
+      radial-gradient(circle at 58% 108%, rgba(60, 207, 145, 0.45), transparent 22%),
+      radial-gradient(circle at 70% 0%, rgba(160, 90, 255, 0.3), transparent 20%);
+  }
+  .offer-card[data-theme='rakhi'] {
+    --o-bg: linear-gradient(160deg, #fff0d9, #fbd9a8);
+    --o-ink: #4a1206;
+    --o-sub: #6b2a12;
+    --o-accent: #b3202a;
+    --o-accent-ink: #ffffff;
+    --o-chip: rgba(255, 255, 255, 0.7);
+    --o-chip-line: rgba(179, 32, 42, 0.55);
+    --o-cta-ink: #fff0d9;
+    --o-deco:
+      radial-gradient(circle at 86% 22%, #f5b301 0 16px, #b3202a 17px 24px, transparent 25px),
+      radial-gradient(circle at 86% 22%, rgba(245, 179, 1, 0.35), transparent 70px),
+      linear-gradient(170deg, transparent 0 19%, #b3202a 19% 20%, #f5b301 20% 20.6%, transparent 20.6%);
+  }
+  .offer-card[data-theme='navratri'] {
+    --o-bg: linear-gradient(145deg, #8a1660, #5b0d40);
+    --o-ink: #fff0f6;
+    --o-sub: #ffd3e6;
+    --o-accent: #ffb000;
+    --o-accent-ink: #3a0a26;
+    --o-chip: rgba(255, 176, 0, 0.12);
+    --o-chip-line: rgba(255, 176, 0, 0.75);
+    --o-cta-ink: #5b0d40;
+    --o-deco:
+      radial-gradient(circle at 100% 100%, rgba(255, 176, 0, 0.35), transparent 40%),
+      repeating-conic-gradient(from 45deg at 100% 0%, rgba(255, 255, 255, 0.07) 0 10deg, transparent 10deg 20deg);
+  }
+  .offer-card[data-theme='christmas'] {
+    --o-bg: linear-gradient(150deg, #145a40, #0d3b2b);
+    --o-ink: #f4fff8;
+    --o-sub: #cfe9da;
+    --o-accent: #d7263d;
+    --o-accent-ink: #ffffff;
+    --o-chip: rgba(255, 255, 255, 0.08);
+    --o-chip-line: rgba(255, 255, 255, 0.6);
+    --o-cta-ink: #0d3b2b;
+    --o-deco:
+      radial-gradient(2px 2px at 12% 18%, #fff 50%, transparent 51%),
+      radial-gradient(2.5px 2.5px at 34% 8%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 58% 22%, #fff 50%, transparent 51%),
+      radial-gradient(3px 3px at 78% 12%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 92% 34%, #fff 50%, transparent 51%),
+      radial-gradient(2px 2px at 70% 44%, rgba(255, 255, 255, 0.7) 50%, transparent 51%),
+      radial-gradient(circle at 100% 100%, rgba(215, 38, 61, 0.4), transparent 38%);
+  }
+  .offer-card[data-theme='newyear'] {
+    --o-bg: linear-gradient(150deg, #1d2b5c, #0f1631);
+    --o-ink: #f7f2e4;
+    --o-sub: #d6cdb4;
+    --o-accent: #e9c46a;
+    --o-accent-ink: #0f1631;
+    --o-chip: rgba(233, 196, 106, 0.1);
+    --o-chip-line: rgba(233, 196, 106, 0.75);
+    --o-cta-ink: #0f1631;
+    --o-deco:
+      radial-gradient(3px 6px at 70% 14%, #e9c46a 50%, transparent 51%),
+      radial-gradient(3px 3px at 84% 26%, #f28dc0 50%, transparent 51%),
+      radial-gradient(5px 3px at 92% 10%, #7fd0ff 50%, transparent 51%),
+      radial-gradient(3px 3px at 60% 30%, #e9c46a 50%, transparent 51%),
+      radial-gradient(4px 2px at 78% 44%, #f7f2e4 50%, transparent 51%),
+      radial-gradient(circle at 100% 0%, rgba(233, 196, 106, 0.3), transparent 45%);
+  }
+  .offer-card[data-theme='cocoa'] {
+    --o-cta-ink: #2b140b;
+  }
+
+  /* Top announcement banner */
+  .offer-banner {
+    background: var(--o-bg, #2b140b);
+    color: var(--o-ink, #fff3da);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .offer-card,
+    .offer-card:hover {
+      transition: none;
+      transform: none;
+    }
+  }
+}

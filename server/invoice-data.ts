@@ -67,8 +67,11 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
   const seller = site.company.marketedBy
 
   // GST: product and shipping are split separately (shipping GST treatment is a CA question —
-  // until answered it follows the product rate).
-  const product: GstSplit | null = rateBp === null ? null : splitInclusive(order.subtotal_paise, rateBp, pos)
+  // until answered it follows the product rate). A coupon shown on the invoice is a discount at
+  // the time of supply, so it reduces the product's taxable value (GST is on what was paid).
+  const coupon = order.coupon_discount_paise ?? 0
+  const productPaid = order.subtotal_paise - coupon
+  const product: GstSplit | null = rateBp === null ? null : splitInclusive(productPaid, rateBp, pos)
   const ship: GstSplit | null = rateBp === null || order.shipping_paise === 0 ? null : splitInclusive(order.shipping_paise, rateBp, pos)
   const sum = (k: 'taxablePaise' | 'cgstPaise' | 'sgstPaise' | 'igstPaise') => (product ? product[k] + (ship ? ship[k] : 0) : null)
   const taxable = sum('taxablePaise')
@@ -83,14 +86,14 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
   const rows: InvoiceData['rows'] = [
     {
       description: `${site.product.name} — Chocolate`,
-      detail: 'Box of 28 sachets × 36 g (1,008 g)',
+      detail: coupon > 0 ? `Box of 28 sachets × 36 g (1,008 g) · coupon ${order.coupon_code}` : 'Box of 28 sachets × 36 g (1,008 g)',
       hsn: maybe(config.gst.hsn, '[HSN]'),
       qty: String(order.qty),
       mrp: amt(order.unit_mrp_paise * order.qty),
-      discount: amt(order.discount_paise),
+      discount: amt(order.discount_paise + coupon),
       taxable: product ? amt(product.taxablePaise) : { pending: '[calc]' },
       gst: rateCell,
-      total: amt(order.subtotal_paise),
+      total: amt(productPaid),
     },
   ]
   if (order.shipping_paise > 0) {
@@ -112,6 +115,7 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
   const totals: InvoiceData['totals'] = [
     { label: 'MRP', value: rs(order.unit_mrp_paise * order.qty) },
     { label: `Discount (${Math.round((order.discount_paise / (order.unit_mrp_paise * order.qty)) * 100)}%)`, value: `− ${rs(order.discount_paise)}` },
+    ...(coupon > 0 ? [{ label: `Coupon ${order.coupon_code}`, value: `− ${rs(coupon)}` }] : []),
     { label: 'Taxable value', value: calc(taxable) },
     ...(intra
       ? [
