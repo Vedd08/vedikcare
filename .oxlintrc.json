@@ -7,7 +7,7 @@
   },
   "overrides": [
     {
-      "files": ["server/**", "api/**", "scripts/**", "tests/**"],
+      "files": ["server/**", "api/**", "routes/**", "scripts/**", "tests/**"],
       "rules": { "react/only-export-components": "off" }
     }
   ]

@@ -19,6 +19,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["api", "server", "scripts", "tests/unit"],
+  "include": ["api", "routes", "server", "scripts", "tests/unit"],
   "exclude": ["server/dev-api.ts"]
 }

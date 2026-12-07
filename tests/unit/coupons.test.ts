@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOrderNo } from '../../api/order/lookup'
+import { normalizeOrderNo } from '../../routes/order/lookup'
 import { summarize, type DashRow } from '../../server/admin-dashboard'
 import type { Config } from '../../server/config'
 import { buildInvoiceData } from '../../server/invoice-data'

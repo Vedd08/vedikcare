@@ -23,6 +23,12 @@ npm run lint      # oxlint
 npm test          # unit tests (database tests run when local Supabase is up)
 ```
 
+**API layout.** Handlers live in `routes/**` (file-based: `routes/order/[token]/invoice.ts` serves
+`/api/order/:token/invoice`). Vercel's Hobby plan allows only 12 functions per deployment, so `api/router.ts` is the
+single function: `vercel.json` rewrites `/api/*` to it and [server/router.ts](server/router.ts) dispatches. A new route
+needs its file under `routes/` **and** a line in `server/router.ts` (a unit test fails if one is missing). Don't add
+other files to `api/`.
+
 ### Local backend (orders, invoices, emails, admin) — no cloud accounts needed
 
 Requires Docker Desktop (running).
@@ -49,20 +55,20 @@ npm run dev
 Set `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` in `.env` (test keys, `rzp_test_…`). The browser never sees the secret:
 the public key id is returned by the create call, so there is no `VITE_` copy to keep in sync.
 
-1. `POST /api/orders/create` ([api/orders/create.ts](api/orders/create.ts)): re-validates the checkout form, saves the
+1. `POST /api/orders/create` ([api/orders/create.ts](routes/orders/create.ts)): re-validates the checkout form, saves the
    order with amounts computed on the server, creates the Razorpay order (`receipt` = our order number).
 2. The checkout page loads `checkout.js` on demand ([src/lib/razorpay.ts](src/lib/razorpay.ts)) and opens the modal.
    Closing it or a failed payment shows a message; “Pay” again reuses the same order.
-3. `POST /api/orders/verify` ([api/orders/verify.ts](api/orders/verify.ts)): checks
+3. `POST /api/orders/verify` ([api/orders/verify.ts](routes/orders/verify.ts)): checks
    `HMAC-SHA256(order_id|payment_id, secret)` (400 on mismatch, never marked paid), fetches the payment, then
    `mark_order_paid` → invoice PDF → emails.
 
-4. `POST /api/razorpay/webhook` ([api/razorpay/webhook.ts](api/razorpay/webhook.ts)): Razorpay → us, so a payment
+4. `POST /api/razorpay/webhook` ([api/razorpay/webhook.ts](routes/razorpay/webhook.ts)): Razorpay → us, so a payment
    counts even if the customer closes the window before step 3. Signature = `HMAC-SHA256(raw body,
    RAZORPAY_WEBHOOK_SECRET)`; each `x-razorpay-event-id` runs once; same database rules as verify. Handles
    `payment.authorized|captured|failed`, `order.paid`, `refund.created|processed|failed`.
 5. `/order/:token` ([src/pages/OrderStatusPage.tsx](src/pages/OrderStatusPage.tsx), data from
-   [api/order/[token]](api/order/[token]/index.ts)): checkout lands here after paying, and every email links here.
+   [api/order/[token]](routes/order/[token]/index.ts)): checkout lands here after paying, and every email links here.
    Status timeline, summary, masked contact details; the invoice downloads via `/api/order/:token/invoice` (fresh
    signed URL each click).
 

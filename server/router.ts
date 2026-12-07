@@ -1,0 +1,102 @@
+/**
+ * One entry point for every /api route.
+ *
+ * Vercel's Hobby plan allows at most 12 functions per deployment, and each file under api/
+ * is one function. So the handlers live in routes/** (same file-based layout: [param] segments,
+ * index.ts = the folder's path) and api/router.ts is the only function: vercel.json rewrites
+ * /api/:path* to it, and it dispatches here. The local dev server (server/dev-api.ts) uses this
+ * same table, so local and production routing can't drift apart.
+ *
+ * Imports are static on purpose: Vercel bundles only the files it can trace from api/router.ts.
+ * Adding a route = add the file under routes/ and a line below (tests/unit/router.test.ts fails
+ * if a file is missing from the table).
+ */
+import * as adminCouponsId from '../routes/admin/coupons/[id]'
+import * as adminCoupons from '../routes/admin/coupons/index'
+import * as adminDashboard from '../routes/admin/dashboard'
+import * as adminExport from '../routes/admin/export'
+import * as adminOffersId from '../routes/admin/offers/[id]'
+import * as adminOffers from '../routes/admin/offers/index'
+import * as adminOrderInvoice from '../routes/admin/orders/[id]/invoice'
+import * as adminOrder from '../routes/admin/orders/[id]/index'
+import * as adminOrderResend from '../routes/admin/orders/[id]/resend'
+import * as adminOrderStatus from '../routes/admin/orders/[id]/status'
+import * as adminOrders from '../routes/admin/orders/index'
+import * as couponsValidate from '../routes/coupons/validate'
+import * as cronMaintenance from '../routes/cron/maintenance'
+import * as offers from '../routes/offers/index'
+import * as orderToken from '../routes/order/[token]/index'
+import * as orderTokenInvoice from '../routes/order/[token]/invoice'
+import * as orderLookup from '../routes/order/lookup'
+import * as ordersCreate from '../routes/orders/create'
+import * as ordersVerify from '../routes/orders/verify'
+import * as pincode from '../routes/pincode/[pin]'
+import * as razorpayWebhook from '../routes/razorpay/webhook'
+
+type Handler = (request: Request) => Promise<Response> | Response
+type RouteModule = Partial<Record<string, unknown>>
+
+/** Route pattern (path under /api, as in routes/**) → its module. */
+export const ROUTES: Record<string, RouteModule> = {
+  'admin/coupons': adminCoupons,
+  'admin/coupons/[id]': adminCouponsId,
+  'admin/dashboard': adminDashboard,
+  'admin/export': adminExport,
+  'admin/offers': adminOffers,
+  'admin/offers/[id]': adminOffersId,
+  'admin/orders': adminOrders,
+  'admin/orders/[id]': adminOrder,
+  'admin/orders/[id]/invoice': adminOrderInvoice,
+  'admin/orders/[id]/resend': adminOrderResend,
+  'admin/orders/[id]/status': adminOrderStatus,
+  'coupons/validate': couponsValidate,
+  'cron/maintenance': cronMaintenance,
+  offers: offers,
+  'order/[token]': orderToken,
+  'order/[token]/invoice': orderTokenInvoice,
+  'order/lookup': orderLookup,
+  'orders/create': ordersCreate,
+  'orders/verify': ordersVerify,
+  'pincode/[pin]': pincode,
+  'razorpay/webhook': razorpayWebhook,
+}
+
+const isParam = (p: string) => p.startsWith('[')
+
+// Static segments win over [param] segments (order/lookup before order/[token]).
+const TABLE = Object.entries(ROUTES)
+  .map(([pattern, mod]) => ({ pattern, parts: pattern.split('/'), mod }))
+  .sort((a, b) => a.parts.filter(isParam).length - b.parts.filter(isParam).length)
+
+/** The route for a path under /api (e.g. "order/VC-1/invoice"), or undefined. */
+export function matchRoute(path: string) {
+  const segs = path.split('/').filter(Boolean)
+  return TABLE.find((r) => r.parts.length === segs.length && r.parts.every((p, i) => isParam(p) || p === segs[i]))
+}
+
+/**
+ * The /api path a request is for. Behind the rewrite Vercel passes it as ?__route=; the
+ * pathname is the fallback (local dev, or a platform that keeps the original URL).
+ */
+export function routePath(url: URL) {
+  const fromRewrite = url.searchParams.get('__route')
+  return (fromRewrite ?? url.pathname.replace(/^\/api\/?/, '')).replace(/^\/+|\/+$/g, '')
+}
+
+export async function dispatch(request: Request): Promise<Response> {
+  const url = new URL(request.url)
+  const path = routePath(url)
+  const route = matchRoute(path)
+  if (!route) return Response.json({ error: 'Not found' }, { status: 404 })
+  const handler = route.mod[request.method] as Handler | undefined
+  if (typeof handler !== 'function') return Response.json({ error: 'Method not allowed' }, { status: 405 })
+
+  // Hand the handler the URL it would have had as its own function: /api/<path>?<query>,
+  // so pathSegment()/lastSegment() and query parsing work unchanged.
+  url.searchParams.delete('__route')
+  url.pathname = `/api/${path}`
+  const hasBody = request.method !== 'GET' && request.method !== 'HEAD'
+  // Raw bytes, untouched: the Razorpay webhook verifies its signature over the exact body.
+  const body = hasBody ? await request.arrayBuffer() : undefined
+  return handler(new Request(url, { method: request.method, headers: request.headers, body: body && body.byteLength ? body : undefined }))
+}
