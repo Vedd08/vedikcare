@@ -98,6 +98,15 @@ export async function listOrders(p: ListParams) {
   }
 }
 
+/**
+ * Unpaid orders older than 30 minutes → Abandoned. The daily cron does this too; running it when an
+ * admin page loads keeps the lists and counts current between cron runs. Never blocks the page.
+ */
+export async function abandonStaleOrders() {
+  const r = await db().rpc('abandon_stale_orders', { p_minutes: 30 })
+  if (r.error) console.warn('abandon_stale_orders failed:', r.error.message)
+}
+
 /** Start of today in IST as an ISO instant. */
 export function istStartOfDay(now = new Date()) {
   const ist = new Date(now.getTime() + 330 * 60_000)

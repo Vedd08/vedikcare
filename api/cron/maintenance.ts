@@ -3,7 +3,9 @@ import { json, log } from '../../server/http'
 import { runPostPayment } from '../../server/orders'
 
 /**
- * GET /api/cron/maintenance — Vercel Cron, every 10 minutes (vercel.json).
+ * GET /api/cron/maintenance — Vercel Cron, once a day at 03:00 IST (vercel.json; the Hobby plan allows
+ * daily jobs only — on Pro it can go back to every 10 minutes).
+ * Between runs, the admin pages mark stale unpaid orders Abandoned themselves (server/admin-orders.ts).
  *  1. unpaid orders older than 30 min → Abandoned (no emails are sent to them)
  *  2. retry post-payment steps (invoice PDF, emails) that failed or never ran
  *  3. purge old rate-limit rows
