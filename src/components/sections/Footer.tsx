@@ -4,7 +4,7 @@ import { assets, site } from '../../content/site'
 import { Img } from '../ui/Img'
 import { SiteLink } from '../ui/SiteLink'
 import { Swoosh } from '../ui/Swoosh'
-import { emailHref, whatsappHref } from '../../lib/contact'
+import { emailAltHref, emailHref, whatsappHref } from '../../lib/contact'
 import './footer.css'
 
 const { footer, company, contact, socials, policies } = site
@@ -165,6 +165,7 @@ export function Footer() {
             <div className="flex flex-col items-start">
               <span className={colTitle}>{footer.columns.contactTitle}</span>
               <FooterLink href={emailHref}>{contact.email}</FooterLink>
+              <FooterLink href={emailAltHref}>{contact.emailAlt}</FooterLink>
               <FooterLink href={whatsappHref}>{contact.phone}</FooterLink>
               <span className="py-1.5 text-[15px] font-medium text-[#E3CDAA]">{contact.city}</span>
             </div>

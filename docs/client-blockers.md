@@ -52,7 +52,7 @@ Switching to real payments needs, in order:
 | 15 | **Production domain** | Placeholder in `site.seo.siteUrl`; needed for canonical/OG URLs and the Resend sending domain |
 | 16 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
 | 17 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
-| 18 | **Client email, phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact` / `site.socials` (shown in the footer and on `/contact`, which link them once filled in) |
+| 18 | **Phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact.phone` / `site.socials`. Emails supplied 8 Dec 2026: contact@vedikcare.in (main, also on invoices) and info.vedikcare@gmail.com; contact person Sakshi Singla, Founder |
 | 18a | **Inbox for contact-form messages** | `CONTACT_EMAILS` (falls back to `ADMIN_ALERT_EMAILS`); with neither set the form says it is unavailable rather than dropping messages |
 | 18b | **Support hours** for `/contact` | None shown. (The founder story for `/about` was supplied on 8 Dec 2026 and is live.) |
 | 18c | **Founder story — diabetes wording**: the story mentions diabetes awareness and "people managing diabetes" as the founder's motivation. FSSAI rules bar implying a food helps manage a disease. Is the client comfortable with this wording? | Published as supplied; it never says the product helps with diabetes |

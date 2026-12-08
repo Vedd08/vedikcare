@@ -311,11 +311,15 @@ export const site = {
   },
 
   /*
-   * Client details — placeholders until the client supplies them.
-   * TODO: replace email, phone/WhatsApp and social URLs with the client's real details.
+   * Client details (emails and contact person supplied 8 Dec 2026).
+   * TODO: phone/WhatsApp number and social URLs are still placeholders.
    */
   contact: {
-    email: '[CLIENT EMAIL]',
+    /** Main address: invoices, footer, Contact page. */
+    email: 'contact@vedikcare.in',
+    /** Second address, shown beside the main one on the Contact page and in the footer. */
+    emailAlt: 'info.vedikcare@gmail.com',
+    person: { name: 'Sakshi Singla', role: 'Founder, VedikCare' },
     phone: '[PHONE / WHATSAPP]',
     city: 'Surat, Gujarat',
   },

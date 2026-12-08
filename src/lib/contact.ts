@@ -7,6 +7,7 @@ export const isPlaceholder = (v: string) => v.startsWith('[') || v === '#' || v 
 
 /** mailto: link, or undefined while the email is a placeholder. */
 export const emailHref = isPlaceholder(contact.email) ? undefined : `mailto:${contact.email}`
+export const emailAltHref = isPlaceholder(contact.emailAlt) ? undefined : `mailto:${contact.emailAlt}`
 
 const phoneDigits = contact.phone.replace(/\D/g, '')
 const intlPhone = phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits

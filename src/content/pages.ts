@@ -268,6 +268,7 @@ export const pages = {
     },
     channels: {
       email: 'Email us',
+      person: 'Your contact',
       phone: 'Call or WhatsApp',
       address: 'Registered office',
       track: { title: 'Where’s my order?', text: 'Find your order with its number and your email or mobile.', cta: 'Track order →' },

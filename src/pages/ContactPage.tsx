@@ -6,7 +6,7 @@ import { PageIntro, RevealSection } from '../components/pages/PageParts'
 import { SiteLink } from '../components/ui/SiteLink'
 import { pages } from '../content/pages'
 import { site } from '../content/site'
-import { emailHref, telHref, whatsappHref } from '../lib/contact'
+import { emailAltHref, emailHref, telHref, whatsappHref } from '../lib/contact'
 import { CONTACT_TOPICS, contactFieldErrors, contactSchema, type ContactField } from '../shared/contact'
 import './checkout.css'
 
@@ -61,13 +61,23 @@ export default function ContactPage() {
           <div className="flex flex-col gap-8">
             <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
               <Channel icon={paths.mail} label={page.channels.email} delay={0.1}>
-                {emailHref ? (
-                  <a href={emailHref} className={valueLink}>
-                    {contact.email}
-                  </a>
-                ) : (
-                  contact.email
-                )}
+                <span className="flex flex-col gap-1">
+                  {[
+                    [contact.email, emailHref],
+                    [contact.emailAlt, emailAltHref],
+                  ].map(([address, href]) =>
+                    href ? (
+                      <a key={address} href={href} className={`${valueLink} self-start`}>
+                        {address}
+                      </a>
+                    ) : (
+                      <span key={address}>{address}</span>
+                    ),
+                  )}
+                </span>
+                <span className="mt-2 block text-[13.5px] font-medium text-body">
+                  {page.channels.person}: <strong className="font-bold text-ink">{contact.person.name}</strong>, {contact.person.role}
+                </span>
               </Channel>
               <Channel icon={paths.phone} label={page.channels.phone} delay={0.18}>
                 {telHref ? (
