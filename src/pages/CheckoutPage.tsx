@@ -65,9 +65,11 @@ export default function CheckoutPage() {
   const clearCart = useCart((s) => s.clear)
   const navigate = useNavigate()
   const openCart = useUi((s) => s.openCart)
-  const [{ form: initialForm, wantsGst: initialGst }] = useState(loadDraft)
+  const [{ form: initialForm }] = useState(loadDraft)
   const [form, setForm] = useState<Form>(initialForm)
-  const [wantsGst, setWantsGst] = useState(initialGst)
+  // The "GST invoice for my business" option is off the checkout: every order is a B2C
+  // invoice (no GSTIN). The schema and server still support it if it comes back.
+  const wantsGst = false
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({})
   const [touched, setTouched] = useState<Partial<Record<CheckoutField, boolean>>>({})
   const [lookup, setLookup] = useState<{ pin: string; state: PinState }>({ pin: '', state: 'idle' })
@@ -370,54 +372,6 @@ export default function CheckoutPage() {
                   )}
                 </Field>
               </div>
-
-              <label className="mt-5 flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={wantsGst}
-                  onChange={(e) => {
-                    setWantsGst(e.target.checked)
-                    if (!e.target.checked) setErrors((er) => ({ ...er, gstin: undefined, businessName: undefined }))
-                  }}
-                  className="mt-0.5 size-5 accent-brown"
-                />
-                <span>
-                  <span className="block text-sm font-bold">I need a GST invoice for my business</span>
-                  <span className="co-hint mt-0.5 block">Add your GSTIN to claim input tax credit. Everyone gets a tax invoice by email.</span>
-                </span>
-              </label>
-              {wantsGst && (
-                <div className="co-rise mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <Field id="gstin" label="GSTIN" error={errors.gstin}>
-                    {(a) => (
-                      <input
-                        {...a}
-                        name="gstin"
-                        autoComplete="off"
-                        spellCheck={false}
-                        placeholder="15-character GSTIN"
-                        className="co-inp uppercase"
-                        value={form.gstin}
-                        onChange={(e) => set('gstin', e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, 15))}
-                        onBlur={() => blur('gstin')}
-                      />
-                    )}
-                  </Field>
-                  <Field id="businessName" label="Registered business name" error={errors.businessName}>
-                    {(a) => (
-                      <input
-                        {...a}
-                        name="businessName"
-                        autoComplete="organization"
-                        className="co-inp"
-                        value={form.businessName}
-                        onChange={(e) => set('businessName', e.target.value)}
-                        onBlur={() => blur('businessName')}
-                      />
-                    )}
-                  </Field>
-                </div>
-              )}
             </section>
 
             {/* 3 · Payment */}
