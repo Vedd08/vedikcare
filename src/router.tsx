@@ -8,6 +8,9 @@ const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage'))
 const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+const ShopPage = lazy(() => import('./pages/ShopPage'))
+const ContactPage = lazy(() => import('./pages/ContactPage'))
 const AdminShell = lazy(() => import('./pages/admin/AdminShell'))
 const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'))
 const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
@@ -54,6 +57,8 @@ export function AppRouter() {
       <Routes>
         <Route element={<RootLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/about" element={lazyEl(<AboutPage />)} />
+          <Route path="/shop" element={lazyEl(<ShopPage />)} />
           <Route path="/home" element={<ToHome />} />
           <Route path="/protein-powder" element={<ToHome />} />
           <Route
@@ -88,7 +93,7 @@ export function AppRouter() {
               </Suspense>
             }
           />
-          <Route path={site.policies.contact} element={placeholder('Contact us', policyNote)} />
+          <Route path={site.policies.contact} element={lazyEl(<ContactPage />)} />
           <Route path={site.policies.shipping} element={placeholder('Shipping policy', policyNote)} />
           <Route path={site.policies.refund} element={placeholder('Refund & cancellation policy', policyNote)} />
           <Route path={site.policies.privacy} element={placeholder('Privacy policy', policyNote)} />

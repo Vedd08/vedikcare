@@ -12,10 +12,12 @@ type Props = {
   /** Tailwind size/leading classes for the h2. */
   sizeClass?: string
   className?: string
+  /** h1 when the section opens a page (the Shop page), else h2. */
+  as?: 'h1' | 'h2'
 }
 
 /**
- * Eyebrow + H2 with masked line-rise (+100ms per line) + gold swoosh draw.
+ * Eyebrow + heading (h2, or h1 via `as`) with masked line-rise (+100ms per line) + gold swoosh draw.
  * Animates when an ancestor section gets `.is-in` (useSectionReveal).
  */
 export function SectionHeading({
@@ -27,6 +29,7 @@ export function SectionHeading({
   tone = 'light',
   sizeClass = 'text-[clamp(38px,4vw,60px)] leading-[1.06]',
   className = '',
+  as: Tag = 'h2',
 }: Props) {
   const dark = tone === 'dark'
   const all = accent ? [...lines, accent] : lines
@@ -35,7 +38,7 @@ export function SectionHeading({
       <p data-reveal="up" className={`eyebrow mb-3.5 ${dark ? 'text-gold-light' : 'text-gold-text'}`}>
         {eyebrow}
       </p>
-      <h2 id={id} className={`m-0 font-display font-extrabold ${sizeClass} ${dark ? 'text-[#FFF3DA]' : 'text-ink'}`}>
+      <Tag id={id} className={`m-0 font-display font-extrabold ${sizeClass} ${dark ? 'text-[#FFF3DA]' : 'text-ink'}`}>
         {all.map((line, i) => {
           const isAccent = accent !== undefined && i === all.length - 1
           return (
@@ -49,7 +52,7 @@ export function SectionHeading({
             </span>
           )
         })}
-      </h2>
+      </Tag>
       <Swoosh className={`mt-2 ${align === 'center' ? 'mx-auto' : ''}`} />
     </div>
   )

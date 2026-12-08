@@ -5,6 +5,8 @@ import { useUi } from '../../store/ui'
 import { ButtonLink } from '../ui/Button'
 import { Logo } from '../ui/Logo'
 import { SiteLink } from '../ui/SiteLink'
+import { TruckIcon } from '../ui/TruckIcon'
+import { MobileNav } from './MobileNav'
 
 /** Cart icon button with the count badge (re-pops whenever the count changes). */
 export function CartButton() {
@@ -73,7 +75,7 @@ export function StickyHeader({ alwaysVisible = false }: { alwaysVisible?: boolea
       inert={!visible}
       aria-hidden={!visible || undefined}
     >
-      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-6 px-[6%]">
+      <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-4 px-[6%] sm:gap-6">
         <SiteLink href={alwaysVisible ? '/' : '#top'} aria-label={`${site.brand.name} home`} className="flex items-center no-underline">
           <Logo markClass="h-[38px]" wordClass="h-[21px]" />
         </SiteLink>
@@ -81,24 +83,26 @@ export function StickyHeader({ alwaysVisible = false }: { alwaysVisible?: boolea
           <ul className="m-0 flex list-none gap-[34px] p-0">
             {site.nav.map((l) => (
               <li key={l.href}>
-                <SiteLink href={l.href} className="text-sm font-semibold text-body no-underline hover:text-cocoa-deep">
+                <SiteLink
+                  href={l.href}
+                  className="relative text-sm font-semibold text-body no-underline hover:text-cocoa-deep aria-[current=page]:text-cocoa-deep aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-1.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:rounded-full aria-[current=page]:after:bg-gold"
+                >
                   {l.label}
                 </SiteLink>
               </li>
             ))}
           </ul>
         </nav>
-        <div className="flex items-center gap-3.5">
+        <div className="flex items-center gap-2.5 sm:gap-3.5">
           <SiteLink href={site.trackOrder.href} className="hidden items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-body no-underline hover:text-cocoa-deep md:flex">
-            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
-            </svg>
+            <TruckIcon />
             {site.trackOrder.label}
           </SiteLink>
           <CartButton />
           <ButtonLink href={site.navCta.href} size="sm" className="!px-[22px] !py-3 max-sm:hidden">
             {site.navCta.label}
           </ButtonLink>
+          <MobileNav className="lg:hidden" />
         </div>
       </div>
     </header>

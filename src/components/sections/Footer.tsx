@@ -4,6 +4,7 @@ import { assets, site } from '../../content/site'
 import { Img } from '../ui/Img'
 import { SiteLink } from '../ui/SiteLink'
 import { Swoosh } from '../ui/Swoosh'
+import { emailHref, whatsappHref } from '../../lib/contact'
 import './footer.css'
 
 const { footer, company, contact, socials, policies } = site
@@ -26,10 +27,6 @@ function isValidContact(value: string) {
   return /^(?:\+?91)?[6-9]\d{9}$/.test(v.replace(/[\s-]/g, ''))
 }
 
-const isPlaceholder = (v: string) => v.startsWith('[') || v === '#' || v === ''
-const emailHref = isPlaceholder(contact.email) ? undefined : `mailto:${contact.email}`
-const phoneDigits = contact.phone.replace(/\D/g, '')
-const whatsappHref = phoneDigits.length >= 10 ? `https://wa.me/${phoneDigits.length === 10 ? `91${phoneDigits}` : phoneDigits}` : undefined
 
 const icons: Record<(typeof socials)[number]['id'], string> = {
   instagram: 'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17.5 6.5h.01',

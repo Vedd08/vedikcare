@@ -17,9 +17,10 @@ const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 
 /**
  * Shop: 3 sachets fan out on enter (and float with scroll), price × quantity (the amounts tick
- * when it changes), Add to cart / Buy now wired to the cart store.
+ * when it changes), Add to cart / Buy now wired to the cart store. The homepage section, and
+ * with `page` the top of /shop (h1 heading, less top space).
  */
-export function Shop() {
+export function Shop({ page = false }: { page?: boolean }) {
   const root = useRef<HTMLElement>(null)
   const [qty, setQty] = useState(1)
   // The price ticks only after the visitor changes the quantity (not on first render).
@@ -60,7 +61,7 @@ export function Shop() {
   }
 
   return (
-    <section ref={root} id={shop.id} aria-labelledby="h-shop" className="relative overflow-hidden bg-cream pb-24 pt-20 md:pb-[130px] md:pt-[120px]">
+    <section ref={root} id={shop.id} aria-labelledby="h-shop" className={`relative overflow-hidden bg-cream ${page ? 'pb-20 pt-6 md:pb-24 md:pt-10' : 'pb-24 pt-20 md:pb-[130px] md:pt-[120px]'}`}>
       <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-10 px-[6%] lg:flex-row lg:gap-[60px]">
         {/* Fanned sachets */}
         <div data-parallax="48" className="relative aspect-[1/.85] w-full max-w-[620px] lg:flex-[1_1_460px]">
@@ -94,6 +95,7 @@ export function Shop() {
         {/* Product info */}
         <div className="w-full max-w-[560px] lg:flex-[1_1_440px]">
           <SectionHeading
+            as={page ? 'h1' : 'h2'}
             id="h-shop"
             eyebrow={shop.eyebrow}
             lines={shop.titleLines}

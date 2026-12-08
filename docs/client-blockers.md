@@ -14,8 +14,8 @@ Switching to real payments needs, in order:
    `GST_RATE`, `INVOICE_PREFIX`, `SITE_URL`. The server refuses live mode with a test key or missing GST details.
 3. **Live webhook:** Razorpay (live mode) → Webhooks → Add `https://<domain>/api/razorpay/webhook` with the events listed
    in `.env.example`; put the secret in `RAZORPAY_WEBHOOK_SECRET`.
-4. **Policy pages:** replace the placeholders at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`,
-   `/contact` with the client's text (Razorpay checks these during activation).
+4. **Policy pages:** replace the placeholders at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`
+   with the client's text (Razorpay checks these during activation). `/contact` is built; it needs item 18's details.
 5. **Smoke test:** one real ₹ order on the live site, then refund it from the Razorpay dashboard and confirm the order shows
    "Refunded — credit note required" in `/admin`.
 
@@ -41,7 +41,7 @@ Switching to real payments needs, in order:
 | 10 | **Shipping fee** (flat, free above a threshold, or courier-based) and courier partner | One config value `SHIPPING_PAISE` (unset = "To be confirmed"); adding a fee is a one-line change |
 | 11 | **Courier serviceability** by pincode | Checkout only fills city/state from India Post and never says "Delivery available" (`COURIER_SERVICEABILITY = false`) |
 | 12 | **Monthly hosting cost** — Vercel Pro ($20) + Supabase Pro ($25) at launch; Resend free to start | Developing against a local Supabase until approved |
-| 13 | **Policy pages**: Privacy (must cover data collected under India's DPDP Act), Terms, Refund & cancellation, Shipping, Contact | Placeholder pages at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`, `/contact`; Razorpay requires them before live activation |
+| 13 | **Policy pages**: Privacy (must cover data collected under India's DPDP Act, including contact-form messages), Terms, Refund & cancellation, Shipping | Placeholder pages at `/privacy-policy`, `/terms`, `/refund-policy`, `/shipping-policy`; Razorpay requires them before live activation. `/contact` is built (details, message form, company info) |
 | 13a | **Coupon rules**: may coupons stack with the 20% launch price, and is there a maximum discount the client never wants to exceed? | Coupons stack with the launch price; the admin sets each coupon's cap. Percent coupons are limited to 90% |
 
 ## Accounts & details to supply
@@ -52,7 +52,10 @@ Switching to real payments needs, in order:
 | 15 | **Production domain** | Placeholder in `site.seo.siteUrl`; needed for canonical/OG URLs and the Resend sending domain |
 | 16 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
 | 17 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
-| 18 | **Client email, phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact` / `site.socials` |
+| 18 | **Client email, phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact` / `site.socials` (shown in the footer and on `/contact`, which link them once filled in) |
+| 18a | **Inbox for contact-form messages** | `CONTACT_EMAILS` (falls back to `ADMIN_ALERT_EMAILS`); with neither set the form says it is unavailable rather than dropping messages |
+| 18b | **Support hours** for `/contact` | None shown. (The founder story for `/about` was supplied on 8 Dec 2026 and is live.) |
+| 18c | **Founder story — diabetes wording**: the story mentions diabetes awareness and "people managing diabetes" as the founder's motivation. FSSAI rules bar implying a food helps manage a disease. Is the client comfortable with this wording? | Published as supplied; it never says the product helps with diabetes |
 | 19 | **Admin email addresses** for the dashboard | `ADMIN_EMAILS` allowlist |
 | 20 | **New share image** (1200×630) based on the new hero | Old image in place with a TODO |
 | 21 | **Hi-res ingredient photos** (same filenames) | Low-res placeholders |

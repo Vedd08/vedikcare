@@ -97,13 +97,13 @@ export const site = {
     kcalPerSachet: 138,
   },
 
+  /** "#x" = a homepage section (scrolls there, or goes to "/#x" from another page); "/x" = a page. */
   nav: [
-    { label: 'Benefits', href: '#benefits' },
-    { label: 'Ingredients', href: '#ingredients' },
-    { label: 'Nutrition', href: '#nutrition' },
-    { label: 'How to Use', href: '#how-to-use' },
+    { label: 'Shop', href: '/shop' },
+    { label: 'About', href: '/about' },
+    { label: 'Contact', href: '/contact' },
   ],
-  navCta: { label: 'Shop Sachets', href: '#shop' },
+  navCta: { label: 'Shop Sachets', href: '/shop' },
   /** Customers find their order (order no. + email / mobile) → /order/:token */
   trackOrder: { label: 'Track order', href: '/track' },
 
@@ -340,7 +340,7 @@ export const site = {
     eyebrow: 'Before you go',
     title: 'Ek sachet.',
     titleAccent: 'Poora swaad.',
-    cta: { label: 'Shop Sachets →', href: '#shop' },
+    cta: { label: 'Shop Sachets →', href: '/shop' },
     ticket: {
       eyebrow: 'TEAR OFF A LITTLE EXTRA',
       title: 'Recipes, tips & launch updates.',
@@ -356,14 +356,15 @@ export const site = {
       shop: {
         title: 'SHOP',
         links: [
-          { label: 'Protein Powder — Chocolate', href: '#shop' },
-          { label: 'Box of 28 sachets', href: '#shop' },
-          { label: 'Buy now', href: '#shop' },
+          { label: 'Protein Powder — Chocolate', href: '/shop' },
+          { label: 'Box of 28 sachets', href: '/shop' },
+          { label: 'FAQs', href: '/shop#faq' },
         ],
       },
       learn: {
         title: 'LEARN',
         links: [
+          { label: 'About VedikCare', href: '/about' },
           { label: 'Benefits', href: '#benefits' },
           { label: 'Ingredients', href: '#ingredients' },
           { label: 'Nutrition', href: '#nutrition' },
