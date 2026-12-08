@@ -13,6 +13,8 @@ export type Mail = {
   html: string
   text: string
   attachments?: Attachment[]
+  /** Replies go here instead of MAIL_FROM (the contact form: reply straight to the customer). */
+  replyTo?: string
   /** Same key → Resend sends at most once (protects against double sends on retries). */
   idempotencyKey: string
 }
@@ -30,6 +32,7 @@ async function viaResend(mail: Mail, apiKey: string) {
       subject: mail.subject,
       html: mail.html,
       text: mail.text,
+      ...(mail.replyTo ? { reply_to: mail.replyTo } : {}),
       attachments: mail.attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content).toString('base64') })),
     }),
     signal: AbortSignal.timeout(15000),
@@ -46,6 +49,7 @@ async function viaSmtp(mail: Mail, url: string) {
     subject: mail.subject,
     html: mail.html,
     text: mail.text,
+    replyTo: mail.replyTo,
     headers: { 'X-Idempotency-Key': mail.idempotencyKey },
     attachments: mail.attachments?.map((a) => ({ filename: a.filename, content: Buffer.from(a.content), contentType: a.contentType })),
   })

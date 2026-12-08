@@ -13,6 +13,7 @@ const cfg: Config = {
   whatsappEnabled: false,
   adminEmails: [],
   adminAlertEmails: [],
+  contactEmails: [],
   mailFrom: 'x',
   siteUrl: 'http://localhost',
 }

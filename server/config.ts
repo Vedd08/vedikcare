@@ -27,6 +27,8 @@ export type Config = {
   whatsappEnabled: boolean
   adminEmails: string[]
   adminAlertEmails: string[]
+  /** Who receives /contact form messages (falls back to the admin alert list). */
+  contactEmails: string[]
   mailFrom: string
   siteUrl: string
 }
@@ -80,6 +82,7 @@ export function loadConfig(): Config {
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),
     adminAlertEmails: list('ADMIN_ALERT_EMAILS'),
+    contactEmails: list('CONTACT_EMAILS').length ? list('CONTACT_EMAILS') : list('ADMIN_ALERT_EMAILS'),
     mailFrom: env('MAIL_FROM') ?? 'VedikCare <orders@localhost>',
     siteUrl: (env('SITE_URL') ?? 'http://localhost:5199').replace(/\/$/, ''),
   }

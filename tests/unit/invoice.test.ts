@@ -16,6 +16,7 @@ const base: Config = {
   whatsappEnabled: false,
   adminEmails: [],
   adminAlertEmails: [],
+  contactEmails: [],
   mailFrom: 'x',
   siteUrl: 'http://localhost',
 }

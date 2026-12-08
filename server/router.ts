@@ -22,6 +22,7 @@ import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
+import * as contact from '../routes/contact.js'
 import * as couponsValidate from '../routes/coupons/validate.js'
 import * as cronMaintenance from '../routes/cron/maintenance.js'
 import * as offers from '../routes/offers/index.js'
@@ -49,6 +50,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
   'admin/orders/[id]/status': adminOrderStatus,
+  contact: contact,
   'coupons/validate': couponsValidate,
   'cron/maintenance': cronMaintenance,
   offers: offers,
