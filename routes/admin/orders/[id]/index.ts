@@ -18,6 +18,7 @@ export async function GET(request: Request) {
       : { data: null, error: null }
   if (error) throw new Error(error.message)
   if (!order) return json({ error: 'Order not found' }, { status: 404 })
+  const sr = shiprocketConfig()
   const [invoice, refunds, events] = await Promise.all([
     db()
       .from('invoices')
@@ -27,5 +28,5 @@ export async function GET(request: Request) {
     db().from('refunds').select('refund_id, amount_paise, status, created_at').eq('order_id', order.id).order('created_at'),
     db().from('order_events').select('type, source, detail, actor, created_at').eq('order_id', order.id).order('created_at', { ascending: false }).limit(50),
   ])
-  return json({ order, invoice: must(invoice, 'invoice'), refunds: must(refunds, 'refunds'), events: must(events, 'events'), shiprocket: !!shiprocketConfig() })
+  return json({ order, invoice: must(invoice, 'invoice'), refunds: must(refunds, 'refunds'), events: must(events, 'events'), shiprocket: !!sr, autoShip: !!sr?.autoShip })
 }

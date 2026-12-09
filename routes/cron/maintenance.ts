@@ -2,6 +2,8 @@ import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
 import { runPostPayment } from '../../server/orders.js'
 import { shiprocketConfig } from '../../server/shiprocket.js'
+import { autoShip } from '../../server/shiprocket-ship.js'
+import type { OrderRow } from '../../server/types.js'
 
 /**
  * GET /api/cron/maintenance — Vercel Cron, once a day at 03:00 IST (vercel.json; the Hobby plan allows
@@ -9,7 +11,8 @@ import { shiprocketConfig } from '../../server/shiprocket.js'
  * Between runs, the admin pages mark stale unpaid orders Abandoned themselves (server/admin-orders.ts).
  *  1. unpaid orders older than 30 min → Abandoned (no emails are sent to them)
  *  2. retry post-payment steps (invoice PDF, emails, Shiprocket order) that failed or never ran
- *  3. purge old rate-limit rows
+ *  3. book the courier + pickup for recent orders in Shiprocket still waiting for it (SHIPROCKET_AUTO_SHIP)
+ *  4. purge old rate-limit rows
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -44,7 +47,27 @@ export async function GET(request: Request) {
     results[r] = (results[r] ?? 0) + 1
   }
 
+  const shipped: Record<string, number> = {}
+  if (sr?.autoShip) {
+    const waiting = must(
+      await db()
+        .from('orders')
+        .select('*')
+        .in('payment_status', ['paid', 'cod'])
+        .eq('fulfilment_status', 'new')
+        .not('shiprocket_shipment_id', 'is', null)
+        .gt('shiprocket_at', threeDaysAgo)
+        .lt('shiprocket_at', twoMinutesAgo)
+        .limit(20),
+      'orders to ship',
+    ) as OrderRow[]
+    for (const o of waiting) {
+      const r = await autoShip(o)
+      shipped[r] = (shipped[r] ?? 0) + 1
+    }
+  }
+
   const purged = must(await db().rpc('purge_rate_limits', { p_older_than_hours: 24 }), 'purge') as number
-  log('cron_maintenance', { abandoned, retried: pending.length, purged, ...results })
-  return json({ abandoned, retried: pending.length, results, purged })
+  log('cron_maintenance', { abandoned, retried: pending.length, purged, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
+  return json({ abandoned, retried: pending.length, results, shipped, purged })
 }

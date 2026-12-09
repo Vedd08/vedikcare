@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { etdToIso, pickCourier, quoteShipping, resetShiprocketCache, shiprocketConfig, type ShiprocketConfig } from '../../server/shiprocket'
 
-const cfg: ShiprocketConfig = { email: 'api@example.com', password: 'pw', pickupPincode: '395007', boxKg: 1.3, box: { l: 26, b: 20, h: 12 }, pick: 'recommended', pickupLocation: 'Primary', sendOrders: 'live' }
+const cfg: ShiprocketConfig = { email: 'api@example.com', password: 'pw', pickupPincode: '395007', boxKg: 1.3, box: { l: 26, b: 20, h: 12 }, pick: 'recommended', pickupLocation: 'Primary', sendOrders: 'live', autoShip: false }
 
 /** Shaped like the "Successful Call" example in Shiprocket's API docs (trimmed). */
 const reply = {

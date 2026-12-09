@@ -59,6 +59,7 @@ type Detail = {
     failure_code: string | null
     post_payment_error: string | null
     shiprocket_order_id: number | null
+    shiprocket_shipment_id: number | null
     shiprocket_at: string | null
     courier_status: string | null
     courier_status_at: string | null
@@ -72,6 +73,8 @@ type Detail = {
   events: { type: string; source: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]
   /** Shiprocket connected (SHIPROCKET_* set on the server) */
   shiprocket: boolean
+  /** The courier + pickup are booked automatically after payment (SHIPROCKET_AUTO_SHIP) */
+  autoShip: boolean
 }
 
 // ── Labels & styles (AdminOrders.dc.html) ────────────────────────────────────
@@ -125,7 +128,8 @@ const EVENT_LABELS: Record<string, string> = {
   abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
   refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
-  shiprocket_created: 'Sent to Shiprocket', courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
+  shiprocket_created: 'Sent to Shiprocket', shiprocket_awb: 'Courier assigned (AWB)', shiprocket_pickup: 'Pickup scheduled',
+  shiprocket_ship_failed: 'Courier booking failed', courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
 }
 /** Courier steps come from Shiprocket's tracking webhook, not an admin. */
 const eventLabel = (e: Detail['events'][number]) =>
@@ -525,8 +529,28 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
     }
   }
 
+  /** Shiprocket's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
+  const openLabel = async () => {
+    if (!d) return
+    const tab = window.open('', '_blank')
+    setBusy('label')
+    try {
+      const { url } = await adminJson<{ url: string }>(`/api/admin/orders/${d.order.id}/label`, { method: 'POST' })
+      if (tab) tab.location.href = url
+      else window.location.href = url
+    } catch (err) {
+      tab?.close()
+      onError(err instanceof Error ? err.message : 'Could not open the label')
+    } finally {
+      setBusy(null)
+    }
+  }
+
   const o = d?.order
   const st = o ? statusOf(o) : null
+  // The latest courier-booking step; a failure shows until a booking succeeds.
+  const lastShip = d?.events.find((e) => e.type === 'shiprocket_ship_failed' || e.type === 'shiprocket_awb' || e.type === 'shiprocket_pickup')
+  const shipError = o?.fulfilment_status === 'new' && lastShip?.type === 'shiprocket_ship_failed' ? String(lastShip.detail.message ?? '') : null
   const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
   const closed = o
     ? o.payment_status === 'failed'
@@ -684,6 +708,12 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                   {o.shiprocket_order_id ? (
                     <>
                       <strong className="text-ink">In Shiprocket</strong> · order {o.shiprocket_order_id}
+                      {o.tracking_no && (
+                        <>
+                          <br />
+                          {o.courier || 'Courier'} · AWB <strong className="text-ink">{o.tracking_no}</strong>
+                        </>
+                      )}
                       {o.courier_status && (
                         <>
                           <br />
@@ -692,8 +722,35 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                           {o.courier_etd && o.fulfilment_status !== 'delivered' && ` · expected ${fmtDate(o.courier_etd)}`}
                         </>
                       )}
-                      <br />
-                      <span className="text-muted">Assign the courier and schedule the pickup in Shiprocket. The status here updates by itself.</span>
+                      {shipError && (
+                        <span role="alert" className="mt-2 block font-semibold text-[#8E2B1F]">
+                          Courier not booked: {shipError}
+                        </span>
+                      )}
+                      {(o.fulfilment_status === 'new' || (o.tracking_no && o.shiprocket_shipment_id && o.fulfilment_status !== 'delivered')) && (
+                        <span className="mt-2.5 flex flex-wrap gap-2">
+                          {o.fulfilment_status === 'new' && (
+                            <button
+                              type="button"
+                              className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
+                              disabled={!!busy}
+                              onClick={() => act('ship', () => adminFetch(`/api/admin/orders/${o.id}/ship`, { method: 'POST' }), `${o.order_no}: courier and pickup booked`)}
+                            >
+                              {busy === 'ship' ? 'Booking…' : 'Book courier & pickup'}
+                            </button>
+                          )}
+                          {o.tracking_no && o.shiprocket_shipment_id && (
+                            <button type="button" className="adm-btn adm-btn-outline !px-3.5 !py-2.5" disabled={!!busy} onClick={openLabel}>
+                              {busy === 'label' ? 'Opening…' : 'Shipping label (PDF)'}
+                            </button>
+                          )}
+                        </span>
+                      )}
+                      <span className="mt-2 block text-muted">
+                        {d.autoShip
+                          ? 'The courier and pickup are booked automatically after payment. Print the label, stick it on the box and hand it to the courier at pickup. The status here updates by itself.'
+                          : 'Book the courier and pickup here (or Ship Now in Shiprocket), then print the label. The status here updates by itself.'}
+                      </span>
                     </>
                   ) : (
                     <>

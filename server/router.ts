@@ -20,6 +20,8 @@ import * as adminOffers from '../routes/admin/offers/index.js'
 import * as adminOrderInvoice from '../routes/admin/orders/[id]/invoice.js'
 import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
+import * as adminOrderLabel from '../routes/admin/orders/[id]/label.js'
+import * as adminOrderShip from '../routes/admin/orders/[id]/ship.js'
 import * as adminOrderShiprocket from '../routes/admin/orders/[id]/shiprocket.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
@@ -53,6 +55,8 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
   'admin/orders/[id]/shiprocket': adminOrderShiprocket,
+  'admin/orders/[id]/ship': adminOrderShip,
+  'admin/orders/[id]/label': adminOrderLabel,
   'admin/orders/[id]/status': adminOrderStatus,
   contact: contact,
   'coupons/validate': couponsValidate,

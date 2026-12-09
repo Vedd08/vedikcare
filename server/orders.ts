@@ -13,6 +13,7 @@ import { renderInvoicePdf } from './invoice-pdf.js'
 import { sendMail } from './mail.js'
 import { shiprocketConfig } from './shiprocket.js'
 import { autoSendDue, sendOrderToShiprocket } from './shiprocket-orders.js'
+import { autoShip } from './shiprocket-ship.js'
 import type { InvoiceRow, OrderRow } from './types.js'
 import { sendWhatsApp } from './whatsapp.js'
 
@@ -166,7 +167,11 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
       await event(orderId, 'whatsapp_sent', 'system', { kind: 'order_confirmed' })
     }
     // Last, so a Shiprocket outage never holds up the invoice or the emails.
-    if (autoSendDue(order, shiprocketConfig())) await sendOrderToShiprocket(order, inv, cfg, 'system')
+    if (autoSendDue(order, shiprocketConfig()) && (await sendOrderToShiprocket(order, inv, cfg, 'system')) === 'sent') {
+      // Book the courier + pickup too (SHIPROCKET_AUTO_SHIP). Never throws: a refusal (e.g. wallet
+      // balance) emails the admins and leaves the order in Shiprocket → New, without failing this step.
+      await autoShip((await getOrder(orderId))!, cfg)
+    }
     await stamp(orderId, { post_payment_error: null, post_payment_lock_until: null })
     return 'done'
   } catch (err) {

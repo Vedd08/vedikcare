@@ -14,6 +14,8 @@
  *   SHIPROCKET_SEND_ORDERS      which paid orders are created in Shiprocket: "live" (default: real
  *                               payments only), "all" (test-mode orders too) or "off"
  *   SHIPROCKET_WEBHOOK_TOKEN    the security token set on the tracking webhook (Settings → API → Webhooks)
+ *   SHIPROCKET_AUTO_SHIP        "true": after creating the order, also assign the courier (AWB) and
+ *                               schedule the pickup — Shiprocket's "Ship Now", charged to its wallet
  *
  * The customer pays the chosen courier's `rate`, rounded up to whole rupees.
  */
@@ -38,6 +40,8 @@ export type ShiprocketConfig = {
   /** Name of the pickup address in Shiprocket (orders are created against it). */
   pickupLocation: string
   sendOrders: 'live' | 'all' | 'off'
+  /** Book the courier and the pickup automatically (server/shiprocket-ship.ts). */
+  autoShip: boolean
 }
 
 export type Quote = {
@@ -78,6 +82,7 @@ export function shiprocketConfig(env: Record<string, string | undefined> = proce
     pick: env.SHIPROCKET_COURIER?.trim() === 'cheapest' ? 'cheapest' : 'recommended',
     pickupLocation: env.SHIPROCKET_PICKUP_LOCATION?.trim() || 'Primary',
     sendOrders: send === 'all' || send === 'off' ? send : 'live',
+    autoShip: env.SHIPROCKET_AUTO_SHIP?.trim().toLowerCase() === 'true',
   }
 }
 

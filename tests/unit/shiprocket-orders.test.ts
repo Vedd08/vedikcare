@@ -4,7 +4,7 @@ import { resetShiprocketCache, type ShiprocketConfig } from '../../server/shipro
 import { autoSendDue, istDateTime, istToIso, parseCourierEvent, sendOrderToShiprocket, shiprocketOrderBody, stageFor, trackingUrlFor } from '../../server/shiprocket-orders'
 import type { OrderRow } from '../../server/types'
 
-const cfg: ShiprocketConfig = { email: 'api@example.com', password: 'pw', pickupPincode: '395007', boxKg: 1.3, box: { l: 26, b: 20, h: 12 }, pick: 'recommended', pickupLocation: 'Surat Warehouse', sendOrders: 'live' }
+const cfg: ShiprocketConfig = { email: 'api@example.com', password: 'pw', pickupPincode: '395007', boxKg: 1.3, box: { l: 26, b: 20, h: 12 }, pick: 'recommended', pickupLocation: 'Surat Warehouse', sendOrders: 'live', autoShip: false }
 const gst = { gst: { sellerGstin: null, hsn: '21069099', rateBp: 1800, invoicePrefix: null, complete: false } }
 
 const order = {

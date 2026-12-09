@@ -165,3 +165,21 @@ ${button(admin, 'Open in admin')}`
   const text = `Delivery problem on ${o.order_no}: ${status}\nCheck the shipment in Shiprocket and contact the customer if needed.\nOpen in admin: ${admin}`
   return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${status}`, heading: 'Delivery problem', body, test: o.is_test }) }
 }
+
+/** The site could not book the courier / pickup in Shiprocket (usually: wallet balance too low). */
+export function adminShipFailed(o: OrderRow, reason: string, cfg: Config): EmailContent {
+  const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`
+  const wallet = /balance|recharge|wallet|insufficient/i.test(reason)
+  const subject = `Courier not booked for ${o.order_no}${wallet ? ' — recharge the Shiprocket wallet' : ''}`
+  const body = `
+<p style="margin:0;">Order ${esc(o.order_no)} is paid and in Shiprocket, but the courier and pickup could not be booked automatically.</p>
+<p style="margin:14px 0 0;">Shiprocket said: <strong style="color:${C.ink};">${esc(reason)}</strong></p>
+<p style="margin:14px 0 0;">${
+    wallet
+      ? 'Recharge the Shiprocket wallet, then press “Book courier &amp; pickup” on the order in admin (or Ship Now in Shiprocket).'
+      : 'Press “Book courier &amp; pickup” on the order in admin to try again, or use Ship Now in Shiprocket → Orders → New.'
+  }</p>
+${button(admin, 'Open in admin')}`
+  const text = `Courier not booked for ${o.order_no}.\nShiprocket said: ${reason}\nOpen in admin: ${admin}`
+  return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${reason}`, heading: 'Courier not booked', body, test: o.is_test }) }
+}
