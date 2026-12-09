@@ -403,8 +403,8 @@ export const site = {
   },
 
   seo: {
-    // Production domain (canonical, OG and JSON-LD URLs, sitemap.xml, robots.txt). www redirects here.
-    siteUrl: 'https://vedikcare.in',
+    // Production domain (canonical, OG and JSON-LD URLs, sitemap.xml, robots.txt). vedikcare.in redirects here (Vercel).
+    siteUrl: 'https://www.vedikcare.in',
     title: 'VedikCare Protein Powder – Chocolate | One sachet. One perfect shake.',
     description:
       'VedikCare chocolate protein powder in single-serve 36 g sachets: 24 g protein, zero added sugar, no artificial sweeteners, no fillers. Plant and dairy proteins with Indian botanicals and a probiotic (1 billion CFU).',
