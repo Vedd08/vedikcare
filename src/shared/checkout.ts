@@ -57,6 +57,8 @@ export const checkoutSchema = z
     qty: z.number().int().min(1).max(MAX_QTY),
     /** Optional coupon; the server validates it and computes the discount. */
     couponCode: z.string().trim().max(30).optional().default(''),
+    /** Pay online (Razorpay) or cash on delivery (adds the COD charge; only when COD is switched on). */
+    paymentMethod: z.enum(['online', 'cod']).optional().default('online'),
   })
   .superRefine((v, ctx) => {
     if (!v.wantsGst) return
@@ -66,7 +68,7 @@ export const checkoutSchema = z
 
 export type CheckoutInput = z.input<typeof checkoutSchema>
 export type CheckoutData = z.output<typeof checkoutSchema>
-export type CheckoutField = Exclude<keyof CheckoutInput, 'qty' | 'wantsGst' | 'couponCode'>
+export type CheckoutField = Exclude<keyof CheckoutInput, 'qty' | 'wantsGst' | 'couponCode' | 'paymentMethod'>
 
 /** Field → first error message. */
 export function fieldErrors(error: z.ZodError): Partial<Record<CheckoutField, string>> {

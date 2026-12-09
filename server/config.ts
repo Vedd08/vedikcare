@@ -3,6 +3,7 @@
  * Read lazily so tests and scripts can set process.env first.
  */
 import { parseShipping, type Shipping } from '../src/shared/pricing.js'
+import { shiprocketConfig } from './shiprocket.js'
 
 export type PaymentsMode = 'test' | 'live'
 
@@ -24,6 +25,8 @@ export type Config = {
   /** Draft invoices carry the "DRAFT — TEST" watermark (test mode, or GST details incomplete). */
   invoiceDraft: boolean
   shipping: Shipping
+  /** Cash on delivery offered at checkout (COD_ENABLED=true). */
+  codEnabled: boolean
   whatsappEnabled: boolean
   adminEmails: string[]
   adminAlertEmails: string[]
@@ -78,7 +81,9 @@ export function loadConfig(): Config {
     gst,
     invoiceSeries: live ? gst.invoicePrefix! : 'TEST',
     invoiceDraft: !live || !gst.complete,
-    shipping: parseShipping(env('SHIPPING_PAISE')),
+    // Shiprocket configured → the rate for each order's pincode; otherwise the fixed SHIPPING_PAISE.
+    shipping: shiprocketConfig() ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
+    codEnabled: env('COD_ENABLED') === 'true',
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),
     adminAlertEmails: list('ADMIN_ALERT_EMAILS'),

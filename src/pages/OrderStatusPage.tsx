@@ -12,6 +12,9 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
 
 const date = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
+/** Courier estimate: "Thu, 11 Dec". Courier update time: "9 Dec, 14:20". */
+const etdFmt = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })
+const whenFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' })
 const firstName = (name: string) => name.trim().split(/\s+/)[0]
 const d = (s: number) => ({ animationDelay: `${s}s` }) as CSSProperties
 /** Razorpay payment.method → label. */
@@ -50,7 +53,8 @@ export default function OrderStatusPage() {
 }
 
 function OrderView({ order: o, token }: { order: OrderStatusView; token: string }) {
-  const paid = o.paymentStatus === 'paid' || o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded'
+  // Confirmed orders: paid online, or cash on delivery (confirmed, pay the courier).
+  const paid = o.paymentStatus === 'paid' || o.paymentStatus === 'cod' || o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded'
   return (
     <>
       {o.test && (
@@ -96,7 +100,16 @@ function OrderView({ order: o, token }: { order: OrderStatusView; token: string 
 
 function PaidHero({ order: o, token }: { order: OrderStatusView; token: string }) {
   const refunded = o.paymentStatus === 'refunded'
-  const status = refunded ? 'REFUNDED' : o.paymentStatus === 'partially_refunded' ? 'PARTLY REFUNDED' : o.fulfilmentStatus === 'new' ? 'PAID' : o.fulfilmentStatus.toUpperCase()
+  const cod = o.paymentStatus === 'cod'
+  const status = refunded
+    ? 'REFUNDED'
+    : o.paymentStatus === 'partially_refunded'
+      ? 'PARTLY REFUNDED'
+      : o.fulfilmentStatus === 'new'
+        ? cod
+          ? 'CASH ON DELIVERY'
+          : 'PAID'
+        : o.fulfilmentStatus.toUpperCase()
   const headline =
     o.fulfilmentStatus === 'delivered' ? 'Delivered. Enjoy your first shake.' : o.fulfilmentStatus === 'shipped' ? 'Your shake is on its way.' : 'Your order is confirmed.'
   return (
@@ -128,6 +141,11 @@ function PaidHero({ order: o, token }: { order: OrderStatusView; token: string }
         )}
         .
       </p>
+      {cod && (
+        <p className="order-rise mt-4 rounded-full bg-[#FBE7B8] px-5 py-2.5 text-[15px] font-bold text-[#6B4A06]" style={d(1.15)}>
+          Cash on delivery: please keep {formatPaise(o.totalPaise)} ready for the courier.
+        </p>
+      )}
       <div className="order-rise mt-6 flex flex-wrap justify-center gap-3" style={d(1.2)}>
         {o.invoice?.ready && (
           <a
@@ -194,7 +212,14 @@ function SuccessMark() {
 function Timeline({ order: o }: { order: OrderStatusView }) {
   const rank = { new: 0, packed: 1, shipped: 2, delivered: 3 }[o.fulfilmentStatus]
   const steps: { title: string; text: ReactNode; at: string | null }[] = [
-    { title: 'Order confirmed', text: 'Payment verified and your GST invoice is on its way to your inbox.', at: o.paidAt },
+    {
+      title: 'Order confirmed',
+      text:
+        o.paymentMethod === 'cod'
+          ? 'Cash on delivery: you pay the courier when your box arrives. Your GST invoice is in your inbox.'
+          : 'Payment verified and your GST invoice is on its way to your inbox.',
+      at: o.paidAt ?? o.createdAt,
+    },
     { title: 'Packed with care', text: `Your box of ${SACHETS_PER_BOX} sealed sachets is packed at our facility.`, at: o.packedAt },
     {
       title: 'Shipped',
@@ -222,6 +247,25 @@ function Timeline({ order: o }: { order: OrderStatusView }) {
     },
     { title: 'Delivered', text: 'Tear, pour, shake — enjoy your first serve.', at: o.deliveredAt },
   ]
+  // The courier's latest update, under the step the parcel is at (packed / shipped).
+  const live = rank === 1 || rank === 2 ? steps[rank] : null
+  if (live && (o.courierStatus || o.courierEtd)) {
+    live.text = (
+      <>
+        {live.text}
+        <span className="mt-2 block rounded-[12px] bg-sand/60 px-3 py-2 text-[13px]">
+          {o.courierStatus && (
+            <>
+              Latest: <strong className="text-ink">{o.courierStatus}</strong>
+              {o.courierStatusAt && <span className="text-muted"> · {whenFmt.format(new Date(o.courierStatusAt))}</span>}
+            </>
+          )}
+          {o.courierStatus && o.courierEtd && <br />}
+          {o.courierEtd && <>Expected by <strong className="text-ink">{etdFmt.format(new Date(o.courierEtd))}</strong></>}
+        </span>
+      </>
+    )
+  }
   return (
     <ol className="m-0 mt-[22px] grid list-none p-0">
       {steps.map((s, i) => {
@@ -285,9 +329,15 @@ function Summary({ order: o }: { order: OrderStatusView }) {
           </>
         )}
         <dt>Shipping</dt>
-        <dd className="m-0 text-right">{o.shippingPaise > 0 ? formatPaise(o.shippingPaise) : shippingLabel(SHIPPING)}</dd>
+        <dd className="m-0 text-right">{o.shippingPaise > 0 ? formatPaise(o.shippingPaise) : SHIPPING.status === 'tbc' ? shippingLabel(SHIPPING) : 'Free'}</dd>
+        {o.codFeePaise > 0 && (
+          <>
+            <dt>Cash on delivery charge</dt>
+            <dd className="m-0 text-right">{formatPaise(o.codFeePaise)}</dd>
+          </>
+        )}
         <div aria-hidden="true" className="col-span-2 mt-0.5 border-t border-gold-text/20" />
-        <dt className="text-[17px] font-extrabold text-ink">{paid ? 'Paid' : 'Total'}</dt>
+        <dt className="text-[17px] font-extrabold text-ink">{o.paymentStatus === 'cod' ? 'To pay on delivery' : paid ? 'Paid' : 'Total'}</dt>
         <dd className="m-0 text-right text-[19px] font-extrabold text-ink">{formatPaise(o.totalPaise)}</dd>
         {o.refundedPaise > 0 && (
           <>
@@ -299,7 +349,7 @@ function Summary({ order: o }: { order: OrderStatusView }) {
       <div className="mt-[18px] grid grid-cols-2 gap-4 text-[13px] font-medium leading-[1.6] text-body max-sm:grid-cols-1">
         <div>
           <span className="order-k mb-1 block">PAYMENT</span>
-          {paid ? `${METHOD[o.paymentMethod ?? ''] ?? 'Online'} via Razorpay` : 'Not completed'}
+          {o.paymentMethod === 'cod' ? (o.paymentStatus === 'cod' ? 'Cash on delivery' : 'Cash on delivery · paid') : paid ? `${METHOD[o.paymentMethod ?? ''] ?? 'Online'} via Razorpay` : 'Not completed'}
           {o.invoice && (
             <>
               <br />

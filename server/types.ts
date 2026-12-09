@@ -1,6 +1,7 @@
 /** Database row shapes (see supabase/migrations). Amounts are integer paise. */
 
-export type PaymentStatus = 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+/** 'cod' = cash on delivery, confirmed; it becomes 'paid' when the parcel is delivered. */
+export type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
 export type FulfilmentStatus = 'new' | 'packed' | 'shipped' | 'delivered'
 
 export type OrderRow = {
@@ -29,6 +30,8 @@ export type OrderRow = {
   coupon_id: string | null
   coupon_code: string | null
   coupon_discount_paise: number
+  /** Cash on delivery charge (COD orders only) */
+  cod_fee_paise: number
   total_paise: number
   currency: string
   refunded_paise: number
@@ -50,6 +53,13 @@ export type OrderRow = {
   packed_at: string | null
   shipped_at: string | null
   delivered_at: string | null
+  /** Shiprocket: its order + shipment ids, when the order was created there, and the latest courier event */
+  shiprocket_order_id: number | null
+  shiprocket_shipment_id: number | null
+  shiprocket_at: string | null
+  courier_status: string | null
+  courier_status_at: string | null
+  courier_etd: string | null
   invoice_pdf_at: string | null
   customer_email_at: string | null
   admin_email_at: string | null

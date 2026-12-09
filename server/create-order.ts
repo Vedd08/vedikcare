@@ -14,7 +14,7 @@ import type { OrderRow } from './types.js'
 export type AppliedCoupon = { id: string; code: string; discountPaise: number }
 
 export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(), coupon: AppliedCoupon | null = null): Promise<OrderRow> {
-  const t = computeTotals(input.qty, cfg.shipping, coupon?.discountPaise ?? 0)
+  const t = computeTotals(input.qty, cfg.shipping, coupon?.discountPaise ?? 0, input.paymentMethod)
   const code = stateCode(input.state)
   if (!code) throw new Error('unknown state')
   const row = {
@@ -40,11 +40,14 @@ export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(
     coupon_id: coupon?.id ?? null,
     coupon_code: coupon?.code ?? null,
     coupon_discount_paise: t.couponDiscountPaise,
+    cod_fee_paise: t.codFeePaise,
+    // COD orders are COD from the start (they never go through Razorpay).
+    payment_method: input.paymentMethod === 'cod' ? 'cod' : null,
     total_paise: t.totalPaise,
     currency: 'INR',
   }
   const order = must(await db().from('orders').insert(row).select('*').single(), 'insert order') as OrderRow
-  must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise, coupon: coupon?.code ?? null } }), 'insert event')
+  must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise, coupon: coupon?.code ?? null, method: input.paymentMethod } }), 'insert event')
   return order
 }
 

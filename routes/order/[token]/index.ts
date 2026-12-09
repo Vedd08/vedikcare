@@ -2,12 +2,15 @@ import { db, must } from '../../../server/db.js'
 import { badRequest, json, lastSegment, log } from '../../../server/http.js'
 import { getInvoice } from '../../../server/orders.js'
 import { allow, clientIp } from '../../../server/rate-limit.js'
+import { stageFor } from '../../../server/shiprocket-orders.js'
 import type { OrderRow } from '../../../server/types.js'
 import type { OrderStatusView } from '../../../src/shared/order-status.js'
 
 const TOKEN_RE = /^[a-f0-9]{48}$/
 
 const maskEmail = (e: string) => e.replace(/^(.)(.*)(@.*)$/, (_, a: string, b: string, c: string) => a + '•'.repeat(Math.min(b.length, 6)) + c)
+/** "OUT FOR DELIVERY" → "Out for delivery". Problem statuses (RTO, lost…) are left to the team to explain. */
+const courierWords = (s: string | null) => (s && stageFor(s) !== 'problem' ? s.charAt(0) + s.slice(1).toLowerCase() : null)
 const maskMobile = (m: string) => `••••••${m.slice(-4)}`
 
 /**
@@ -40,6 +43,9 @@ export async function GET(request: Request) {
       courier: o.courier,
       trackingNo: o.tracking_no,
       trackingUrl: o.tracking_url,
+      courierStatus: o.fulfilment_status === 'delivered' ? null : courierWords(o.courier_status),
+      courierStatusAt: o.courier_status_at,
+      courierEtd: o.fulfilment_status === 'delivered' ? null : o.courier_etd,
       qty: o.qty,
       unitPricePaise: o.unit_price_paise,
       subtotalPaise: o.subtotal_paise,
@@ -47,6 +53,7 @@ export async function GET(request: Request) {
       couponCode: o.coupon_code,
       couponDiscountPaise: o.coupon_discount_paise,
       shippingPaise: o.shipping_paise,
+      codFeePaise: o.cod_fee_paise,
       totalPaise: o.total_paise,
       refundedPaise: o.refunded_paise,
       paymentMethod: o.payment_method,

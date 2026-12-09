@@ -9,6 +9,7 @@ import { SectionHeading } from '../ui/SectionHeading'
 import { VegMark } from '../ui/VegMark'
 import './shop.css'
 import { Img } from '../ui/Img'
+import { DeliveryCheck } from './DeliveryCheck'
 
 const { shop } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
@@ -179,6 +180,7 @@ export function Shop({ page = false }: { page?: boolean }) {
           <p data-reveal="up" style={d(0.55)} className="mt-[18px] text-[13px] font-medium text-muted">
             {shop.note}
           </p>
+          <DeliveryCheck qty={qty} />
         </div>
       </div>
     </section>

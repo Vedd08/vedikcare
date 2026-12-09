@@ -118,8 +118,21 @@ describe('pricing', () => {
       discountPaise: 167940,
       couponDiscountPaise: 0,
       shippingPaise: 0,
+      codFeePaise: 0,
       totalPaise: 671760,
     })
+  })
+  it('cash on delivery adds ₹100 per box; coupons never discount it', () => {
+    const t = computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'cod')
+    expect(t.codFeePaise).toBe(20000)
+    expect(t.totalPaise).toBe(447840 - 20000 + 13600 + 20000)
+    expect(computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'online').codFeePaise).toBe(0)
+  })
+  it('accepts the payment method, defaulting to online', () => {
+    const base = { email: 'a@b.co', mobile: '9876543210', name: 'Asha', line1: 'B-204 Tower', line2: 'Vesu Road', pincode: '395007', city: 'Surat', state: 'Gujarat', qty: 1 }
+    expect(checkoutSchema.parse(base).paymentMethod).toBe('online')
+    expect(checkoutSchema.parse({ ...base, paymentMethod: 'cod' }).paymentMethod).toBe('cod')
+    expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'cheque' }).success).toBe(false)
   })
   it('adds a configured shipping fee (one config value)', () => {
     expect(shippingLabel(parseShipping('0'))).toBe('Free')

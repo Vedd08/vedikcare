@@ -51,7 +51,7 @@ export async function listCoupons(): Promise<CouponWithStats[]> {
       .from('orders')
       .select('coupon_id, coupon_discount_paise, payment_status')
       .not('coupon_id', 'is', null)
-      .in('payment_status', ['paid', 'refunded', 'partially_refunded', 'created']),
+      .in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded', 'created']),
     'coupon usage',
   ) as { coupon_id: string; coupon_discount_paise: number; payment_status: string }[]
   const given = new Map<string, number>()

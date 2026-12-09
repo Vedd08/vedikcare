@@ -27,6 +27,12 @@ export const SAVE_PAISE = MRP_PAISE - PRICE_PAISE
 export const SACHETS_PER_BOX = 28
 
 /**
+ * Cash on delivery charge: ₹100 per box (decided 9 Dec 2026), added to COD orders only.
+ * COD itself is switched on with COD_ENABLED=true (server/config.ts, vite.config.ts).
+ */
+export const COD_FEE_PAISE_PER_BOX = 10000
+
+/**
  * "Direction for use", verbatim from the sachet back (design-source/final/sachet-back.png).
  * Used wherever serving directions appear outside the approved homepage copy (emails, order page).
  * TODO: confirm against the printed pack (docs/client-blockers.md).

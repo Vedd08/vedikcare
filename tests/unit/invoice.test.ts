@@ -13,6 +13,7 @@ const base: Config = {
   invoiceSeries: 'TEST',
   invoiceDraft: true,
   shipping: { status: 'tbc' },
+  codEnabled: false,
   whatsappEnabled: false,
   adminEmails: [],
   adminAlertEmails: [],
@@ -59,6 +60,17 @@ describe('invoice data', () => {
     expect(isPending(d.rows[0].taxable)).toBe(true)
     expect(d.stored.taxable).toBeNull()
     expect(d.draft).toBe(true)
+  })
+
+  it('cash on delivery: a COD charge line taxed like shipping, and the total reads "pay on delivery"', () => {
+    const cod = order({ payment_status: 'cod', payment_method: 'cod', razorpay_order_id: null, razorpay_payment_id: null, paid_at: null, cod_fee_paise: 10000, total_paise: 223920 + 10000 })
+    const d = buildInvoiceData(cod, invoice, base)
+    expect(d.rows.map((r) => r.description)).toContain('Cash on delivery charge')
+    expect(d.paymentLine).toBe('Cash on delivery')
+    expect(d.totals.at(-1)).toMatchObject({ label: 'Total (pay on delivery)', value: '₹2,339.20' })
+    // Taxable value + GST still adds up to everything charged.
+    const s = d.stored
+    expect(s.taxable! + (s.cgst ?? 0) + (s.sgst ?? 0) + (s.igst ?? 0)).toBe(cod.total_paise)
   })
 
   it('masks the mobile number on the invoice', () => {

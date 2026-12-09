@@ -73,7 +73,11 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
   const productPaid = order.subtotal_paise - coupon
   const product: GstSplit | null = rateBp === null ? null : splitInclusive(productPaid, rateBp, pos)
   const ship: GstSplit | null = rateBp === null || order.shipping_paise === 0 ? null : splitInclusive(order.shipping_paise, rateBp, pos)
-  const sum = (k: 'taxablePaise' | 'cgstPaise' | 'sgstPaise' | 'igstPaise') => (product ? product[k] + (ship ? ship[k] : 0) : null)
+  // The COD charge is taxed like shipping (same CA question).
+  const codFee = order.cod_fee_paise ?? 0
+  const codGst: GstSplit | null = rateBp === null || codFee === 0 ? null : splitInclusive(codFee, rateBp, pos)
+  const sum = (k: 'taxablePaise' | 'cgstPaise' | 'sgstPaise' | 'igstPaise') => (product ? product[k] + (ship ? ship[k] : 0) + (codGst ? codGst[k] : 0) : null)
+  const cod = order.payment_method === 'cod'
   const taxable = sum('taxablePaise')
   const cgst = sum('cgstPaise')
   const sgst = sum('sgstPaise')
@@ -108,6 +112,18 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
       total: amt(order.shipping_paise),
     })
   }
+  if (codFee > 0) {
+    rows.push({
+      description: 'Cash on delivery charge',
+      hsn: { pending: '[SAC]' },
+      qty: '',
+      mrp: '',
+      discount: '',
+      taxable: codGst ? amt(codGst.taxablePaise) : { pending: '[calc]' },
+      gst: rateCell,
+      total: amt(codFee),
+    })
+  }
 
   const calc = (v: number | null): Cell => (v === null ? { pending: '[calc]' } : rs(v))
   const taxLabel = (name: string, bp: number | null, pendingRate: string): Cell =>
@@ -124,7 +140,8 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
         ]
       : [{ label: taxLabel('IGST', rateBp, '[x]%'), value: calc(igst) }]),
     { label: 'Shipping', value: rs(order.shipping_paise) },
-    { label: 'Total paid', value: rs(order.total_paise), strong: true },
+    ...(codFee > 0 ? [{ label: 'Cash on delivery charge', value: rs(codFee) }] : []),
+    { label: cod && order.payment_status === 'cod' ? 'Total (pay on delivery)' : 'Total paid', value: rs(order.total_paise), strong: true },
   ]
 
   return {
@@ -132,8 +149,8 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
     invoiceNo: invoice.invoice_no,
     invoiceDate: invoiceDate(invoice.issued_at),
     orderNo: order.order_no,
-    paymentLine: 'Prepaid · Razorpay',
-    paymentRef: order.razorpay_payment_id ?? '—',
+    paymentLine: cod ? 'Cash on delivery' : 'Prepaid · Razorpay',
+    paymentRef: cod ? '—' : (order.razorpay_payment_id ?? '—'),
     placeOfSupply: posLabel,
     seller: {
       name: seller.name,

@@ -6,7 +6,8 @@ export type OrderStatusView = {
   orderNo: string
   test: boolean
   createdAt: string
-  paymentStatus: 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+  /** 'cod' = cash on delivery, confirmed (becomes 'paid' on delivery) */
+  paymentStatus: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
   fulfilmentStatus: 'new' | 'packed' | 'shipped' | 'delivered'
   paidAt: string | null
   packedAt: string | null
@@ -16,6 +17,11 @@ export type OrderStatusView = {
   trackingNo: string | null
   /** Courier tracking page (https) when the admin added one */
   trackingUrl: string | null
+  /** Latest courier update in plain words ("Out for delivery"), when the courier reports one */
+  courierStatus: string | null
+  courierStatusAt: string | null
+  /** The courier's delivery estimate (ISO), when it gives one */
+  courierEtd: string | null
   qty: number
   unitPricePaise: number
   subtotalPaise: number
@@ -24,6 +30,8 @@ export type OrderStatusView = {
   couponCode: string | null
   couponDiscountPaise: number
   shippingPaise: number
+  /** Cash on delivery charge (COD orders only) */
+  codFeePaise: number
   totalPaise: number
   refundedPaise: number
   paymentMethod: string | null

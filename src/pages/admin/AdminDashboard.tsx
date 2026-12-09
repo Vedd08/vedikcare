@@ -21,7 +21,7 @@ const AXIS = '#CDBB9F'
 const UP = '#2F6B2E'
 const DOWN = '#A3392B'
 
-const PAY_LABEL: Record<string, string> = { paid: 'Paid', created: 'Awaiting payment', failed: 'Failed', abandoned: 'Abandoned', refunded: 'Refunded', partially_refunded: 'Part refunded' }
+const PAY_LABEL: Record<string, string> = { paid: 'Paid', cod: 'Cash on delivery', created: 'Awaiting payment', failed: 'Failed', abandoned: 'Abandoned', refunded: 'Refunded', partially_refunded: 'Part refunded' }
 const FUL_LABEL: Record<string, string> = { new: 'To pack', packed: 'Packed', shipped: 'Shipped', delivered: 'Delivered' }
 const METHOD: Record<string, string> = { upi: 'UPI', card: 'Card', netbanking: 'Netbanking', wallet: 'Wallet', emi: 'EMI', paylater: 'Pay later', other: 'Other' }
 
@@ -199,7 +199,7 @@ export default function AdminDashboard() {
                         {o.couponCode && <span className="adm-pill ml-1.5 bg-[#E3EFD9] text-veg">{o.couponCode}</span>}
                       </td>
                       <td className="adm-td text-right font-bold tabular-nums">{formatPaise(o.totalPaise)}</td>
-                      <td className="adm-td !pl-6 text-muted">{o.paymentStatus === 'paid' ? FUL_LABEL[o.fulfilmentStatus] : PAY_LABEL[o.paymentStatus]}</td>
+                      <td className="adm-td !pl-6 text-muted">{o.paymentStatus === 'paid' || o.paymentStatus === 'cod' ? FUL_LABEL[o.fulfilmentStatus] : PAY_LABEL[o.paymentStatus]}</td>
                       <td className="adm-td text-right">
                         <TrackButtons token={o.token} orderNo={o.orderNo} notify={notify} compact />
                       </td>

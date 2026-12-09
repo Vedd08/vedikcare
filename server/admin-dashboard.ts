@@ -10,7 +10,7 @@ export type DashRow = {
   order_no: string
   created_at: string
   paid_at: string | null
-  payment_status: 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+  payment_status: 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
   fulfilment_status: 'new' | 'packed' | 'shipped' | 'delivered'
   qty: number
   total_paise: number
@@ -106,7 +106,7 @@ export function summarize(rows: DashRow[], days: DashboardRange, now = Date.now(
   const repeatCustomers = new Set(cur.paid.map((r) => r.email.toLowerCase()).filter((e) => (counts.get(e) ?? 0) > 1)).size
 
   const pipeline = live?.pipeline ?? { new: 0, packed: 0, shipped: 0, delivered: 0 }
-  if (!live) for (const r of rows) if (r.payment_status === 'paid') pipeline[r.fulfilment_status] += 1
+  if (!live) for (const r of rows) if (r.payment_status === 'paid' || r.payment_status === 'cod') pipeline[r.fulfilment_status] += 1
 
   const today = cur.paid.filter((r) => Date.parse(r.paid_at as string) >= todayStart)
 
@@ -169,7 +169,8 @@ export async function loadDashboard(days: DashboardRange, now = Date.now()): Pro
     if (r.error) throw new Error(r.error.message)
     return (r.count ?? 0) as number
   }
-  const paidNow = (q: Query) => q.eq('payment_status', 'paid')
+  // In the pipeline: paid online, or cash on delivery (sales count COD once it is collected).
+  const paidNow = (q: Query) => q.in('payment_status', ['paid', 'cod'])
   const [rows, fNew, fPacked, fShipped, fDelivered, needsReview] = await Promise.all([
     db().from('orders').select(COLS).or(`created_at.gte.${since},paid_at.gte.${since}`).order('created_at', { ascending: false }).limit(20_000),
     head((q) => paidNow(q).eq('fulfilment_status', 'new')),

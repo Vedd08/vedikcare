@@ -11,6 +11,8 @@ import { log } from './http.js'
 import { buildInvoiceData } from './invoice-data.js'
 import { renderInvoicePdf } from './invoice-pdf.js'
 import { sendMail } from './mail.js'
+import { shiprocketConfig } from './shiprocket.js'
+import { autoSendDue, sendOrderToShiprocket } from './shiprocket-orders.js'
 import type { InvoiceRow, OrderRow } from './types.js'
 import { sendWhatsApp } from './whatsapp.js'
 
@@ -122,7 +124,7 @@ const pdfAttachment = (inv: InvoiceRow, pdf: Uint8Array) => ({ filename: `VedikC
 
 // ── Post-payment steps (each exactly once; safe to call repeatedly) ──────────
 /**
- * Invoice PDF → customer email (invoice attached) → admin alert → WhatsApp stub.
+ * Invoice PDF → customer email (invoice attached) → admin alert → WhatsApp stub → Shiprocket order.
  * A lease stops verify + webhook running it at the same time; each step records its *_at,
  * so a retry (cron, or the next webhook delivery) resumes where it stopped.
  */
@@ -163,6 +165,8 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
       await stamp(orderId, { whatsapp_at: new Date().toISOString() })
       await event(orderId, 'whatsapp_sent', 'system', { kind: 'order_confirmed' })
     }
+    // Last, so a Shiprocket outage never holds up the invoice or the emails.
+    if (autoSendDue(order, shiprocketConfig())) await sendOrderToShiprocket(order, inv, cfg, 'system')
     await stamp(orderId, { post_payment_error: null, post_payment_lock_until: null })
     return 'done'
   } catch (err) {
@@ -185,17 +189,21 @@ export async function advanceFulfilment(orderId: string, to: Transition, actor: 
   if (result !== 'ok') return result
   // Saved before the "shipped" email goes out, so the email can link to it.
   if (to === 'shipped') must(await db().from('orders').update({ tracking_url: trackingUrl || null }).eq('id', orderId).select('id'), 'tracking url')
-  const order = (await getOrder(orderId))!
+  await notifyStatus((await getOrder(orderId))!, to, cfg)
+  return result
+}
+
+/** Email (and WhatsApp, once enabled) the customer that the order is now packed / shipped / delivered. */
+export async function notifyStatus(order: OrderRow, to: Transition, cfg: Config) {
   try {
     const mail = statusUpdate(order, to, cfg)
     await sendMail({ to: [order.email], ...mail, idempotencyKey: `order-${order.id}-${to}` })
-    await event(orderId, 'email_sent', 'system', { kind: `status_${to}` })
+    await event(order.id, 'email_sent', 'system', { kind: `status_${to}` })
     await sendWhatsApp({ kind: 'customer_status', orderNo: order.order_no, status: to })
   } catch (err) {
     // The status change stands; the email can be re-sent from the admin.
-    await event(orderId, 'email_failed', 'system', { kind: `status_${to}`, message: err instanceof Error ? err.message.slice(0, 200) : 'error' })
+    await event(order.id, 'email_failed', 'system', { kind: `status_${to}`, message: err instanceof Error ? err.message.slice(0, 200) : 'error' })
   }
-  return result
 }
 
 /** Admin: email the invoice again (regenerating the PDF if it is missing). */

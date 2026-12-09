@@ -20,10 +20,12 @@ import * as adminOffers from '../routes/admin/offers/index.js'
 import * as adminOrderInvoice from '../routes/admin/orders/[id]/invoice.js'
 import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
+import * as adminOrderShiprocket from '../routes/admin/orders/[id]/shiprocket.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
 import * as contact from '../routes/contact.js'
 import * as couponsValidate from '../routes/coupons/validate.js'
+import * as courierWebhook from '../routes/courier/webhook.js'
 import * as cronMaintenance from '../routes/cron/maintenance.js'
 import * as offers from '../routes/offers/index.js'
 import * as orderToken from '../routes/order/[token]/index.js'
@@ -33,6 +35,7 @@ import * as ordersCreate from '../routes/orders/create.js'
 import * as ordersVerify from '../routes/orders/verify.js'
 import * as pincode from '../routes/pincode/[pin].js'
 import * as razorpayWebhook from '../routes/razorpay/webhook.js'
+import * as shippingQuote from '../routes/shipping/quote.js'
 
 type Handler = (request: Request) => Promise<Response> | Response
 type RouteModule = Partial<Record<string, unknown>>
@@ -49,9 +52,11 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]': adminOrder,
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
+  'admin/orders/[id]/shiprocket': adminOrderShiprocket,
   'admin/orders/[id]/status': adminOrderStatus,
   contact: contact,
   'coupons/validate': couponsValidate,
+  'courier/webhook': courierWebhook,
   'cron/maintenance': cronMaintenance,
   offers: offers,
   'order/[token]': orderToken,
@@ -61,6 +66,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'orders/verify': ordersVerify,
   'pincode/[pin]': pincode,
   'razorpay/webhook': razorpayWebhook,
+  'shipping/quote': shippingQuote,
 }
 
 const isParam = (p: string) => p.startsWith('[')

@@ -46,7 +46,8 @@ function applyTab(query: Query, tab: Tab, chip: FailedChip) {
     case 'packed':
     case 'shipped':
     case 'delivered':
-      return query.eq('payment_status', 'paid').eq('fulfilment_status', tab)
+      // Paid online, or cash on delivery (confirmed; paid when delivered).
+      return query.in('payment_status', ['paid', 'cod']).eq('fulfilment_status', tab)
     case 'failed':
       return chip === 'all' ? query.in('payment_status', ['failed', 'abandoned']) : query.eq('payment_status', chip)
     case 'refunded':
@@ -126,8 +127,8 @@ export async function todayStats() {
     return r.count ?? 0
   }
   const [toPack, inTransit, needsReview] = await Promise.all([
-    head((q) => q.eq('payment_status', 'paid').eq('fulfilment_status', 'new')),
-    head((q) => q.eq('payment_status', 'paid').eq('fulfilment_status', 'shipped')),
+    head((q) => q.in('payment_status', ['paid', 'cod']).eq('fulfilment_status', 'new')),
+    head((q) => q.in('payment_status', ['paid', 'cod']).eq('fulfilment_status', 'shipped')),
     head((q) => q.eq('needs_review', true)),
   ])
   return {
@@ -150,16 +151,16 @@ const rupees = (p: number | null | undefined) => (p === null || p === undefined 
 export async function exportCsv(p: ListParams) {
   let q = db()
     .from('orders')
-    .select('order_no, created_at, paid_at, payment_status, fulfilment_status, name, email, mobile, line1, line2, landmark, city, state, pincode, gstin, business_name, qty, subtotal_paise, discount_paise, coupon_code, coupon_discount_paise, shipping_paise, total_paise, refunded_paise, razorpay_payment_id, payment_method, courier, tracking_no, needs_review, credit_note_required, invoices(invoice_no)')
+    .select('order_no, created_at, paid_at, payment_status, fulfilment_status, name, email, mobile, line1, line2, landmark, city, state, pincode, gstin, business_name, qty, subtotal_paise, discount_paise, coupon_code, coupon_discount_paise, shipping_paise, cod_fee_paise, total_paise, refunded_paise, razorpay_payment_id, payment_method, courier, tracking_no, needs_review, credit_note_required, invoices(invoice_no)')
   q = applyFilters(applyTab(q, p.tab, p.chip), p).order('created_at', { ascending: false }).limit(5000)
   const rows = must(await q, 'export') as (OrderRow & { invoices: { invoice_no: string } | { invoice_no: string }[] | null })[]
-  const header = ['Order', 'Created (IST)', 'Paid (IST)', 'Payment', 'Fulfilment', 'Name', 'Email', 'Mobile', 'Address line 1', 'Address line 2', 'Landmark', 'City', 'State', 'Pincode', 'GSTIN', 'Business name', 'Qty', 'Subtotal (₹)', 'Discount (₹)', 'Coupon', 'Coupon discount (₹)', 'Shipping (₹)', 'Total (₹)', 'Refunded (₹)', 'Razorpay payment', 'Method', 'Courier', 'Tracking', 'Needs review', 'Credit note required', 'Invoice']
+  const header = ['Order', 'Created (IST)', 'Paid (IST)', 'Payment', 'Fulfilment', 'Name', 'Email', 'Mobile', 'Address line 1', 'Address line 2', 'Landmark', 'City', 'State', 'Pincode', 'GSTIN', 'Business name', 'Qty', 'Subtotal (₹)', 'Discount (₹)', 'Coupon', 'Coupon discount (₹)', 'Shipping (₹)', 'COD charge (₹)', 'Total (₹)', 'Refunded (₹)', 'Razorpay payment', 'Method', 'Courier', 'Tracking', 'Needs review', 'Credit note required', 'Invoice']
   const ist = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', hour12: false }) : '')
   const lines = rows.map((o) => {
     const inv = Array.isArray(o.invoices) ? o.invoices[0] : o.invoices
     return [
-      o.order_no, ist(o.created_at), ist(o.paid_at), o.payment_status, o.payment_status === 'paid' ? o.fulfilment_status : '', o.name, o.email, o.mobile, o.line1, o.line2, o.landmark,
-      o.city, o.state, o.pincode, o.gstin, o.business_name, o.qty, rupees(o.subtotal_paise), rupees(o.discount_paise), o.coupon_code, rupees(o.coupon_discount_paise), rupees(o.shipping_paise), rupees(o.total_paise),
+      o.order_no, ist(o.created_at), ist(o.paid_at), o.payment_status, o.payment_status === 'paid' || o.payment_status === 'cod' ? o.fulfilment_status : '', o.name, o.email, o.mobile, o.line1, o.line2, o.landmark,
+      o.city, o.state, o.pincode, o.gstin, o.business_name, o.qty, rupees(o.subtotal_paise), rupees(o.discount_paise), o.coupon_code, rupees(o.coupon_discount_paise), rupees(o.shipping_paise), rupees(o.cod_fee_paise), rupees(o.total_paise),
       rupees(o.refunded_paise), o.razorpay_payment_id, o.payment_method, o.courier, o.tracking_no, o.needs_review ? 'yes' : '', o.credit_note_required ? 'yes' : '', inv?.invoice_no ?? '',
     ].map(csvCell).join(',')
   })

@@ -166,7 +166,8 @@ export default function CartDrawer() {
                 <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
                 <dt>Shipping</dt>
                 <dd className="m-0 text-right text-muted">{shippingLabel(SHIPPING)}</dd>
-                <dt className="border-t border-gold-text/20 pt-2 text-[17px] font-extrabold text-ink">Total</dt>
+                {/* With live shipping the pincode isn't known yet, so this total is before shipping. */}
+                <dt className="border-t border-gold-text/20 pt-2 text-[17px] font-extrabold text-ink">{SHIPPING.status === 'live' ? 'Total before shipping' : 'Total'}</dt>
                 <dd className="m-0 border-t border-gold-text/20 pt-2 text-right text-xl font-extrabold text-ink">{formatPaise(t.totalPaise)}</dd>
               </dl>
               <p className="mt-1 text-right text-[11.5px] font-medium text-muted">Inclusive of all taxes</p>

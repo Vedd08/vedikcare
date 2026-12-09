@@ -1,6 +1,7 @@
 import { isResponse, requireAdmin } from '../../../../server/admin-auth.js'
 import { db, must } from '../../../../server/db.js'
 import { json, pathSegment } from '../../../../server/http.js'
+import { shiprocketConfig } from '../../../../server/shiprocket.js'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -26,5 +27,5 @@ export async function GET(request: Request) {
     db().from('refunds').select('refund_id, amount_paise, status, created_at').eq('order_id', order.id).order('created_at'),
     db().from('order_events').select('type, source, detail, actor, created_at').eq('order_id', order.id).order('created_at', { ascending: false }).limit(50),
   ])
-  return json({ order, invoice: must(invoice, 'invoice'), refunds: must(refunds, 'refunds'), events: must(events, 'events') })
+  return json({ order, invoice: must(invoice, 'invoice'), refunds: must(refunds, 'refunds'), events: must(events, 'events'), shiprocket: !!shiprocketConfig() })
 }

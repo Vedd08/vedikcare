@@ -1,13 +1,14 @@
 import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
 import { runPostPayment } from '../../server/orders.js'
+import { shiprocketConfig } from '../../server/shiprocket.js'
 
 /**
  * GET /api/cron/maintenance — Vercel Cron, once a day at 03:00 IST (vercel.json; the Hobby plan allows
  * daily jobs only — on Pro it can go back to every 10 minutes).
  * Between runs, the admin pages mark stale unpaid orders Abandoned themselves (server/admin-orders.ts).
  *  1. unpaid orders older than 30 min → Abandoned (no emails are sent to them)
- *  2. retry post-payment steps (invoice PDF, emails) that failed or never ran
+ *  2. retry post-payment steps (invoice PDF, emails, Shiprocket order) that failed or never ran
  *  3. purge old rate-limit rows
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
@@ -18,17 +19,25 @@ export async function GET(request: Request) {
   const abandoned = must(await db().rpc('abandon_stale_orders', { p_minutes: 30 }), 'abandon') as number
 
   const twoMinutesAgo = new Date(Date.now() - 2 * 60_000).toISOString()
-  const pending = must(
-    await db()
-      .from('orders')
-      .select('id')
-      .eq('payment_status', 'paid')
-      .or('invoice_pdf_at.is.null,customer_email_at.is.null,admin_email_at.is.null')
-      .lt('paid_at', twoMinutesAgo)
-      .lt('post_payment_attempts', 10)
-      .limit(20),
-    'pending post-payment',
-  ) as { id: string }[]
+  // Recent orders not yet in Shiprocket (runPostPayment applies the full rule: autoSendDue).
+  const sr = shiprocketConfig()
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3600_000).toISOString()
+  const notInShiprocket = (since: 'paid_at' | 'created_at') =>
+    sr && sr.sendOrders !== 'off' ? `,and(shiprocket_at.is.null,${since}.gt."${threeDaysAgo}"${sr.sendOrders === 'live' ? ',is_test.is.false' : ''})` : ''
+  // Paid orders count from payment; cash-on-delivery orders (no paid_at yet) from when they were placed.
+  const due = async (status: 'paid' | 'cod', since: 'paid_at' | 'created_at') =>
+    must(
+      await db()
+        .from('orders')
+        .select('id')
+        .eq('payment_status', status)
+        .or(`invoice_pdf_at.is.null,customer_email_at.is.null,admin_email_at.is.null${notInShiprocket(since)}`)
+        .lt(since, twoMinutesAgo)
+        .lt('post_payment_attempts', 10)
+        .limit(20),
+      'pending post-payment',
+    ) as { id: string }[]
+  const pending = [...(await due('paid', 'paid_at')), ...(await due('cod', 'created_at'))]
   const results: Record<string, number> = {}
   for (const o of pending) {
     const r = await runPostPayment(o.id)

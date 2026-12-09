@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Config } from '../../server/config'
-import { customerConfirmation, statusUpdate } from '../../server/emails'
+import { adminNewOrder, customerConfirmation, statusUpdate } from '../../server/emails'
 import type { InvoiceRow, OrderRow } from '../../server/types'
 import { DIRECTIONS_FOR_USE } from '../../src/content/site'
 
@@ -10,6 +10,7 @@ const cfg: Config = {
   invoiceSeries: 'TEST',
   invoiceDraft: true,
   shipping: { status: 'tbc' }, // shipping fee not decided yet
+  codEnabled: false,
   whatsappEnabled: false,
   adminEmails: [],
   adminAlertEmails: [],
@@ -26,6 +27,20 @@ const order = {
 const invoice = { invoice_no: 'TEST/26-27/0010' } as InvoiceRow
 
 describe('post-payment emails', () => {
+  it('cash on delivery: the COD charge, "To pay on delivery" and the amount to keep ready', () => {
+    const cod = { ...order, payment_status: 'cod', payment_method: 'cod', cod_fee_paise: 10000, total_paise: 233920 } as OrderRow
+    const m = customerConfirmation(cod, invoice, cfg)
+    expect(m.html).toContain('Cash on delivery charge')
+    expect(m.html).toContain('To pay on delivery')
+    expect(m.html).not.toContain('received your payment')
+    expect(m.text).toContain('Cash on delivery: pay ₹2,339.20')
+    const a = adminNewOrder(cod, invoice, cfg)
+    expect(a.subject).toMatch(/^New COD order VC-000013/)
+    expect(a.html).toContain('collect ₹2,339.20')
+    // A delivered (collected) COD order reads as paid.
+    expect(customerConfirmation({ ...cod, payment_status: 'paid' }, invoice, cfg).html).not.toContain('To pay on delivery')
+  })
+
   it('show shipping as charged (₹0.00), never "To be confirmed"', () => {
     for (const m of [customerConfirmation(order, invoice, cfg), customerConfirmation(order, invoice, cfg, { resent: true })]) {
       expect(m.html).toContain('₹0.00')

@@ -6,7 +6,7 @@ import { useAdmin } from './context'
 import { AdminPage, TrackButtons } from './ui'
 
 // ── Types (mirror /api/admin/*) ──────────────────────────────────────────────
-type PaymentStatus = 'created' | 'paid' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
+type PaymentStatus = 'created' | 'paid' | 'cod' | 'failed' | 'abandoned' | 'refunded' | 'partially_refunded'
 type Fulfilment = 'new' | 'packed' | 'shipped' | 'delivered'
 type Tab = 'all' | 'new' | 'packed' | 'shipped' | 'delivered' | 'failed' | 'refunded'
 type Chip = 'all' | 'failed' | 'abandoned'
@@ -58,12 +58,20 @@ type Detail = {
     paid_at: string | null
     failure_code: string | null
     post_payment_error: string | null
+    shiprocket_order_id: number | null
+    shiprocket_at: string | null
+    courier_status: string | null
+    courier_status_at: string | null
+    courier_etd: string | null
     subtotal_paise: number
     coupon_discount_paise: number
+    cod_fee_paise: number
   }
   invoice: { invoice_no: string; is_draft: boolean } | null
   refunds: { refund_id: string; amount_paise: number; status: string; created_at: string }[]
   events: { type: string; source: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]
+  /** Shiprocket connected (SHIPROCKET_* set on the server) */
+  shiprocket: boolean
 }
 
 // ── Labels & styles (AdminOrders.dc.html) ────────────────────────────────────
@@ -84,6 +92,7 @@ const RANGES: { key: Range; label: string }[] = [
 ]
 const PAY: Record<PaymentStatus, { label: string; style: string }> = {
   paid: { label: 'Paid', style: 'bg-[#DCEFD8] text-[#2F6B2E]' },
+  cod: { label: 'COD', style: 'bg-[#FBE7B8] text-[#6B4A06]' },
   failed: { label: 'Failed', style: 'bg-[#F6D9D4] text-[#8E2B1F]' },
   abandoned: { label: 'Abandoned', style: 'bg-[#EEE5D8] text-[#6E4B30]' },
   refunded: { label: 'Refunded', style: 'bg-[#EEE5D8] text-[#5A3B26]' },
@@ -116,11 +125,19 @@ const EVENT_LABELS: Record<string, string> = {
   abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
   refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
+  shiprocket_created: 'Sent to Shiprocket', courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
 }
+/** Courier steps come from Shiprocket's tracking webhook, not an admin. */
+const eventLabel = (e: Detail['events'][number]) =>
+  e.source === 'courier'
+    ? `${e.type === 'courier_status' ? 'Courier update' : `${STATUS[e.type as Fulfilment]?.label ?? e.type} (courier)`}${typeof e.detail.status === 'string' ? `: ${e.detail.status.toLowerCase()}` : ''}`
+    : (EVENT_LABELS[e.type] ?? e.type)
 
 const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' })
 const fmtDate = (iso: string) => dateFmt.format(new Date(iso))
-const statusOf = (r: Pick<Row, 'payment_status' | 'fulfilment_status'>) => (r.payment_status === 'paid' ? STATUS[r.fulfilment_status] : STATUS.none)
+/** Paid online, or cash on delivery (confirmed; paid when delivered): ready to fulfil. */
+const shippable = (r: Pick<Row, 'payment_status'>) => r.payment_status === 'paid' || r.payment_status === 'cod'
+const statusOf = (r: Pick<Row, 'payment_status' | 'fulfilment_status'>) => (shippable(r) ? STATUS[r.fulfilment_status] : STATUS.none)
 
 function rangeToDates(range: Range): { from?: string; to?: string } {
   if (range === 'all') return {}
@@ -222,7 +239,7 @@ export default function AdminOrders() {
     <div className="flex min-w-0 flex-1 flex-col xl:flex-row">
       <AdminPage
         title="Orders"
-        sub="Guest orders · paid via Razorpay"
+        sub="Guest orders · paid via Razorpay or cash on delivery"
         actions={
           <>
             <label htmlFor={searchId} className="flex h-11 items-center gap-2 rounded-full border border-gold-text/25 bg-card px-3.5">
@@ -541,7 +558,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
             {o && <div className="mt-0.5 text-[12.5px] font-medium text-muted">{fmtDate(o.created_at)}</div>}
           </div>
           <div className="flex items-center gap-2">
-            {o && st && (o.payment_status === 'paid' ? <Pill style={st.style}>{st.label}</Pill> : <Pill style={PAY[o.payment_status].style}>{PAY[o.payment_status].label}</Pill>)}
+            {o && st && (shippable(o) ? <Pill style={st.style}>{st.label}</Pill> : <Pill style={PAY[o.payment_status].style}>{PAY[o.payment_status].label}</Pill>)}
             <button ref={closeRef} type="button" onClick={onClose} aria-label="Close order details" className="flex size-9 cursor-pointer items-center justify-center rounded-full border-0 bg-[#EADCC8]">
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A2416" strokeWidth="2.4" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -561,7 +578,9 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
             </div>
             {o.needs_review && (
               <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">
-                Needs review — {REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.
+                {o.review_reason?.startsWith('courier:')
+                  ? `Delivery problem — the courier reported “${o.review_reason.slice(9).trim()}”. Check the shipment in Shiprocket (NDR / RTO) and contact the customer.`
+                  : `Needs review — ${REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.`}
               </div>
             )}
             {o.credit_note_required && (
@@ -615,10 +634,22 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                   <span>− {formatPaise(o.coupon_discount_paise)}</span>
                 </div>
               )}
-              <div className="mt-1.5 flex justify-between gap-3">
-                <span>Razorpay</span>
-                <span className="truncate">{o.razorpay_payment_id && o.payment_status !== 'failed' && o.payment_status !== 'abandoned' ? `${o.razorpay_payment_id}${o.payment_method ? ` · ${o.payment_method}` : ''}` : 'not captured'}</span>
-              </div>
+              {o.cod_fee_paise > 0 && (
+                <div className="mt-1.5 flex justify-between gap-3">
+                  <span>COD charge</span>
+                  <span>{formatPaise(o.cod_fee_paise)}</span>
+                </div>
+              )}
+              {o.payment_method === 'cod' ? (
+                <div className={`mt-1.5 rounded-[10px] px-2.5 py-1.5 font-bold ${o.payment_status === 'cod' ? 'bg-[#FBE7B8] text-[#6B4A06]' : 'bg-[#DCEFD8] text-[#2F6B2E]'}`}>
+                  {o.payment_status === 'cod' ? `Cash on delivery: courier collects ${formatPaise(o.total_paise)}` : 'Cash on delivery: collected'}
+                </div>
+              ) : (
+                <div className="mt-1.5 flex justify-between gap-3">
+                  <span>Razorpay</span>
+                  <span className="truncate">{o.razorpay_payment_id && o.payment_status !== 'failed' && o.payment_status !== 'abandoned' ? `${o.razorpay_payment_id}${o.payment_method ? ` · ${o.payment_method}` : ''}` : 'not captured'}</span>
+                </div>
+              )}
               <div className="mt-1.5 flex justify-between gap-3">
                 <span>Invoice</span>
                 <span>{d.invoice ? `${d.invoice.invoice_no}${d.invoice.is_draft ? ' (draft)' : ''}` : '—'}</span>
@@ -648,12 +679,43 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
 
             <div className="adm-card">
               <div className="adm-k mb-2.5">FULFILMENT</div>
-              {o.payment_status === 'paid' && o.fulfilment_status === 'new' && (
+              {d.shiprocket && shippable(o) && (
+                <div className="mb-3 rounded-[12px] bg-[#F3EADC] p-3 text-[12.5px] font-medium leading-[1.55] text-body">
+                  {o.shiprocket_order_id ? (
+                    <>
+                      <strong className="text-ink">In Shiprocket</strong> · order {o.shiprocket_order_id}
+                      {o.courier_status && (
+                        <>
+                          <br />
+                          Latest: <strong className="text-ink">{o.courier_status.toLowerCase()}</strong>
+                          {o.courier_status_at && ` · ${fmtDate(o.courier_status_at)}`}
+                          {o.courier_etd && o.fulfilment_status !== 'delivered' && ` · expected ${fmtDate(o.courier_etd)}`}
+                        </>
+                      )}
+                      <br />
+                      <span className="text-muted">Assign the courier and schedule the pickup in Shiprocket. The status here updates by itself.</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mb-2 block">Not in Shiprocket yet.</span>
+                      <button
+                        type="button"
+                        className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
+                        disabled={!!busy}
+                        onClick={() => act('shiprocket', () => adminFetch(`/api/admin/orders/${o.id}/shiprocket`, { method: 'POST' }), `${o.order_no} sent to Shiprocket`)}
+                      >
+                        {busy === 'shiprocket' ? 'Sending…' : 'Send to Shiprocket'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {shippable(o) && o.fulfilment_status === 'new' && (
                 <button type="button" className="adm-btn adm-btn-primary w-full" disabled={!!busy} onClick={() => advance('packed')}>
                   {busy === 'packed' ? 'Saving…' : 'Mark as packed'}
                 </button>
               )}
-              {o.payment_status === 'paid' && o.fulfilment_status === 'packed' && (
+              {shippable(o) && o.fulfilment_status === 'packed' && (
                 <form onSubmit={(e) => advance('shipped', e)} className="flex flex-col gap-2.5">
                   <div>
                     <label htmlFor={ids.courier} className="mb-1.5 block text-[12.5px] font-bold">
@@ -687,7 +749,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                   </button>
                 </form>
               )}
-              {o.payment_status === 'paid' && o.fulfilment_status === 'shipped' && (
+              {shippable(o) && o.fulfilment_status === 'shipped' && (
                 <>
                   <p className="mb-2.5 mt-0 text-[13px] font-medium text-body">
                     {o.courier} · {o.tracking_no}
@@ -701,7 +763,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                     )}
                   </p>
                   <button type="button" className="adm-btn w-full bg-veg text-white" disabled={!!busy} onClick={() => advance('delivered')}>
-                    {busy === 'delivered' ? 'Saving…' : 'Mark as delivered'}
+                    {busy === 'delivered' ? 'Saving…' : o.payment_status === 'cod' ? 'Mark as delivered (cash collected)' : 'Mark as delivered'}
                   </button>
                 </>
               )}
@@ -717,7 +779,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                 {d.events.map((e, i) => (
                   <li key={i} className="flex justify-between gap-3">
                     <span>
-                      {EVENT_LABELS[e.type] ?? e.type}
+                      {eventLabel(e)}
                       {e.type === 'email_sent' && typeof e.detail.kind === 'string' ? ` (${e.detail.kind.replace(/_/g, ' ')})` : ''}
                       {e.actor ? ` · ${e.actor}` : ''}
                     </span>

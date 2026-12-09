@@ -50,7 +50,7 @@ export async function checkCoupon(
       .from('orders')
       .select('id', { count: 'exact', head: true })
       .eq('coupon_id', c.id)
-      .in('payment_status', ['paid', 'refunded', 'partially_refunded'])
+      .in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded'])
       .or(who)
     if (used.error) throw new Error(`coupon usage: ${used.error.message}`)
     if ((used.count ?? 0) > 0) return { ok: false, message: `You’ve already used “${code}”.` }
