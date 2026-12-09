@@ -50,7 +50,7 @@ Switching to real payments needs, in order:
 | # | Item | Current handling |
 |---|---|---|
 | 14 | **Razorpay** test keys now; live keys + KYC activation before launch | Test keys go in `.env` (never in chat or git) |
-| 15 | **Production domain** | Placeholder in `site.seo.siteUrl`; needed for canonical/OG URLs and the Resend sending domain |
+| 15 | **Production domain** | Decided 9 Dec 2026: https://vedikcare.in (www redirects to it), set in `site.seo.siteUrl`. Still needed: Resend sending domain |
 | 16 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
 | 17 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
 | 18 | **Phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact.phone` / `site.socials`. Emails supplied 8 Dec 2026: contact@vedikcare.in (main, also on invoices) and info.vedikcare@gmail.com; contact person Sakshi Singla, Founder |

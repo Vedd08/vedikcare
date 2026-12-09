@@ -40,7 +40,7 @@ function seoFromContent(): Plugin {
           '@type': 'Offer',
           price: paiseToDecimal(PRICE_PAISE),
           priceCurrency: CURRENCY,
-          url: url + '/#shop',
+          url: url + '/shop',
           seller: { '@type': 'Organization', name: site.company.marketedBy.name },
         },
       }
@@ -59,6 +59,21 @@ function seoFromContent(): Plugin {
         `<script type="application/ld+json">${JSON.stringify(productLd).replace(/</g, '\\u003c')}</script>`,
       ]
       return html.replace('<!--SEO-->', tags.join('\n    '))
+    },
+    // robots.txt + sitemap.xml with the production domain (public pages only; policy pages join once written).
+    generateBundle() {
+      const url = site.seo.siteUrl.replace(/\/$/, '')
+      const pages = ['/', '/shop', '/about', site.policies.contact]
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /checkout\nDisallow: /order/\nDisallow: /api/\n\nSitemap: ${url}/sitemap.xml\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `  <url><loc>${url}${p}</loc></url>`).join('\n')}\n</urlset>\n`,
+      })
     },
   }
 }
