@@ -8,6 +8,19 @@
       "includeFiles": "server/{fonts,assets}/**"
     }
   },
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "vedikcare.vercel.app"
+        }
+      ],
+      "destination": "https://www.vedikcare.in/$1",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
