@@ -363,6 +363,14 @@ function ContactForm() {
         </label>
       </div>
 
+      <p className="m-0 text-[13px] font-medium leading-[1.55] text-muted">
+        We use these details only to reply to you. See our{' '}
+        <SiteLink href={site.policies.privacy} className="font-bold text-brown underline">
+          Privacy notice
+        </SiteLink>{' '}
+        — including how to see, correct or delete your data.
+      </p>
+
       {formError && (
         <p role="alert" className="m-0 rounded-[14px] bg-[#F6D9D4] px-4 py-3 text-[13.5px] font-semibold text-[#8E2B1F]">
           {formError}

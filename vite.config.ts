@@ -63,7 +63,7 @@ function seoFromContent(): Plugin {
     // robots.txt + sitemap.xml with the production domain (public pages only; policy pages join once written).
     generateBundle() {
       const url = site.seo.siteUrl.replace(/\/$/, '')
-      const pages = ['/', '/shop', '/about', site.policies.contact]
+      const pages = ['/', '/shop', '/about', site.policies.contact, site.policies.privacy]
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',

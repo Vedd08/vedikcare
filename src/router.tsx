@@ -1,10 +1,12 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
+import { privacy } from './content/legal'
 import { site } from './content/site'
 import { HomePage } from './pages/HomePage'
 import { RootLayout } from './RootLayout'
 
 const PlaceholderPage = lazy(() => import('./pages/PlaceholderPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
 const CheckoutPage = lazy(() => import('./pages/CheckoutPage'))
 const OrderStatusPage = lazy(() => import('./pages/OrderStatusPage'))
 const TrackOrderPage = lazy(() => import('./pages/TrackOrderPage'))
@@ -96,7 +98,7 @@ export function AppRouter() {
           <Route path={site.policies.contact} element={lazyEl(<ContactPage />)} />
           <Route path={site.policies.shipping} element={placeholder('Shipping policy', policyNote)} />
           <Route path={site.policies.refund} element={placeholder('Refund & cancellation policy', policyNote)} />
-          <Route path={site.policies.privacy} element={placeholder('Privacy policy', policyNote)} />
+          <Route path={site.policies.privacy} element={lazyEl(<LegalPage doc={privacy} />)} />
           <Route path={site.policies.terms} element={placeholder('Terms of service', policyNote)} />
           <Route path="*" element={placeholder('Page not found', 'Sorry, we couldn’t find that page.')} />
         </Route>

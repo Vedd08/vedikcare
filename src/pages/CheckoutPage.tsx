@@ -550,6 +550,10 @@ export default function CheckoutPage() {
                 <Link to={site.policies.refund} className="text-brown underline">
                   Refund policy
                 </Link>
+                , and confirm you’re 18 or older. We use your details only to process and deliver this order — see our{' '}
+                <Link to={site.policies.privacy} className="text-brown underline">
+                  Privacy notice
+                </Link>
                 .
               </p>
             </section>

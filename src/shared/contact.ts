@@ -5,7 +5,8 @@
 import { z } from 'zod'
 import { MOBILE_RE, normalizeMobile } from './checkout.js'
 
-export const CONTACT_TOPICS = ['Order or delivery', 'Product question', 'Bulk or business order', 'Something else'] as const
+/** "My personal data": requests under the DPDP Act (access, correction, erasure, grievance), see the privacy notice. */
+export const CONTACT_TOPICS = ['Order or delivery', 'Product question', 'Bulk or business order', 'My personal data', 'Something else'] as const
 export type ContactTopic = (typeof CONTACT_TOPICS)[number]
 
 export const contactSchema = z.object({

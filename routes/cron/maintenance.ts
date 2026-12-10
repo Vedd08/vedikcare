@@ -14,6 +14,7 @@ import type { OrderRow } from '../../server/types.js'
  *  3. book the Shadowfax courier + pickup for recent orders still waiting for it
  *  4. pull the latest status of open Shadowfax shipments (in case a webhook call was missed)
  *  5. purge old rate-limit rows
+ *  6. delete orders that were never paid, 90 days after they were placed (privacy notice, DPDP Act)
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -74,6 +75,34 @@ export async function GET(request: Request) {
     : null
 
   const purged = must(await db().rpc('purge_rate_limits', { p_older_than_hours: 24 }), 'purge') as number
-  log('cron_maintenance', { abandoned, retried: pending.length, purged, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
-  return json({ abandoned, retried: pending.length, results, shipped, synced, purged })
+  const erased = await purgeUnpaidOrders().catch((err) => {
+    log('unpaid_purge_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
+    return null
+  })
+  log('cron_maintenance', { abandoned, retried: pending.length, purged, erased: erased ?? -1, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
+  return json({ abandoned, retried: pending.length, results, shipped, synced, purged, erased })
+}
+
+export const UNPAID_RETENTION_DAYS = 90
+
+/**
+ * Orders that were never paid keep a customer's name, phone and address for no reason once the
+ * customer has gone: the privacy notice promises they are deleted after 90 days. Only orders with no
+ * payment and no invoice qualify (an invoice is a tax record and is kept; its foreign key would
+ * refuse the delete anyway). Their order_events and refunds rows go with them (on delete cascade).
+ */
+export async function purgeUnpaidOrders(now = Date.now()): Promise<number> {
+  const cutoff = new Date(now - UNPAID_RETENTION_DAYS * 24 * 3600_000).toISOString()
+  const gone = must(
+    await db()
+      .from('orders')
+      .delete()
+      .in('payment_status', ['abandoned', 'failed', 'created'])
+      .is('paid_at', null)
+      .is('invoice_pdf_at', null)
+      .lt('created_at', cutoff)
+      .select('id'),
+    'purge unpaid orders',
+  ) as { id: string }[]
+  return gone.length
 }
