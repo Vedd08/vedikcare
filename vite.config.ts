@@ -136,6 +136,8 @@ export default defineConfig(({ mode }) => {
       // WhatsApp copy is shown only when the WhatsApp Business API is connected.
       __WHATSAPP_ENABLED__: JSON.stringify(env.WHATSAPP_ENABLED === 'true'),
       __COD_ENABLED__: JSON.stringify(env.COD_ENABLED === 'true'),
+      // Real payments: the admin drops its TEST MODE strip (the server hides test orders itself).
+      __PAYMENTS_LIVE__: JSON.stringify(env.PAYMENTS_MODE?.trim().toLowerCase() === 'live'),
       __SUPABASE_URL__: JSON.stringify(supabase.url),
       __SUPABASE_ANON_KEY__: JSON.stringify(supabase.key),
     },

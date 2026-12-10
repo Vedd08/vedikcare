@@ -6,6 +6,8 @@ declare const __LIVE_SHIPPING__: boolean
 declare const __WHATSAPP_ENABLED__: boolean
 /** Cash on delivery offered at checkout (COD_ENABLED=true; the server checks it again). */
 declare const __COD_ENABLED__: boolean
+/** PAYMENTS_MODE=live at build time (real payments; the admin hides its TEST MODE strip). */
+declare const __PAYMENTS_LIVE__: boolean
 /** Injected by vite.config.ts: the Supabase project URL and public anon key ('' when not set for the build). */
 declare const __SUPABASE_URL__: string
 declare const __SUPABASE_ANON_KEY__: string

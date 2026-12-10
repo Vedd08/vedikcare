@@ -3,6 +3,7 @@
  * Revenue counts paid orders by the day they were paid (IST), net of refunds.
  */
 import type { DashboardData, DashboardRange, Kpi } from '../src/shared/dashboard.js'
+import { realOnly } from './admin-orders.js'
 import { db, must } from './db.js'
 
 export type DashRow = {
@@ -165,14 +166,14 @@ type Query = any
 export async function loadDashboard(days: DashboardRange, now = Date.now()): Promise<DashboardData> {
   const since = new Date(istDayStart(now) - (2 * days - 1) * DAY).toISOString()
   const head = async (build: (q: Query) => Query) => {
-    const r = await build(db().from('orders').select('id', { count: 'exact', head: true }))
+    const r = await build(realOnly(db().from('orders').select('id', { count: 'exact', head: true })))
     if (r.error) throw new Error(r.error.message)
     return (r.count ?? 0) as number
   }
   // In the pipeline: paid online, or cash on delivery (sales count COD once it is collected).
   const paidNow = (q: Query) => q.in('payment_status', ['paid', 'cod'])
   const [rows, fNew, fPacked, fShipped, fDelivered, needsReview] = await Promise.all([
-    db().from('orders').select(COLS).or(`created_at.gte.${since},paid_at.gte.${since}`).order('created_at', { ascending: false }).limit(20_000),
+    realOnly(db().from('orders').select(COLS)).or(`created_at.gte.${since},paid_at.gte.${since}`).order('created_at', { ascending: false }).limit(20_000),
     head((q) => paidNow(q).eq('fulfilment_status', 'new')),
     head((q) => paidNow(q).eq('fulfilment_status', 'packed')),
     head((q) => paidNow(q).eq('fulfilment_status', 'shipped')),

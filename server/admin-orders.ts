@@ -1,6 +1,7 @@
 /**
  * Admin order queries: tabs, search, date range, pagination, counts, today's stats, CSV.
  */
+import { paymentsLive } from './config.js'
 import { db, must } from './db.js'
 import type { OrderRow } from './types.js'
 
@@ -57,7 +58,17 @@ function applyTab(query: Query, tab: Tab, chip: FailedChip) {
   }
 }
 
+/**
+ * Once payments are live, test-mode orders (placed while testing) stay out of the lists, counts,
+ * stats, dashboard and CSV: they would look like real sales. They are still in the database, and an
+ * order link (e.g. from an old email) still opens them.
+ */
+export function realOnly(query: Query, live = paymentsLive()) {
+  return live ? query.eq('is_test', false) : query
+}
+
 function applyFilters(query: Query, p: Pick<ListParams, 'q' | 'from' | 'to'>) {
+  query = realOnly(query)
   if (p.from) query = query.gte('created_at', p.from)
   if (p.to) query = query.lt('created_at', p.to)
   if (p.q) {
@@ -118,11 +129,11 @@ export function istStartOfDay(now = new Date()) {
 export async function todayStats() {
   const since = istStartOfDay()
   const paidToday = must(
-    await db().from('orders').select('total_paise, refunded_paise').gte('paid_at', since).in('payment_status', ['paid', 'refunded', 'partially_refunded']),
+    await realOnly(db().from('orders').select('total_paise, refunded_paise').gte('paid_at', since).in('payment_status', ['paid', 'refunded', 'partially_refunded'])),
     'stats',
   ) as { total_paise: number; refunded_paise: number }[]
   const head = async (build: (q: Query) => Query) => {
-    const r = await build(db().from('orders').select('id', { count: 'exact', head: true }))
+    const r = await build(realOnly(db().from('orders').select('id', { count: 'exact', head: true })))
     if (r.error) throw new Error(r.error.message)
     return r.count ?? 0
   }

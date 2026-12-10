@@ -5,7 +5,7 @@ export function AdminPage({ title, sub, actions, children }: { title: string; su
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-5 p-4 sm:p-6 lg:px-6 lg:py-[26px]">
       <title>{`${title} · VedikCare admin`}</title>
-      <div className="rounded-xl bg-[#FBE7B8] px-4 py-2 text-[12.5px] font-bold text-[#6B4A06]">TEST MODE — orders and payments here are not real.</div>
+      {!__PAYMENTS_LIVE__ && <div className="rounded-xl bg-[#FBE7B8] px-4 py-2 text-[12.5px] font-bold text-[#6B4A06]">TEST MODE — orders and payments here are not real.</div>}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="m-0 font-display text-[32px] font-extrabold">{title}</h1>

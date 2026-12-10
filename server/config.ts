@@ -35,6 +35,12 @@ export type Config = {
   siteUrl: string
 }
 
+/**
+ * Taking real payments (PAYMENTS_MODE=live)? Cheap, never throws: for filters like hiding test orders
+ * from the admin. loadConfig() still enforces everything live mode requires.
+ */
+export const paymentsLive = () => process.env.PAYMENTS_MODE?.trim().toLowerCase() === 'live'
+
 const env = (k: string) => {
   const v = process.env[k]
   return v === undefined || v.trim() === '' ? null : v.trim()
