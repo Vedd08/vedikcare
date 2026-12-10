@@ -7,7 +7,7 @@ import { COD_FEE_PAISE_PER_BOX, formatPaise, MRP_PAISE, PRICE_PAISE } from '../c
 
 /**
  * Shipping is either live or ONE config value, SHIPPING_PAISE:
- *   live          → Shiprocket's courier rate for the delivery pincode (server/shiprocket.ts). Until a
+ *   live          → Shadowfax's rate for the delivery pincode (server/shadowfax.ts). Until a
  *                   pincode is known it counts as 0 and reads "Calculated at checkout"; the order is
  *                   priced with { status: 'set', paise: quote } once the server has the rate.
  *   unset / empty → "To be confirmed" (charged as 0)

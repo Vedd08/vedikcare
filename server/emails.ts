@@ -160,34 +160,26 @@ ${[
   .map(([k, v]) => `<tr><td valign="top" style="padding:8px 16px;font:700 13px ${FONT};color:${C.muted};white-space:nowrap;">${esc(k)}</td><td style="padding:8px 16px;font:500 14px ${FONT};color:${C.ink};">${esc(v)}</td></tr>`)
   .join('')}
 </table>
-<p style="margin:14px 0 0;">Check the shipment in ${partnerPanel(o)} (NDR / RTO) and contact the customer if needed.</p>
+<p style="margin:14px 0 0;">Check the shipment in Shadowfax 360 (NDR / RTO) and contact the customer if needed.</p>
 ${button(admin, 'Open in admin')}`
-  const text = `Delivery problem on ${o.order_no}: ${status}\nCheck the shipment in ${partnerPanel(o)} and contact the customer if needed.\nOpen in admin: ${admin}`
+  const text = `Delivery problem on ${o.order_no}: ${status}\nCheck the shipment in Shadowfax 360 and contact the customer if needed.\nOpen in admin: ${admin}`
   return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${status}`, heading: 'Delivery problem', body, test: o.is_test }) }
 }
 
-/** Where the team looks a shipment up: the partner it was booked with. */
-const partnerPanel = (o: Pick<OrderRow, 'courier'>) => (o.courier?.startsWith('Shadowfax') ? 'Shadowfax 360' : 'Shiprocket')
-
 /** The site could not book the courier / pickup (usually: wallet balance too low). */
-export function adminShipFailed(o: OrderRow, reason: string, cfg: Config, partner: 'Shiprocket' | 'Shadowfax' = 'Shiprocket'): EmailContent {
+export function adminShipFailed(o: OrderRow, reason: string, cfg: Config): EmailContent {
   const admin = `${cfg.siteUrl}/admin/orders?order=${encodeURIComponent(o.order_no)}`
   const wallet = /balance|recharge|wallet|insufficient/i.test(reason)
-  const sfx = partner === 'Shadowfax'
-  const subject = `Courier not booked for ${o.order_no}${wallet ? ` — recharge the ${partner} wallet` : ''}`
+  const subject = `Courier not booked for ${o.order_no}${wallet ? ' — recharge the Shadowfax wallet' : ''}`
   const body = `
-<p style="margin:0;">Order ${esc(o.order_no)} is paid${sfx ? '' : ' and in Shiprocket'}, but the courier and pickup could not be booked automatically.</p>
-<p style="margin:14px 0 0;">${partner} said: <strong style="color:${C.ink};">${esc(reason)}</strong></p>
+<p style="margin:0;">Order ${esc(o.order_no)} is paid, but the courier and pickup could not be booked automatically.</p>
+<p style="margin:14px 0 0;">Shadowfax said: <strong style="color:${C.ink};">${esc(reason)}</strong></p>
 <p style="margin:14px 0 0;">${
     wallet
-      ? sfx
-        ? 'Recharge the wallet in Shadowfax 360, then press “Book courier &amp; pickup” on the order in admin.'
-        : 'Recharge the Shiprocket wallet, then press “Book courier &amp; pickup” on the order in admin (or Ship Now in Shiprocket).'
-      : sfx
-        ? 'Press “Book courier &amp; pickup” on the order in admin to try again (the site also retries once a day).'
-        : 'Press “Book courier &amp; pickup” on the order in admin to try again, or use Ship Now in Shiprocket → Orders → New.'
+      ? 'Recharge the wallet in Shadowfax 360, then press “Book courier &amp; pickup” on the order in admin.'
+      : 'Press “Book courier &amp; pickup” on the order in admin to try again (the site also retries once a day).'
   }</p>
 ${button(admin, 'Open in admin')}`
-  const text = `Courier not booked for ${o.order_no}.\n${partner} said: ${reason}\nOpen in admin: ${admin}`
+  const text = `Courier not booked for ${o.order_no}.\nShadowfax said: ${reason}\nOpen in admin: ${admin}`
   return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${reason}`, heading: 'Courier not booked', body, test: o.is_test }) }
 }

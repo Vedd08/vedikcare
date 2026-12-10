@@ -11,7 +11,7 @@ function remembered() {
 }
 
 /**
- * "Check delivery": live Shiprocket date + shipping cost for the chosen quantity. Renders nothing
+ * "Check delivery": live Shadowfax shipping cost for the chosen quantity. Renders nothing
  * while live shipping is off.
  */
 export function DeliveryCheck({ qty }: { qty: number }) {

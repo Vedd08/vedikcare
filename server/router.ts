@@ -22,13 +22,11 @@ import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
 import * as adminOrderLabel from '../routes/admin/orders/[id]/label.js'
 import * as adminOrderShip from '../routes/admin/orders/[id]/ship.js'
-import * as adminOrderShiprocket from '../routes/admin/orders/[id]/shiprocket.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
 import * as contact from '../routes/contact.js'
 import * as couponsValidate from '../routes/coupons/validate.js'
 import * as courierShadowfax from '../routes/courier/shadowfax.js'
-import * as courierWebhook from '../routes/courier/webhook.js'
 import * as cronMaintenance from '../routes/cron/maintenance.js'
 import * as offers from '../routes/offers/index.js'
 import * as orderToken from '../routes/order/[token]/index.js'
@@ -55,14 +53,12 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]': adminOrder,
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
-  'admin/orders/[id]/shiprocket': adminOrderShiprocket,
   'admin/orders/[id]/ship': adminOrderShip,
   'admin/orders/[id]/label': adminOrderLabel,
   'admin/orders/[id]/status': adminOrderStatus,
   contact: contact,
   'coupons/validate': couponsValidate,
   'courier/shadowfax': courierShadowfax,
-  'courier/webhook': courierWebhook,
   'cron/maintenance': cronMaintenance,
   offers: offers,
   'order/[token]': orderToken,

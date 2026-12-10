@@ -58,9 +58,6 @@ type Detail = {
     paid_at: string | null
     failure_code: string | null
     post_payment_error: string | null
-    shiprocket_order_id: number | null
-    shiprocket_shipment_id: number | null
-    shiprocket_at: string | null
     courier_status: string | null
     courier_status_at: string | null
     courier_etd: string | null
@@ -71,12 +68,6 @@ type Detail = {
   invoice: { invoice_no: string; is_draft: boolean } | null
   refunds: { refund_id: string; amount_paise: number; status: string; created_at: string }[]
   events: { type: string; source: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]
-  /** Shiprocket connected (SHIPROCKET_* set on the server) */
-  shiprocket: boolean
-  /** The courier + pickup are booked automatically after payment (SHIPROCKET_AUTO_SHIP) */
-  autoShip: boolean
-  /** The delivery partner for new orders (server/courier.ts) */
-  partner: 'shadowfax' | 'shiprocket' | null
   /** Shadowfax's test server or the real one (null: Shadowfax not connected) */
   shadowfaxEnv: 'staging' | 'production' | null
 }
@@ -132,8 +123,8 @@ const EVENT_LABELS: Record<string, string> = {
   abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
   refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
-  shiprocket_created: 'Sent to Shiprocket', shiprocket_awb: 'Courier assigned (AWB)', shiprocket_pickup: 'Pickup scheduled',
-  shiprocket_ship_failed: 'Courier booking failed', shadowfax_booked: 'Booked with Shadowfax (AWB + pickup)', shadowfax_book_failed: 'Shadowfax booking failed',
+  shiprocket_created: 'Sent to Shiprocket (old)', shiprocket_awb: 'Courier assigned via Shiprocket (old)', shiprocket_pickup: 'Pickup scheduled via Shiprocket (old)',
+  shiprocket_ship_failed: 'Shiprocket booking failed (old)', shadowfax_booked: 'Booked with Shadowfax (AWB + pickup)', shadowfax_book_failed: 'Shadowfax booking failed',
   courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
 }
 /** Courier steps come from the courier's tracking webhook, not an admin. */
@@ -554,8 +545,12 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   const o = d?.order
   const st = o ? statusOf(o) : null
   // The latest courier-booking step; a failure shows until a booking succeeds.
-  const lastShip = d?.events.find((e) => ['shiprocket_ship_failed', 'shiprocket_awb', 'shiprocket_pickup', 'shadowfax_booked', 'shadowfax_book_failed'].includes(e.type))
-  const shipError = o?.fulfilment_status === 'new' && (lastShip?.type === 'shiprocket_ship_failed' || lastShip?.type === 'shadowfax_book_failed') ? String(lastShip.detail.message ?? '') : null
+  const lastShip = d?.events.find((e) => e.type === 'shadowfax_booked' || e.type === 'shadowfax_book_failed')
+  const shipError = o?.fulfilment_status === 'new' && lastShip?.type === 'shadowfax_book_failed' ? String(lastShip.detail.message ?? '') : null
+  /** Booked through this site (the label comes from Shadowfax's API), not a tracking number typed in by hand. */
+  const sfxBooked = !!d?.events.some((e) => e.type === 'shadowfax_booked')
+  const canBook = !!d?.shadowfaxEnv && o?.fulfilment_status === 'new' && !o.tracking_no
+  const canLabel = sfxBooked && !!o?.tracking_no && o.fulfilment_status !== 'delivered'
   const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
   const closed = o
     ? o.payment_status === 'failed'
@@ -608,7 +603,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
             {o.needs_review && (
               <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">
                 {o.review_reason?.startsWith('courier:')
-                  ? `Delivery problem — the courier reported “${o.review_reason.slice(9).trim()}”. Check the shipment in ${o.courier === 'Shadowfax' ? 'Shadowfax 360' : 'Shiprocket'} (NDR / RTO) and contact the customer.`
+                  ? `Delivery problem — the courier reported “${o.review_reason.slice(9).trim()}”. Check the shipment in Shadowfax 360 (NDR / RTO) and contact the customer.`
                   : `Needs review — ${REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.`}
               </div>
             )}
@@ -708,10 +703,10 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
 
             <div className="adm-card">
               <div className="adm-k mb-2.5">FULFILMENT</div>
-              {shippable(o) && !o.shiprocket_order_id && (d.partner === 'shadowfax' || o.courier === 'Shadowfax') && (
+              {shippable(o) && (d.shadowfaxEnv || o.tracking_no) && (
                 <div className="mb-3 rounded-[12px] bg-[#F3EADC] p-3 text-[12.5px] font-medium leading-[1.55] text-body">
-                  <strong className="text-ink">Shadowfax</strong>
-                  {d.shadowfaxEnv === 'staging' && <span className="font-bold text-[#8E2B1F]"> · test server (nothing is picked up)</span>}
+                  <strong className="text-ink">{o.courier || 'Shadowfax'}</strong>
+                  {d.shadowfaxEnv === 'staging' && (sfxBooked || !o.tracking_no) && <span className="font-bold text-[#8E2B1F]"> · test server (nothing is picked up)</span>}
                   {o.tracking_no ? (
                     <>
                       {' '}· AWB <strong className="text-ink">{o.tracking_no}</strong>
@@ -732,9 +727,9 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                       Courier not booked: {shipError}
                     </span>
                   )}
-                  {((o.fulfilment_status === 'new' && !o.tracking_no && d.partner === 'shadowfax') || (o.tracking_no && o.fulfilment_status !== 'delivered')) && (
+                  {(canBook || canLabel) && (
                     <span className="mt-2.5 flex flex-wrap gap-2">
-                      {o.fulfilment_status === 'new' && !o.tracking_no && d.partner === 'shadowfax' && (
+                      {canBook && (
                         <button
                           type="button"
                           className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
@@ -744,79 +739,17 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                           {busy === 'ship' ? 'Booking…' : 'Book courier & pickup'}
                         </button>
                       )}
-                      {o.tracking_no && (
+                      {canLabel && (
                         <button type="button" className="adm-btn adm-btn-outline !px-3.5 !py-2.5" disabled={!!busy} onClick={openLabel}>
                           {busy === 'label' ? 'Opening…' : 'Shipping label (PDF)'}
                         </button>
                       )}
                     </span>
                   )}
-                  <span className="mt-2 block text-muted">
-                    Booked with Shadowfax automatically after payment. Print the label and stick it on the box; the Shadowfax rider collects it from the warehouse. The status here updates by itself.
-                  </span>
-                </div>
-              )}
-              {d.shiprocket && shippable(o) && (d.partner !== 'shadowfax' || !!o.shiprocket_order_id) && (
-                <div className="mb-3 rounded-[12px] bg-[#F3EADC] p-3 text-[12.5px] font-medium leading-[1.55] text-body">
-                  {o.shiprocket_order_id ? (
-                    <>
-                      <strong className="text-ink">In Shiprocket</strong> · order {o.shiprocket_order_id}
-                      {o.tracking_no && (
-                        <>
-                          <br />
-                          {o.courier || 'Courier'} · AWB <strong className="text-ink">{o.tracking_no}</strong>
-                        </>
-                      )}
-                      {o.courier_status && (
-                        <>
-                          <br />
-                          Latest: <strong className="text-ink">{o.courier_status.toLowerCase()}</strong>
-                          {o.courier_status_at && ` · ${fmtDate(o.courier_status_at)}`}
-                          {o.courier_etd && o.fulfilment_status !== 'delivered' && ` · expected ${fmtDate(o.courier_etd)}`}
-                        </>
-                      )}
-                      {shipError && (
-                        <span role="alert" className="mt-2 block font-semibold text-[#8E2B1F]">
-                          Courier not booked: {shipError}
-                        </span>
-                      )}
-                      {(o.fulfilment_status === 'new' || (o.tracking_no && o.shiprocket_shipment_id && o.fulfilment_status !== 'delivered')) && (
-                        <span className="mt-2.5 flex flex-wrap gap-2">
-                          {o.fulfilment_status === 'new' && (
-                            <button
-                              type="button"
-                              className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
-                              disabled={!!busy}
-                              onClick={() => act('ship', () => adminFetch(`/api/admin/orders/${o.id}/ship`, { method: 'POST' }), `${o.order_no}: courier and pickup booked`)}
-                            >
-                              {busy === 'ship' ? 'Booking…' : 'Book courier & pickup'}
-                            </button>
-                          )}
-                          {o.tracking_no && o.shiprocket_shipment_id && (
-                            <button type="button" className="adm-btn adm-btn-outline !px-3.5 !py-2.5" disabled={!!busy} onClick={openLabel}>
-                              {busy === 'label' ? 'Opening…' : 'Shipping label (PDF)'}
-                            </button>
-                          )}
-                        </span>
-                      )}
-                      <span className="mt-2 block text-muted">
-                        {d.autoShip
-                          ? 'The courier and pickup are booked automatically after payment. Print the label, stick it on the box and hand it to the courier at pickup. The status here updates by itself.'
-                          : 'Book the courier and pickup here (or Ship Now in Shiprocket), then print the label. The status here updates by itself.'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="mb-2 block">Not in Shiprocket yet.</span>
-                      <button
-                        type="button"
-                        className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
-                        disabled={!!busy}
-                        onClick={() => act('shiprocket', () => adminFetch(`/api/admin/orders/${o.id}/shiprocket`, { method: 'POST' }), `${o.order_no} sent to Shiprocket`)}
-                      >
-                        {busy === 'shiprocket' ? 'Sending…' : 'Send to Shiprocket'}
-                      </button>
-                    </>
+                  {d.shadowfaxEnv && (
+                    <span className="mt-2 block text-muted">
+                      Booked with Shadowfax automatically after payment. Print the label and stick it on the box; the Shadowfax rider collects it from the warehouse. The status here updates by itself.
+                    </span>
                   )}
                 </div>
               )}
@@ -831,7 +764,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                     <label htmlFor={ids.courier} className="mb-1.5 block text-[12.5px] font-bold">
                       Courier
                     </label>
-                    <input id={ids.courier} required className="adm-inp" placeholder="e.g. Delhivery" value={courier} onChange={(e) => setCourier(e.target.value)} />
+                    <input id={ids.courier} required className="adm-inp" placeholder="e.g. Shadowfax" value={courier} onChange={(e) => setCourier(e.target.value)} />
                   </div>
                   <div>
                     <label htmlFor={ids.tracking} className="mb-1.5 block text-[12.5px] font-bold">

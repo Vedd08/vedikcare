@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { POST as shadowfaxWebhook } from '../../routes/courier/shadowfax'
-import { courierPartner } from '../../server/courier'
+import { stageFor } from '../../server/courier'
 import {
   autoBookDue,
   billedKg,
@@ -16,7 +16,6 @@ import {
   shadowfaxTrackingUrl,
   type ShadowfaxConfig,
 } from '../../server/shadowfax'
-import { stageFor } from '../../server/shiprocket-orders'
 import type { OrderRow } from '../../server/types'
 
 const env = {
@@ -73,11 +72,9 @@ function fake(replies: Record<string, { status?: number; body: unknown }>) {
 beforeEach(() => resetShadowfaxCache())
 
 describe('config', () => {
-  it('is off without a token, and Shadowfax takes over from Shiprocket when set', () => {
+  it('is off without a token', () => {
     expect(shadowfaxConfig({})).toBeNull()
-    expect(courierPartner({ ...env, SHIPROCKET_EMAIL: 'a', SHIPROCKET_PASSWORD: 'b', SHIPROCKET_PICKUP_PINCODE: '395007' })).toBe('shadowfax')
-    expect(courierPartner({ SHIPROCKET_EMAIL: 'a', SHIPROCKET_PASSWORD: 'b', SHIPROCKET_PICKUP_PINCODE: '395007' })).toBe('shiprocket')
-    expect(courierPartner({})).toBeNull()
+    expect(shadowfaxConfig({ SHADOWFAX_TOKEN: '  ' })).toBeNull()
   })
 
   it('defaults to the staging server and cleans up the phone number', () => {
@@ -104,7 +101,7 @@ describe('rate at checkout', () => {
   it('charges shipping + GST rounded up, with the token header, on the staging server', async () => {
     const { calls, fetchImpl } = fake({ serviceability: svc(560034, ['Regular', 'Surface']), rate_calculator: { body: { message: 'Success', zone: 'CD', shipping_rate: '59.00', gst: '10.62' } } })
     const r = await quoteShadowfax('560034', 1, { cfg, fetchImpl })
-    expect(r).toEqual({ status: 'ok', quote: { paise: 7000, courierId: 0, courierName: 'Shadowfax', etdDays: null, etdDate: null, cod: true } })
+    expect(r).toEqual({ status: 'ok', quote: { paise: 7000, courierName: 'Shadowfax', etdDays: null, etdDate: null, cod: true } })
     expect(calls[0].url).toBe('https://dale.staging.shadowfax.in/api/v1/clients/serviceability/?service=customer_delivery&pincodes=560034')
     expect(calls[0].headers.authorization).toBe('Token tok')
     expect(calls[1].body).toEqual({ origin_pincode: 395007, destination_pincode: 560034, weight: 1.3, service: 'forward' })
@@ -185,6 +182,14 @@ describe('booking', () => {
 })
 
 describe('tracking', () => {
+  it('maps courier labels onto our steps', () => {
+    for (const s of ['AWB ASSIGNED', 'PICKUP SCHEDULED', 'MANIFEST GENERATED', 'OUT FOR PICKUP', 'PICKUP RESCHEDULED']) expect(stageFor(s)).toBe('packed')
+    for (const s of ['PICKED UP', 'SHIPPED', 'IN TRANSIT', 'OUT FOR DELIVERY', 'REACHED AT DESTINATION HUB']) expect(stageFor(s)).toBe('shipped')
+    expect(stageFor('DELIVERED')).toBe('delivered')
+    for (const s of ['RTO INITIATED', 'RTO DELIVERED', 'CANCELED', 'LOST', 'UNDELIVERED - NOT CONTACTABLE', 'PICKUP EXCEPTION - QC FAILED']) expect(stageFor(s)).toBe('problem')
+    expect(stageFor('NEW')).toBeNull()
+  })
+
   it('maps Shadowfax statuses onto our order steps', () => {
     const stage = (code: string, display: string | null = null) => {
       const s = shadowfaxStatus(code, display)
@@ -215,7 +220,6 @@ describe('tracking', () => {
       status: 'IN TRANSIT',
       statusAt: '2026-06-09T13:15:00.000Z',
       etd: null,
-      srOrderId: null,
       channelOrderId: 'VC-000042',
       trackingUrl: shadowfaxTrackingUrl('SF123'),
     })

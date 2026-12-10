@@ -115,7 +115,7 @@ export default function CheckoutPage() {
   }, [form, wantsGst])
 
   const qty = line?.qty ?? 0
-  // Live shipping: Shiprocket's rate for this pincode + quantity (bump quoteRefresh to ask again).
+  // Live shipping: Shadowfax's rate for this pincode + quantity (bump quoteRefresh to ask again).
   const [quoteRefresh, setQuoteRefresh] = useState(0)
   const quote = useShippingQuote(form.pincode, qty, quoteRefresh)
   const shipping: Shipping = LIVE_SHIPPING && quote.status === 'ok' ? { status: 'set', paise: quote.paise } : SHIPPING

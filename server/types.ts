@@ -53,10 +53,7 @@ export type OrderRow = {
   packed_at: string | null
   shipped_at: string | null
   delivered_at: string | null
-  /** Shiprocket: its order + shipment ids, when the order was created there, and the latest courier event */
-  shiprocket_order_id: number | null
-  shiprocket_shipment_id: number | null
-  shiprocket_at: string | null
+  /** The latest courier event */
   courier_status: string | null
   courier_status_at: string | null
   courier_etd: string | null

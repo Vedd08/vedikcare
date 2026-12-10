@@ -3,7 +3,6 @@
  * Read lazily so tests and scripts can set process.env first.
  */
 import { parseShipping, type Shipping } from '../src/shared/pricing.js'
-import { shiprocketConfig } from './shiprocket.js'
 
 export type PaymentsMode = 'test' | 'live'
 
@@ -81,9 +80,9 @@ export function loadConfig(): Config {
     gst,
     invoiceSeries: live ? gst.invoicePrefix! : 'TEST',
     invoiceDraft: !live || !gst.complete,
-    // A delivery partner connected (Shadowfax or Shiprocket, server/courier.ts) → the rate for each
-    // order's pincode; otherwise the fixed SHIPPING_PAISE.
-    shipping: env('SHADOWFAX_TOKEN') || shiprocketConfig() ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
+    // Shadowfax connected (server/shadowfax.ts) → its rate for each order's pincode; otherwise the
+    // fixed SHIPPING_PAISE.
+    shipping: env('SHADOWFAX_TOKEN') ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
     codEnabled: env('COD_ENABLED') === 'true',
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),

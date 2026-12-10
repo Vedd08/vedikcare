@@ -132,7 +132,7 @@ describe.runIf(up)('database rules (local Supabase)', () => {
     const o = await newOrder()
     const upd = (to: string | null, status: string, at: string, awb: string | null = 'AWB9') =>
       rpc<string>('courier_update', {
-        p_order: o.id, p_to: to, p_courier: 'Delhivery Surface', p_tracking: awb, p_tracking_url: awb ? `https://shiprocket.co/tracking/${awb}` : null,
+        p_order: o.id, p_to: to, p_courier: 'Delhivery Surface', p_tracking: awb, p_tracking_url: awb ? `https://tracker.shadowfax.in/#/awb/${awb}` : null,
         p_status: status, p_status_at: at, p_etd: '2026-12-12T10:00:00Z',
       })
     expect(await upd('shipped', 'IN TRANSIT', '2026-12-09T10:00:00Z')).toBe('not_paid')
@@ -140,7 +140,7 @@ describe.runIf(up)('database rules (local Supabase)', () => {
     // A missed "packed" webhook: New → Shipped fills packed_at too.
     expect(await upd('shipped', 'IN TRANSIT', '2026-12-09T10:00:00Z')).toBe('advanced')
     const row = (await db().from('orders').select('fulfilment_status, packed_at, shipped_at, courier, tracking_no, tracking_url, courier_status').eq('id', o.id).single()).data!
-    expect(row).toMatchObject({ fulfilment_status: 'shipped', courier: 'Delhivery Surface', tracking_no: 'AWB9', tracking_url: 'https://shiprocket.co/tracking/AWB9', courier_status: 'IN TRANSIT' })
+    expect(row).toMatchObject({ fulfilment_status: 'shipped', courier: 'Delhivery Surface', tracking_no: 'AWB9', tracking_url: 'https://tracker.shadowfax.in/#/awb/AWB9', courier_status: 'IN TRANSIT' })
     expect(row.packed_at).not.toBeNull()
     expect(row.shipped_at).not.toBeNull()
     // A late, older "packed" event changes nothing.

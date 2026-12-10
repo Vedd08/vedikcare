@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { formatPaise } from '../content/site'
 import { parseShipping, type Shipping } from '../shared/pricing'
 
-/** Live Shiprocket rates per pincode (see server/shiprocket.ts). */
+/** Live Shadowfax rates per pincode (see server/shadowfax.ts). */
 export const LIVE_SHIPPING: boolean = __LIVE_SHIPPING__
 
 /** Shipping as configured for this build: live, or the fixed SHIPPING_PAISE. */

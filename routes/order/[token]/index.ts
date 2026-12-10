@@ -1,8 +1,8 @@
+import { stageFor } from '../../../server/courier.js'
 import { db, must } from '../../../server/db.js'
 import { badRequest, json, lastSegment, log } from '../../../server/http.js'
 import { getInvoice } from '../../../server/orders.js'
 import { allow, clientIp } from '../../../server/rate-limit.js'
-import { stageFor } from '../../../server/shiprocket-orders.js'
 import type { OrderRow } from '../../../server/types.js'
 import type { OrderStatusView } from '../../../src/shared/order-status.js'
 

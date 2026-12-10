@@ -1,21 +1,21 @@
 /**
- * Apply one courier tracking event (Shiprocket or Shadowfax) to our order: record the courier status, move the order
+ * Apply one courier tracking event (Shadowfax's webhook, or our own booking) to our order: record the courier status, move the order
  * forward (Packed → Shipped → Delivered) and email the customer, or alert the admin on a problem.
  */
 import { loadConfig, type Config } from './config.js'
+import { findOrderForEvent, stageFor, type CourierEvent } from './courier.js'
 import { db, must } from './db.js'
 import { adminCourierProblem } from './emails.js'
 import { log } from './http.js'
 import { sendMail } from './mail.js'
 import { getOrder, notifyStatus } from './orders.js'
-import { findOrderForEvent, stageFor, trackingUrlFor, type CourierEvent } from './shiprocket-orders.js'
 
 export type ApplyResult = 'advanced' | 'updated' | 'stale' | 'not_paid' | 'not_found' | 'unknown_order'
 
 export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConfig()): Promise<ApplyResult> {
   const before = await findOrderForEvent(ev)
   if (!before) {
-    log('courier_event_unknown_order', { status: ev.status, sr_order_id: ev.srOrderId ?? undefined })
+    log('courier_event_unknown_order', { status: ev.status, awb: ev.awb ?? undefined })
     return 'unknown_order'
   }
   const stage = stageFor(ev.status)
@@ -25,7 +25,7 @@ export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConf
       p_to: stage === 'problem' ? null : stage,
       p_courier: ev.courierName,
       p_tracking: ev.awb,
-      p_tracking_url: ev.trackingUrl ?? (ev.awb ? trackingUrlFor(ev.awb) : null),
+      p_tracking_url: ev.trackingUrl,
       p_status: ev.status,
       p_status_at: ev.statusAt,
       p_etd: ev.etd,

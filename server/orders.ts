@@ -12,9 +12,6 @@ import { buildInvoiceData } from './invoice-data.js'
 import { renderInvoicePdf } from './invoice-pdf.js'
 import { sendMail } from './mail.js'
 import { autoBookShadowfax, shadowfaxConfig } from './shadowfax.js'
-import { shiprocketConfig } from './shiprocket.js'
-import { autoSendDue, sendOrderToShiprocket } from './shiprocket-orders.js'
-import { autoShip } from './shiprocket-ship.js'
 import type { InvoiceRow, OrderRow } from './types.js'
 import { sendWhatsApp } from './whatsapp.js'
 
@@ -126,8 +123,7 @@ const pdfAttachment = (inv: InvoiceRow, pdf: Uint8Array) => ({ filename: `VedikC
 
 // ── Post-payment steps (each exactly once; safe to call repeatedly) ──────────
 /**
- * Invoice PDF → customer email (invoice attached) → admin alert → WhatsApp stub → courier booking
- * (Shadowfax, or the Shiprocket order).
+ * Invoice PDF → customer email (invoice attached) → admin alert → WhatsApp stub → Shadowfax booking.
  * A lease stops verify + webhook running it at the same time; each step records its *_at,
  * so a retry (cron, or the next webhook delivery) resumes where it stopped.
  */
@@ -169,14 +165,8 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
       await event(orderId, 'whatsapp_sent', 'system', { kind: 'order_confirmed' })
     }
     // Last, so a courier outage never holds up the invoice or the emails.
-    if (shadowfaxConfig()) {
-      // Never throws: a refusal (e.g. wallet balance) emails the admins; the daily cron retries.
-      await autoBookShadowfax(order, (await getInvoice(orderId)) ?? inv, cfg)
-    } else if (autoSendDue(order, shiprocketConfig()) && (await sendOrderToShiprocket(order, inv, cfg, 'system')) === 'sent') {
-      // Book the courier + pickup too (SHIPROCKET_AUTO_SHIP). Never throws: a refusal (e.g. wallet
-      // balance) emails the admins and leaves the order in Shiprocket → New, without failing this step.
-      await autoShip((await getOrder(orderId))!, cfg)
-    }
+    // Never throws: a refusal (e.g. wallet balance) emails the admins; the daily cron retries.
+    if (shadowfaxConfig()) await autoBookShadowfax(order, (await getInvoice(orderId)) ?? inv, cfg)
     await stamp(orderId, { post_payment_error: null, post_payment_lock_until: null })
     return 'done'
   } catch (err) {

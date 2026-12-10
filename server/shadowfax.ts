@@ -3,8 +3,8 @@
  * creates the shipment, assigns the AWB and queues the warehouse pickup), the label, and the tracking
  * webhook. API reference: https://developer.shadowfax.in/docs/api/forward-logistics
  *
- * When SHADOWFAX_TOKEN is set, Shadowfax takes over from Shiprocket for new orders (rates, booking,
- * label). Orders already sent to Shiprocket keep updating through Shiprocket's webhook.
+ * Shadowfax is the site's only courier. Without SHADOWFAX_TOKEN there is no live shipping: checkout
+ * charges the fixed SHIPPING_PAISE and orders are fulfilled by hand from the admin.
  *
  * Configured by env:
  *   SHADOWFAX_TOKEN            API token (Shadowfax 360 → Resources → Authentication tokens)
@@ -26,17 +26,15 @@
 import { MAX_QTY, site } from '../src/content/site.js'
 import { PINCODE_RE } from '../src/shared/checkout.js'
 import type { Config } from './config.js'
+import { shippable, SKU, type CourierEvent, type QuoteResult } from './courier.js'
 import { applyCourierEvent } from './courier-events.js'
 import { db, must } from './db.js'
 import { adminShipFailed } from './emails.js'
 import { log } from './http.js'
 import { sendMail } from './mail.js'
-import type { QuoteResult } from './shiprocket.js'
-import type { CourierEvent } from './shiprocket-orders.js'
 import type { InvoiceRow, OrderRow } from './types.js'
 
 export const COURIER_NAME = 'Shadowfax'
-const SKU = 'VC-CHOC-28'
 /** Quotes are reused for 30 minutes, so checkout and order creation see the same price. */
 const QUOTE_TTL_MS = 30 * 60 * 1000
 /** Orders paid longer ago than this are never booked automatically (the admin can still book them). */
@@ -155,7 +153,7 @@ export async function quoteShadowfax(pincode: string, qty: number, opts: Opts = 
       const delivers = tiers.some((t) => typeof t === 'string' && t.toLowerCase() === cfg.service.toLowerCase())
       if (!delivers || r.shipping_rate == null) result = { status: 'not_serviceable' }
       else if (!Number.isFinite(total) || total < 0) result = { status: 'unavailable' }
-      else result = { status: 'ok', quote: { paise: Math.ceil(total) * 100, courierId: 0, courierName: COURIER_NAME, etdDays: null, etdDate: null, cod: true } }
+      else result = { status: 'ok', quote: { paise: Math.ceil(total) * 100, courierName: COURIER_NAME, etdDays: null, etdDate: null, cod: true } }
     }
   } catch (err) {
     log('shadowfax_quote_error', { message: err instanceof Error ? err.message.slice(0, 160) : 'unknown' })
@@ -168,7 +166,6 @@ export async function quoteShadowfax(pincode: string, qty: number, opts: Opts = 
 // ── Booking ──────────────────────────────────────────────────────────────────
 
 const rupees = (paise: number) => Math.round(paise) / 100
-const shippable = (o: Pick<OrderRow, 'payment_status'>) => o.payment_status === 'paid' || o.payment_status === 'cod'
 
 /** The "Place forward order" body for one of our orders (warehouse pickup, returns to the warehouse). */
 export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null) {
@@ -264,7 +261,7 @@ export async function bookShadowfax(
   log('shadowfax_booked', { order_no: o.order_no, awb, env: cfg.env })
   // Same path as a courier webhook: Packed, AWB + tracking link saved, customer emailed.
   await applyCourierEvent(
-    { awb, courierName: COURIER_NAME, status: 'PICKUP SCHEDULED', statusAt: new Date().toISOString(), etd, srOrderId: null, channelOrderId: o.order_no, trackingUrl: url },
+    { awb, courierName: COURIER_NAME, status: 'PICKUP SCHEDULED', statusAt: new Date().toISOString(), etd, channelOrderId: o.order_no, trackingUrl: url },
     app,
   )
   return 'booked'
@@ -297,7 +294,7 @@ export async function autoBookShadowfax(o: OrderRow, inv: Pick<InvoiceRow, 'invo
     await event(o.id, 'shadowfax_book_failed', 'system', { message }).catch(() => {})
     if (app.adminAlertEmails.length) {
       const day = new Date().toISOString().slice(0, 10)
-      await sendMail({ to: app.adminAlertEmails, ...adminShipFailed(o, message, app, 'Shadowfax'), idempotencyKey: `order-${o.id}-ship-failed-${day}` }).catch((e) =>
+      await sendMail({ to: app.adminAlertEmails, ...adminShipFailed(o, message, app), idempotencyKey: `order-${o.id}-ship-failed-${day}` }).catch((e) =>
         log('ship_failed_email_failed', { order_no: o.order_no, message: e instanceof Error ? e.message.slice(0, 160) : 'error' }),
       )
     }
@@ -308,7 +305,7 @@ export async function autoBookShadowfax(o: OrderRow, inv: Pick<InvoiceRow, 'invo
 // ── Tracking webhook ─────────────────────────────────────────────────────────
 
 /**
- * Shadowfax's status code → the courier label our order flow understands (server/shiprocket-orders.ts
+ * Shadowfax's status code → the courier label our order flow understands (server/courier.ts
  * stageFor): Packed / Shipped / Delivered, or a problem (RTO, lost, failed delivery…) the admins hear about.
  * null: nothing to record (the order was only just created).
  */
@@ -384,7 +381,6 @@ export function parseShadowfaxEvent(body: unknown): CourierEvent | null {
     status,
     statusAt: Number.isNaN(at) ? null : new Date(at).toISOString(),
     etd: null,
-    srOrderId: null,
     channelOrderId: str(b.order_id),
     trackingUrl: awb ? shadowfaxTrackingUrl(awb) : null,
   }

@@ -6,7 +6,7 @@ import { json, log } from '../../server/http.js'
 import { runPostPayment } from '../../server/orders.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
 import { createRazorpayOrder, RazorpayError, razorpayKeys } from '../../server/razorpay.js'
-import { quoteShipping } from '../../server/courier.js'
+import { quoteShadowfax } from '../../server/shadowfax.js'
 import { checkoutSchema, fieldErrors } from '../../src/shared/checkout.js'
 import { formatPaise } from '../../src/content/site.js'
 import { computeTotals, type Shipping } from '../../src/shared/pricing.js'
@@ -19,7 +19,7 @@ import { computeTotals, type Shipping } from '../../src/shared/pricing.js'
  * With live shipping the body also carries `shippingPaise`, the rate the customer was shown; the
  * server gets the rate again and answers 409 { shippingPaise } if it changed.
  * Cash on delivery (paymentMethod 'cod', COD_ENABLED=true): no Razorpay — the order is confirmed
- * at once (invoice, emails, Shiprocket) and the customer goes straight to their order page.
+ * at once (invoice, emails, courier booking) and the customer goes straight to their order page.
  *   200 { orderNo, razorpayOrderId, amount, currency, keyId, test }  |  COD: { cod: true, orderNo, token }
  *   400 invalid details / pincode not serviceable · 401 Razorpay rejected our keys
  *   409 shipping rate changed · 429 too many attempts
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
     let shipping: Shipping = cfg.shipping
     if (shipping.status === 'live') {
-      const q = await quoteShipping(parsed.data.pincode, parsed.data.qty)
+      const q = await quoteShadowfax(parsed.data.pincode, parsed.data.qty)
       if (q.status === 'not_serviceable') {
         const msg = 'Sorry, we can’t deliver to this pincode yet.'
         return json({ error: msg, fields: { pincode: msg } }, { status: 400 })
@@ -103,7 +103,7 @@ export async function POST(request: Request) {
       ) as string
       if (confirmed !== 'confirmed') throw new Error(`confirm_cod_order: ${confirmed}`)
       log('order_created', { order_no: order.order_no, amount_paise: order.total_paise, cod: true, coupon: order.coupon_code ?? undefined, test: order.is_test })
-      // Invoice, emails and the Shiprocket order; a failure here is retried by the cron job.
+      // Invoice, emails and the courier booking; a failure here is retried by the cron job.
       await runPostPayment(order.id, cfg).catch(() => 'error')
       return json({ cod: true, orderNo: order.order_no, token: order.public_token })
     }
