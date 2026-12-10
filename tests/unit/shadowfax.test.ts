@@ -4,6 +4,7 @@ import { stageFor } from '../../server/courier'
 import {
   autoBookDue,
   billedKg,
+  bookable,
   errorText,
   parseShadowfaxEvent,
   placeShadowfaxOrder,
@@ -178,6 +179,18 @@ describe('booking', () => {
     expect(autoBookDue({ ...order, payment_status: 'created' }, cfg, now)).toBe(false)
     expect(autoBookDue(order, cfg, now + 4 * 24 * 3600_000)).toBe(false)
     expect(autoBookDue(order, null, now)).toBe(false)
+  })
+})
+
+describe('booking by hand', () => {
+  it('books New or hand-packed orders without an AWB, never shipped or unpaid ones', () => {
+    const o = (fulfilment_status: string, tracking_no: string | null = null, payment_status = 'paid') => ({ fulfilment_status, tracking_no, payment_status }) as OrderRow
+    expect(bookable(o('new'))).toBe(true)
+    expect(bookable(o('packed'))).toBe(true)
+    expect(bookable(o('packed', 'SF1'))).toBe(false)
+    expect(bookable(o('shipped'))).toBe(false)
+    expect(bookable(o('new', null, 'abandoned'))).toBe(false)
+    expect(bookable(o('new', null, 'cod'))).toBe(true)
   })
 })
 

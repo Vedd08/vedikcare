@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   try {
     const r = await bookShadowfax(order, await getInvoice(order.id), loadConfig(), 'admin', admin.email)
     if (r === 'off') return json({ error: 'Shadowfax is not connected (set the SHADOWFAX_* variables)' }, { status: 409 })
-    if (r === 'not_ready') return json({ error: 'Only paid orders without a courier yet, not yet packed, can be booked' }, { status: 409 })
+    if (r === 'not_ready') return json({ error: 'Only paid orders without an AWB yet, not yet shipped, can be booked' }, { status: 409 })
     return json({ ok: true })
   } catch (err) {
     return json({ error: err instanceof Error ? err.message : 'The courier was not booked' }, { status: 502 })

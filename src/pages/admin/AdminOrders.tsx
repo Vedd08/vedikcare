@@ -58,6 +58,7 @@ type Detail = {
     paid_at: string | null
     failure_code: string | null
     post_payment_error: string | null
+    is_test: boolean
     courier_status: string | null
     courier_status_at: string | null
     courier_etd: string | null
@@ -549,7 +550,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   const shipError = o?.fulfilment_status === 'new' && lastShip?.type === 'shadowfax_book_failed' ? String(lastShip.detail.message ?? '') : null
   /** Booked through this site (the label comes from Shadowfax's API), not a tracking number typed in by hand. */
   const sfxBooked = !!d?.events.some((e) => e.type === 'shadowfax_booked')
-  const canBook = !!d?.shadowfaxEnv && o?.fulfilment_status === 'new' && !o.tracking_no
+  const canBook = !!d?.shadowfaxEnv && !!o && shippable(o) && !o.tracking_no && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed')
   const canLabel = sfxBooked && !!o?.tracking_no && o.fulfilment_status !== 'delivered'
   const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
   const closed = o
@@ -746,10 +747,16 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                       )}
                     </span>
                   )}
-                  {d.shadowfaxEnv && (
-                    <span className="mt-2 block text-muted">
-                      Booked with Shadowfax automatically after payment. Print the label and stick it on the box; the Shadowfax rider collects it from the warehouse. The status here updates by itself.
+                  {d.shadowfaxEnv === 'production' && o.is_test && !o.tracking_no ? (
+                    <span className="mt-2 block font-semibold text-[#6B4A06]">
+                      Test order: not booked automatically on the live Shadowfax account. “Book courier & pickup” books a real pickup from the warehouse (charged to the Shadowfax wallet); cancel it in Shadowfax 360 if it was only a test.
                     </span>
+                  ) : (
+                    d.shadowfaxEnv && (
+                      <span className="mt-2 block text-muted">
+                        Booked with Shadowfax automatically after payment. Print the label and stick it on the box; the Shadowfax rider collects it from the warehouse. The status here updates by itself.
+                      </span>
+                    )
                   )}
                 </div>
               )}

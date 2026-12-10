@@ -240,8 +240,16 @@ const event = async (orderId: string, type: string, source: 'system' | 'admin', 
 export type BookResult = 'booked' | 'off' | 'not_ready'
 
 /**
+ * Can the admin book this order? Paid, no AWB yet, and New or already marked Packed by hand (packing
+ * the box before booking the courier is normal; a Packed order then just gets its AWB and pickup).
+ */
+export const bookable = (o: Pick<OrderRow, 'payment_status' | 'tracking_no' | 'fulfilment_status'>) =>
+  shippable(o) && !o.tracking_no && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed')
+
+/**
  * Book the order with Shadowfax and move it to Packed on the website (the customer gets the usual
- * email with the tracking link). Throws with Shadowfax's reason.
+ * email with the tracking link; an order already Packed keeps its status and just gets the AWB).
+ * Throws with Shadowfax's reason.
  */
 export async function bookShadowfax(
   o: OrderRow,
@@ -253,7 +261,7 @@ export async function bookShadowfax(
 ): Promise<BookResult> {
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
   if (!cfg) return 'off'
-  if (!shippable(o) || o.tracking_no || o.fulfilment_status !== 'new') return 'not_ready'
+  if (!bookable(o)) return 'not_ready'
   const { awb, etd } = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
   const url = shadowfaxTrackingUrl(awb)
   must(await db().from('orders').update({ tracking_no: awb, tracking_url: url, courier: COURIER_NAME }).eq('id', o.id).is('tracking_no', null), 'save awb')
