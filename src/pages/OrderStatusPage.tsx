@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
 import { assets, DISCOUNT_PERCENT, formatPaise, SACHETS_PER_BOX, site } from '../content/site'
-import { WHATSAPP_ENABLED } from '../lib/features'
+import { INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
 import { SHIPPING } from '../lib/shipping'
 import type { OrderStatusView } from '../shared/order-status'
 import { shippingLabel } from '../shared/pricing'
@@ -122,7 +122,7 @@ function PaidHero({ order: o, token }: { order: OrderStatusView; token: string }
         Thank you, {firstName(o.name)}! <em className="font-bold text-[#6B3218]">{refunded ? 'Your refund has been processed.' : headline}</em>
       </h1>
       <p className="order-rise mt-3.5 max-w-[620px] text-[17px] font-medium leading-[1.6] text-body" style={d(1.1)}>
-        We’ve emailed your GST invoice to <strong className="text-ink">{o.email}</strong>
+        We’ve emailed your {INVOICE_NAME} to <strong className="text-ink">{o.email}</strong>
         {refunded || o.fulfilmentStatus === 'delivered' ? (
           ''
         ) : o.fulfilmentStatus === 'shipped' ? (
@@ -216,8 +216,8 @@ function Timeline({ order: o }: { order: OrderStatusView }) {
       title: 'Order confirmed',
       text:
         o.paymentMethod === 'cod'
-          ? 'Cash on delivery: you pay the courier when your box arrives. Your GST invoice is in your inbox.'
-          : 'Payment verified and your GST invoice is on its way to your inbox.',
+          ? `Cash on delivery: you pay the courier when your box arrives. Your ${INVOICE_NAME} is in your inbox.`
+          : `Payment verified and your ${INVOICE_NAME} is on its way to your inbox.`,
       at: o.paidAt ?? o.createdAt,
     },
     { title: 'Packed with care', text: `Your box of ${SACHETS_PER_BOX} sealed sachets is packed at our facility.`, at: o.packedAt },

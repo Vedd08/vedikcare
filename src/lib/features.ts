@@ -6,9 +6,16 @@
  * COD_ENABLED — from COD_ENABLED: checkout offers cash on delivery (+ the COD charge per box).
  * COURIER_SERVICEABILITY — true with live Shadowfax rates (src/lib/shipping.ts). Without them the
  *   checkout never says "Delivery available"; the pincode lookup only fills city/state.
+ * GST_REGISTERED — from GST_REGISTERED (default true). false: the seller has no GSTIN, so the
+ *   invoice is a plain one (never "GST invoice") and delivery is within Gujarat only.
  */
 import { LIVE_SHIPPING } from './shipping'
 
 export const WHATSAPP_ENABLED: boolean = __WHATSAPP_ENABLED__
 export const COD_ENABLED: boolean = __COD_ENABLED__
 export const COURIER_SERVICEABILITY = LIVE_SHIPPING
+export const GST_REGISTERED: boolean = __GST_REGISTERED__
+/** Delivery within Gujarat only (no GSTIN: inter-state supply needs GST registration). */
+export const GUJARAT_ONLY = !GST_REGISTERED
+/** What the customer's invoice is called. */
+export const INVOICE_NAME = GST_REGISTERED ? 'GST invoice' : 'invoice'

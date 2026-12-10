@@ -9,7 +9,7 @@ import type { InvoiceRow, OrderRow } from '../../server/types'
 
 const base: Config = {
   paymentsMode: 'test',
-  gst: { sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
+  gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
   invoiceSeries: 'TEST',
   invoiceDraft: true,
   shipping: { status: 'tbc' },
@@ -76,6 +76,26 @@ describe('invoice data', () => {
   it('masks the mobile number on the invoice', () => {
     expect(buildInvoiceData(order(), invoice, base).shipTo.contact).toBe('+91 98XXX XX210')
   })
+
+  it('no GSTIN (GST_REGISTERED=false): a plain invoice without any GST', () => {
+    const plain: Config = { ...base, paymentsMode: 'live', invoiceDraft: false, gst: { registered: false, sellerGstin: null, hsn: null, rateBp: null, invoicePrefix: 'VC', complete: false } }
+    const shipped = order({ shipping_paise: 4700, total_paise: 223920 + 4700, gstin: '24AAPFU0939F1ZV', business_name: 'Ignored Traders' })
+    const d = buildInvoiceData(shipped, { ...invoice, is_draft: false, invoice_no: 'VC/26-27/0001' }, plain)
+    expect(d.title).toBe('Invoice')
+    expect(d.draft).toBe(false)
+    expect(d.seller.gstin).toBe('Not registered')
+    expect(d.billTo).toMatchObject({ name: 'Aarav Shah', gstin: '' })
+    expect(d.totals.map((t) => label(t.label))).toEqual(['MRP', 'Discount (20%)', 'Shipping', 'Total paid'])
+    expect(d.totals.at(-1)!.value).toBe('₹2,286.20')
+    expect(d.rows.map((r) => [r.description, r.gst])).toEqual([[expect.stringContaining('Protein'), '—'], ['Shipping', '—']])
+    expect(d.rows.some((r) => [r.hsn, r.taxable, r.gst].some(isPending))).toBe(false)
+    expect(d.taxNote).toMatch(/not registered under GST/)
+    expect(d.stored).toEqual({ placeOfSupplyCode: '24', rateBp: null, taxable: null, cgst: null, sgst: null, igst: null })
+  })
+
+  it('a registered seller gets a Tax Invoice', () => {
+    expect(buildInvoiceData(order(), invoice, base).title).toBe('Tax Invoice')
+  })
 })
 
 describe('invoice PDF', () => {
@@ -98,5 +118,11 @@ describe('invoice PDF', () => {
       playfair: text.includes('PlayfairDisplay-ExtraBold'),
       small: pdf.length < 400_000,
     }).toEqual({ isPdf: true, a4: true, montserrat: true, playfair: true, small: true })
+  }, 20000)
+
+  it('renders the plain invoice (no GSTIN) too', async () => {
+    const plain: Config = { ...base, gst: { registered: false, sellerGstin: null, hsn: null, rateBp: null, invoicePrefix: 'VC', complete: false } }
+    const pdf = await renderInvoicePdf(buildInvoiceData(order(), invoice, plain))
+    expect(Buffer.from(pdf).toString('latin1').startsWith('%PDF-')).toBe(true)
   }, 20000)
 })

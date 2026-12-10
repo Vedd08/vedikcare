@@ -8,6 +8,8 @@ declare const __WHATSAPP_ENABLED__: boolean
 declare const __COD_ENABLED__: boolean
 /** PAYMENTS_MODE=live at build time (real payments; the admin hides its TEST MODE strip). */
 declare const __PAYMENTS_LIVE__: boolean
+/** GST_REGISTERED at build time: false = no GSTIN (plain invoices, delivery within Gujarat only). */
+declare const __GST_REGISTERED__: boolean
 /** Injected by vite.config.ts: the Supabase project URL and public anon key ('' when not set for the build). */
 declare const __SUPABASE_URL__: string
 declare const __SUPABASE_ANON_KEY__: string

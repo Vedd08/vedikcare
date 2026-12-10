@@ -6,7 +6,7 @@ import { DIRECTIONS_FOR_USE } from '../../src/content/site'
 
 const cfg: Config = {
   paymentsMode: 'test',
-  gst: { sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
+  gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
   invoiceSeries: 'TEST',
   invoiceDraft: true,
   shipping: { status: 'tbc' }, // shipping fee not decided yet

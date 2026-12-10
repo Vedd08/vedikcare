@@ -1,5 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { formatPaise } from '../../content/site'
+import { GUJARAT_ONLY } from '../../lib/features'
+import { GUJARAT_ONLY_TEXT } from '../../shared/checkout'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote } from '../../lib/shipping'
 
 function remembered() {
@@ -77,7 +79,7 @@ export function DeliveryCheck({ qty }: { qty: number }) {
             </span>
           </span>
         )}
-        {!invalid && quote.status === 'not_serviceable' && <span className="text-[#A3392B]">Sorry, we don’t deliver to {pincode} yet.</span>}
+        {!invalid && quote.status === 'not_serviceable' && <span className="text-[#A3392B]">Sorry, we don’t deliver to {pincode} yet.{GUJARAT_ONLY ? ` ${GUJARAT_ONLY_TEXT}` : ''}</span>}
         {!invalid && quote.status === 'unavailable' && <span className="text-muted">Couldn’t check right now — please try again.</span>}
         {!invalid && quote.status === 'idle' && <span className="text-muted">See the delivery date and shipping cost for your pincode.</span>}
       </p>

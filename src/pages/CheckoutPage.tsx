@@ -2,10 +2,10 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { Link, useNavigate } from 'react-router'
 import { assets, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { Logo } from '../components/ui/Logo'
-import { COD_ENABLED, COURIER_SERVICEABILITY, WHATSAPP_ENABLED } from '../lib/features'
+import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
 import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, quoteLabel, SHIPPING, useShippingQuote, type QuoteState } from '../lib/shipping'
-import { checkoutSchema, fieldErrors, normalizeMobile, type CheckoutField } from '../shared/checkout'
+import { checkoutSchema, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
 import { codFeePaise, computeTotals, shippingLabel, type PaymentMethod, type Shipping } from '../shared/pricing'
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
@@ -127,7 +127,10 @@ export default function CheckoutPage() {
 
   const validate = (next: Form, gst: boolean) => {
     const r = checkoutSchema.safeParse({ ...next, wantsGst: gst, qty: Math.max(qty, 1) })
-    return r.success ? {} : fieldErrors(r.error)
+    const errs: Partial<Record<CheckoutField, string>> = r.success ? {} : fieldErrors(r.error)
+    // No GSTIN: delivery within Gujarat only (the server checks the pincode too).
+    if (GUJARAT_ONLY && next.state && next.state !== GUJARAT && !errs.state) errs.state = GUJARAT_ONLY_TEXT
+    return errs
   }
 
   const set = (field: CheckoutField, value: string) => {
@@ -200,7 +203,9 @@ export default function CheckoutPage() {
         quote.status === 'loading'
           ? 'Still working out the shipping cost — one moment, then press Pay again.'
           : quote.status === 'not_serviceable'
-            ? 'Sorry, we can’t deliver to this pincode yet. Please check it or use another address.'
+            ? GUJARAT_ONLY
+              ? `Sorry, we can’t deliver to this pincode. ${GUJARAT_ONLY_TEXT}`
+              : 'Sorry, we can’t deliver to this pincode yet. Please check it or use another address.'
             : 'We couldn’t work out the shipping cost. Check the pincode and try again.',
       )
       if (quote.status === 'unavailable') setQuoteRefresh((n) => n + 1)
@@ -344,7 +349,7 @@ export default function CheckoutPage() {
         </button>
         <h1 className="mt-2.5 font-display text-[clamp(34px,3.4vw,48px)] font-extrabold leading-[1.05]">Almost there.</h1>
         <p className="mt-2 text-base font-medium text-body">
-          No account needed — we’ll send your order updates and GST invoice to your email{WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.
+          No account needed — we’ll send your order updates and {INVOICE_NAME} to your email{WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.
         </p>
 
         <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-[30px] flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -355,7 +360,7 @@ export default function CheckoutPage() {
                 <span className="co-num">1</span>Contact
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field id="email" label="Email" error={errors.email} hint="Your GST invoice is emailed here.">
+                <Field id="email" label="Email" error={errors.email} hint={`Your ${INVOICE_NAME} is emailed here.`}>
                   {(a) => (
                     <input
                       {...a}
@@ -437,7 +442,7 @@ export default function CheckoutPage() {
                 <Field id="city" label="City" error={errors.city}>
                   {(a) => <input {...a} name="city" autoComplete="address-level2" className="co-inp" value={form.city} onChange={(e) => set('city', e.target.value)} onBlur={() => blur('city')} />}
                 </Field>
-                <Field id="state" label="State" error={errors.state}>
+                <Field id="state" label="State" error={errors.state} hint={GUJARAT_ONLY ? GUJARAT_ONLY_TEXT : undefined}>
                   {(a) => (
                     <select {...a} name="state" autoComplete="address-level1" className="co-inp co-select" value={form.state} onChange={(e) => set('state', e.target.value)} onBlur={() => blur('state')}>
                       <option value="">Select state</option>
@@ -632,7 +637,7 @@ function QuoteHint({ quote, onRetry, cityFilled }: { quote: QuoteState; onRetry:
   if (quote.status === 'not_serviceable')
     return (
       <span aria-live="polite" className="font-bold text-[#A3392B]">
-        Sorry, we can’t deliver to this pincode yet.
+        {GUJARAT_ONLY ? `Sorry, we can’t deliver to this pincode. ${GUJARAT_ONLY_TEXT}` : 'Sorry, we can’t deliver to this pincode yet.'}
       </span>
     )
   return (
@@ -803,7 +808,7 @@ function OrderSummary({ qty, coupon, ship }: { qty: number; coupon: Applied | nu
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5812" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 6h18v12H3zM3 7l9 7 9-7" />
           </svg>
-          GST invoice emailed with your order confirmation
+          {INVOICE_NAME[0].toUpperCase() + INVOICE_NAME.slice(1)} emailed with your order confirmation
         </li>
         <li className="flex items-center gap-2.5">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7A5812" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

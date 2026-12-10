@@ -1,6 +1,7 @@
 /**
- * Everything printed on the GST tax invoice, computed from the order, the invoice row and
- * config. Pure (no I/O) so it is unit-tested; the PDF component only lays it out.
+ * Everything printed on the invoice, computed from the order, the invoice row and config: a GST tax
+ * invoice for a registered seller, or a plain invoice without GST (GST_REGISTERED=false). Pure (no
+ * I/O) so it is unit-tested; the PDF component only lays it out.
  */
 import { site } from '../src/content/site.js'
 import { stateCode } from '../src/shared/states.js'
@@ -16,6 +17,8 @@ export const isPending = (c: Cell): c is Pending => typeof c !== 'string'
 
 export type InvoiceData = {
   draft: boolean
+  /** "Tax Invoice" (registered seller) or "Invoice" (no GSTIN: no GST charged) */
+  title: 'Tax Invoice' | 'Invoice'
   invoiceNo: string
   invoiceDate: string
   orderNo: string
@@ -61,6 +64,7 @@ export function invoiceDate(iso: string) {
 const maskMobile = (m: string) => `+91 ${m.slice(0, 2)}XXX XX${m.slice(-3)}`
 
 export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: Config): InvoiceData {
+  if (!config.gst.registered) return plainInvoice(order, invoice, config)
   const rateBp = config.gst.rateBp
   const pos = order.state_code || stateCode(order.state) || ''
   const posLabel = `${order.state} (${pos})`
@@ -146,6 +150,7 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
 
   return {
     draft: invoice.is_draft,
+    title: 'Tax Invoice',
     invoiceNo: invoice.invoice_no,
     invoiceDate: invoiceDate(invoice.issued_at),
     orderNo: order.order_no,
@@ -177,5 +182,71 @@ export function buildInvoiceData(order: OrderRow, invoice: InvoiceRow, config: C
     ],
     footerContact: [maybe(site.contact.email, '[CLIENT EMAIL]'), maybe(site.contact.phone, '[PHONE / WHATSAPP]')],
     stored: { placeOfSupplyCode: pos, rateBp, taxable, cgst, sgst, igst },
+  }
+}
+
+/**
+ * The seller has no GSTIN (GST_REGISTERED=false): a plain invoice. No GST is charged, so there is no
+ * taxable value, rate or CGST/SGST/IGST, and no buyer GSTIN (a business can't claim input credit).
+ */
+function plainInvoice(order: OrderRow, invoice: InvoiceRow, config: Config): InvoiceData {
+  const pos = order.state_code || stateCode(order.state) || ''
+  const seller = site.company.marketedBy
+  const coupon = order.coupon_discount_paise ?? 0
+  const codFee = order.cod_fee_paise ?? 0
+  const cod = order.payment_method === 'cod'
+  const address = [order.line1, order.line2, order.landmark ? `Near ${order.landmark}` : '', `${order.city}, ${order.state} ${order.pincode}`].filter(Boolean)
+  const extra = (description: string, paise: number) => ({ description, hsn: '—', qty: '', mrp: '', discount: '', taxable: '—', gst: '—', total: amt(paise) })
+
+  return {
+    draft: invoice.is_draft,
+    title: 'Invoice',
+    invoiceNo: invoice.invoice_no,
+    invoiceDate: invoiceDate(invoice.issued_at),
+    orderNo: order.order_no,
+    paymentLine: cod ? 'Cash on delivery' : 'Prepaid · Razorpay',
+    paymentRef: cod ? '—' : (order.razorpay_payment_id ?? '—'),
+    placeOfSupply: `${order.state} (${pos})`,
+    seller: {
+      name: seller.name,
+      address: seller.address,
+      gstin: 'Not registered',
+      stateLine: 'State: Gujarat (24)',
+      fssai: `FSSAI Lic. No. ${seller.fssai}`,
+      email: maybe(site.contact.email, '[CLIENT EMAIL]'),
+    },
+    billTo: { name: order.name, lines: address, contact: `${maskMobile(order.mobile)} · ${order.email}`, gstin: '' },
+    shipTo: { name: order.name, lines: address, contact: maskMobile(order.mobile) },
+    rows: [
+      {
+        description: `${site.product.name} — Chocolate`,
+        detail: coupon > 0 ? `Box of 28 sachets × 36 g (1,008 g) · coupon ${order.coupon_code}` : 'Box of 28 sachets × 36 g (1,008 g)',
+        hsn: config.gst.hsn ?? '—',
+        qty: String(order.qty),
+        mrp: amt(order.unit_mrp_paise * order.qty),
+        discount: amt(order.discount_paise + coupon),
+        taxable: '—',
+        gst: '—',
+        total: amt(order.subtotal_paise - coupon),
+      },
+      ...(order.shipping_paise > 0 ? [extra('Shipping', order.shipping_paise)] : []),
+      ...(codFee > 0 ? [extra('Cash on delivery charge', codFee)] : []),
+    ],
+    totals: [
+      { label: 'MRP', value: rs(order.unit_mrp_paise * order.qty) },
+      { label: `Discount (${Math.round((order.discount_paise / (order.unit_mrp_paise * order.qty)) * 100)}%)`, value: `− ${rs(order.discount_paise)}` },
+      ...(coupon > 0 ? [{ label: `Coupon ${order.coupon_code}`, value: `− ${rs(coupon)}` }] : []),
+      { label: 'Shipping', value: rs(order.shipping_paise) },
+      ...(codFee > 0 ? [{ label: 'Cash on delivery charge', value: rs(codFee) }] : []),
+      { label: cod && order.payment_status === 'cod' ? 'Total (pay on delivery)' : 'Total paid', value: rs(order.total_paise), strong: true },
+    ],
+    amountInWords: amountInWords(order.total_paise),
+    taxNote: 'The seller is not registered under GST, so no GST is charged on this invoice.',
+    footerLeft: [
+      'This is a computer-generated invoice and does not require a physical signature.',
+      `Manufactured by ${site.company.manufacturedBy.name}, ${site.company.manufacturedBy.address} · FSSAI Lic. No. ${site.company.manufacturedBy.fssai}.`,
+    ],
+    footerContact: [maybe(site.contact.email, '[CLIENT EMAIL]'), maybe(site.contact.phone, '[PHONE / WHATSAPP]')],
+    stored: { placeOfSupplyCode: pos, rateBp: null, taxable: null, cgst: null, sgst: null, igst: null },
   }
 }

@@ -23,7 +23,7 @@ Switching to real payments needs, in order:
 
 | # | Question | Why it matters | Current handling |
 |---|---|---|---|
-| 1 | **GSTIN, HSN code and GST rate** for VedikCare Protein Powder | Printed on every tax invoice; rate drives the CGST/SGST/IGST split | Invoices generate only in test mode with a "DRAFT — TEST" watermark; the server refuses `PAYMENTS_MODE=live` until set |
+| 1 | **GSTIN, HSN code and GST rate** for VedikCare Protein Powder | Printed on every tax invoice; rate drives the CGST/SGST/IGST split | 10 Dec 2026: the client has **no GSTIN yet**. Live with `GST_REGISTERED=false`: plain invoices (no GST), delivery within Gujarat only, because supplying goods to other states requires GST registration whatever the turnover (Section 24, CGST Act — CA to confirm). Once registered: set the four GST values, remove `GST_REGISTERED`, redeploy → tax invoices and all-India delivery |
 | 2 | **Invoice number prefix / format** (proposed `VC/26-27/0001`, sequential per financial year, max 16 characters) | Must be unique and consecutive per FY | Configurable (`INVOICE_PREFIX`); test invoices use a separate `TEST/…` series |
 | 3 | **GST on the shipping fee and the ₹100 COD charge**: SAC code, rate, and whether they follow the product rate as a composite supply. (The Shadowfax rate we charge includes Shadowfax's GST.) | Shipping is shown as a separate invoice line | The customer pays Shadowfax's live rate (GST treatment on the invoice follows the product rate until the CA confirms) |
 | 4 | **Credit-note process for refunds** on invoiced orders | A refund after invoicing needs a GST credit note | Refunds are recorded from Razorpay webhooks and shown in admin as "Refunded — credit note required"; no credit-note PDFs yet |

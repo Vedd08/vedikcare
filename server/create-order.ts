@@ -29,8 +29,9 @@ export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(
     city: input.city,
     state: input.state,
     state_code: code,
-    gstin: input.wantsGst ? input.gstin : null,
-    business_name: input.wantsGst ? input.businessName : null,
+    // A business GST invoice needs a registered seller.
+    gstin: input.wantsGst && cfg.gst.registered ? input.gstin : null,
+    business_name: input.wantsGst && cfg.gst.registered ? input.businessName : null,
     qty: t.qty,
     unit_price_paise: PRICE_PAISE,
     unit_mrp_paise: MRP_PAISE,

@@ -70,11 +70,14 @@ const firstName = (o: OrderRow) => o.name.trim().split(/\s+/)[0]
 
 export function customerConfirmation(o: OrderRow, inv: InvoiceRow, cfg: Config, { resent = false } = {}): EmailContent {
   const wa = cfg.whatsappEnabled ? ' and on WhatsApp' : ''
-  const subject = resent ? `Your VedikCare GST invoice — ${o.order_no}` : `Order ${o.order_no} confirmed — your GST invoice is attached`
+  // No GSTIN (GST_REGISTERED=false): a plain invoice, so never call it a GST / tax invoice.
+  const inv1 = cfg.gst.registered ? 'GST invoice' : 'invoice'
+  const inv2 = cfg.gst.registered ? 'GST tax invoice' : 'invoice'
+  const subject = resent ? `Your VedikCare ${inv1} — ${o.order_no}` : `Order ${o.order_no} confirmed — your ${inv1} is attached`
   const body = `
 <p style="margin:0;">${
     resent
-      ? 'As requested, here is your GST tax invoice again.'
+      ? `As requested, here is your ${inv2} again.`
       : isCod(o)
         ? `Thank you, ${esc(firstName(o))}! Your cash-on-delivery order is confirmed. Please keep <strong style="color:${C.ink};">${rs(o.total_paise)}</strong> ready for the courier.`
         : `Thank you, ${esc(firstName(o))}! We’ve received your payment and your order is confirmed.`
@@ -83,13 +86,13 @@ export function customerConfirmation(o: OrderRow, inv: InvoiceRow, cfg: Config, 
 ${summaryTable(o)}
 <p style="margin:18px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">DELIVER TO</p>
 <p style="margin:6px 0 0;">${address(o)}</p>
-<p style="margin:16px 0 0;">Your GST tax invoice (${esc(inv.invoice_no)}) is attached as a PDF. We’ll email you${wa} when your box is packed and shipped.</p>
+<p style="margin:16px 0 0;">Your ${inv2} (${esc(inv.invoice_no)}) is attached as a PDF. We’ll email you${wa} when your box is packed and shipped.</p>
 ${button(orderUrl(o, cfg), 'View your order')}`
-  const text = `${resent ? 'Your GST tax invoice is attached.' : `Thank you, ${firstName(o)}! Your order ${o.order_no} is confirmed.`}
+  const text = `${resent ? `Your ${inv2} is attached.` : `Thank you, ${firstName(o)}! Your order ${o.order_no} is confirmed.`}
 Invoice ${inv.invoice_no} (PDF attached). ${isCod(o) ? `Cash on delivery: pay ${rs(o.total_paise)} to the courier.` : `Paid ${rs(o.total_paise)}.`}
 Deliver to: ${o.name}, ${o.line1}, ${o.line2}, ${o.city}, ${o.state} ${o.pincode}
 View your order: ${orderUrl(o, cfg)}`
-  return { subject, text, html: layout(cfg, { preheader: `Order ${o.order_no} · ${rs(o.total_paise)} · invoice attached`, heading: resent ? 'Your GST invoice' : 'Your order is confirmed', body, test: o.is_test }) }
+  return { subject, text, html: layout(cfg, { preheader: `Order ${o.order_no} · ${rs(o.total_paise)} · invoice attached`, heading: resent ? `Your ${inv1}` : 'Your order is confirmed', body, test: o.is_test }) }
 }
 
 export function adminNewOrder(o: OrderRow, inv: InvoiceRow | null, cfg: Config): EmailContent {

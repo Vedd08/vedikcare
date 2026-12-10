@@ -197,8 +197,8 @@ export const pages = {
           text: 'Pay with UPI, cards or netbanking through Razorpay. We never see or store your card details.',
         },
         {
-          title: 'Tax invoice',
-          text: 'Every order comes with a tax invoice, emailed to you as soon as your payment goes through.',
+          title: 'Invoice by email',
+          text: 'Every order comes with an invoice, emailed to you as soon as your payment goes through.',
         },
         {
           title: 'Order updates',
@@ -243,7 +243,7 @@ export const pages = {
         },
         {
           q: 'Will I get an invoice?',
-          a: 'Yes. Every order gets a tax invoice by email once the payment goes through, and you can download it again from your order page.',
+          a: 'Yes. Every order gets an invoice by email once the payment goes through, and you can download it again from your order page.',
         },
         {
           q: 'How do I track my order?',

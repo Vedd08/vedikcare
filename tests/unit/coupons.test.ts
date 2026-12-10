@@ -58,7 +58,7 @@ describe('admin coupon / offer input', () => {
 })
 
 describe('invoice with a coupon', () => {
-  const cfg = { gst: { sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false }, shipping: { status: 'tbc' } } as unknown as Config
+  const cfg = { gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false }, shipping: { status: 'tbc' } } as unknown as Config
   const order = {
     id: 'o1', order_no: 'VC-000200', public_token: 't', is_test: true, email: 'a@example.com', mobile: '9876543210', name: 'Aarav Shah',
     line1: 'B-204', line2: 'Vesu', landmark: '', pincode: '395007', city: 'Surat', state: 'Gujarat', state_code: '24', gstin: null, business_name: null,

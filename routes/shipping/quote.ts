@@ -2,7 +2,8 @@ import { json, log } from '../../server/http.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
 import { quoteShadowfax, shadowfaxConfig } from '../../server/shadowfax.js'
 import { MAX_QTY } from '../../src/content/site.js'
-import { PINCODE_RE } from '../../src/shared/checkout.js'
+import { deliversTo, PINCODE_RE } from '../../src/shared/checkout.js'
+import { gstRegistered } from '../../server/config.js'
 
 /**
  * GET /api/shipping/quote?pincode=395007&qty=2 — the live Shadowfax rate for checkout and the
@@ -18,6 +19,8 @@ export async function GET(request: Request) {
   if (!PINCODE_RE.test(pincode) || !Number.isInteger(qty) || qty < 1 || qty > MAX_QTY) {
     return json({ error: 'Enter a 6-digit pincode.' }, { status: 400 })
   }
+  // Without a GSTIN the site delivers only within Gujarat (src/shared/checkout.ts).
+  if (!deliversTo(!gstRegistered(), pincode)) return json({ status: 'not_serviceable' })
   // Fail open: a rate-limit store outage shouldn't hide shipping prices.
   const ok = await allow('shipping-quote', clientIp(request), 40, 600).catch(() => true)
   if (!ok) return json({ error: 'Too many checks. Please wait a few minutes.' }, { status: 429 })

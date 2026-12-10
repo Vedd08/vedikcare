@@ -1,5 +1,6 @@
 /**
- * A4 GST tax invoice (GstInvoice.dc.html) rendered with @react-pdf/renderer.
+ * A4 invoice (GstInvoice.dc.html) rendered with @react-pdf/renderer: a GST tax invoice, or a plain
+ * invoice without GST when the seller has no GSTIN.
  * The design is 794 px wide (A4 at 96 dpi); A4 is 595 pt, so every design px × 0.75 = pt.
  * Fonts are bundled TTFs that include the ₹ glyph (U+20B9) — see server/fonts and the
  * `includeFiles` entry in vercel.json.
@@ -82,7 +83,7 @@ function invoiceDocument(d: InvoiceData) {
 
   return h(
     Document,
-    { title: `Tax Invoice ${d.invoiceNo}`, author: 'VedikCare', creator: 'VedikCare', producer: 'VedikCare' },
+    { title: `${d.title} ${d.invoiceNo}`, author: 'VedikCare', creator: 'VedikCare', producer: 'VedikCare' },
     h(
       Page,
       { size: 'A4', style: s.page },
@@ -106,7 +107,7 @@ function invoiceDocument(d: InvoiceData) {
         h(
           View,
           { style: { alignItems: 'flex-end' } },
-          T({ fontFamily: 'Playfair', fontWeight: 800, fontSize: px(26), color: C.head, lineHeight: 1 }, 'Tax Invoice'),
+          T({ fontFamily: 'Playfair', fontWeight: 800, fontSize: px(26), color: C.head, lineHeight: 1 }, d.title),
           T({ fontWeight: 700, fontSize: px(10.5), color: C.sub, marginTop: px(4), lineHeight: 1.2 }, 'Original for recipient'),
           h(
             Svg,
@@ -154,7 +155,7 @@ function invoiceDocument(d: InvoiceData) {
           T({ fontWeight: 800, fontSize: px(12.5) }, d.billTo.name),
           ...d.billTo.lines.map((l, i) => h(Text, { key: i }, l)),
           T(undefined, d.billTo.contact),
-          T(undefined, d.billTo.gstin),
+          ...(d.billTo.gstin ? [T(undefined, d.billTo.gstin)] : []),
         ),
         h(
           View,

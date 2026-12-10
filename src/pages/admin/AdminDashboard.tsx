@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Keyboar
 import { Link } from 'react-router'
 import { adminJson } from '../../admin/client'
 import { formatPaise } from '../../content/site'
+import { GST_REGISTERED } from '../../lib/features'
 import { DASHBOARD_RANGES, type DashboardData, type DashboardRange, type Kpi } from '../../shared/dashboard'
 import { useAdmin } from './context'
 import { AdminPage, TrackButtons } from './ui'
@@ -114,7 +115,7 @@ export default function AdminDashboard() {
             <div>
               <div className="adm-k !text-gold-light">NET REVENUE</div>
               <div className="mt-2 text-[48px] font-extrabold leading-none tracking-[-0.02em]">{k ? rupeesWhole(k.netRevenuePaise.value) : '…'}</div>
-              <div className="mt-2 text-[13px] font-medium text-on-dark-muted">Incl. GST · after refunds · last {days} days</div>
+              <div className="mt-2 text-[13px] font-medium text-on-dark-muted">{GST_REGISTERED ? 'Incl. GST · after refunds' : 'After refunds'} · last {days} days</div>
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] font-semibold">
               {k && <Delta kpi={k.netRevenuePaise} good="up" dark format={rupeesWhole} />}

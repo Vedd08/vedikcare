@@ -27,7 +27,7 @@ const env = {
   SHADOWFAX_PICKUP_PHONE: '+91 98765 43210',
 }
 const cfg = shadowfaxConfig(env)!
-const gst = { gst: { sellerGstin: null, hsn: '21069099', rateBp: 1800, invoicePrefix: null, complete: false } }
+const gst = { gst: { registered: true, sellerGstin: null, hsn: '21069099', rateBp: 1800, invoicePrefix: null, complete: false } }
 
 const order = {
   id: '00000000-0000-0000-0000-000000000001',

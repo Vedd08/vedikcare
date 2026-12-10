@@ -7,7 +7,7 @@ import { runPostPayment } from '../../server/orders.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
 import { createRazorpayOrder, RazorpayError, razorpayKeys } from '../../server/razorpay.js'
 import { quoteShadowfax } from '../../server/shadowfax.js'
-import { checkoutSchema, fieldErrors } from '../../src/shared/checkout.js'
+import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT } from '../../src/shared/checkout.js'
 import { formatPaise } from '../../src/content/site.js'
 import { computeTotals, type Shipping } from '../../src/shared/pricing.js'
 
@@ -44,6 +44,9 @@ export async function POST(request: Request) {
     const parsed = checkoutSchema.safeParse(raw)
     if (!parsed.success) return json({ error: 'Please check the highlighted details.', fields: fieldErrors(parsed.error) }, { status: 400 })
     const cod = parsed.data.paymentMethod === 'cod'
+    if (!deliversTo(!cfg.gst.registered, parsed.data.pincode, parsed.data.state)) {
+      return json({ error: GUJARAT_ONLY_TEXT, fields: parsed.data.state === GUJARAT ? { pincode: GUJARAT_ONLY_TEXT } : { state: GUJARAT_ONLY_TEXT } }, { status: 400 })
+    }
 
     let keyId = ''
     if (cod) {

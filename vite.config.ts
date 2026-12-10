@@ -138,6 +138,8 @@ export default defineConfig(({ mode }) => {
       __COD_ENABLED__: JSON.stringify(env.COD_ENABLED === 'true'),
       // Real payments: the admin drops its TEST MODE strip (the server hides test orders itself).
       __PAYMENTS_LIVE__: JSON.stringify(env.PAYMENTS_MODE?.trim().toLowerCase() === 'live'),
+      // GST_REGISTERED=false (no GSTIN): plain invoices, Gujarat-only delivery (server/config.ts).
+      __GST_REGISTERED__: JSON.stringify(env.GST_REGISTERED?.trim().toLowerCase() !== 'false'),
       __SUPABASE_URL__: JSON.stringify(supabase.url),
       __SUPABASE_ANON_KEY__: JSON.stringify(supabase.key),
     },

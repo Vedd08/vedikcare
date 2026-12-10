@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEven
 import { useSearchParams } from 'react-router'
 import { adminFetch, adminJson } from '../../admin/client'
 import { formatPaise } from '../../content/site'
+import { GST_REGISTERED } from '../../lib/features'
 import { useAdmin } from './context'
 import { AdminPage, TrackButtons } from './ui'
 
@@ -289,7 +290,7 @@ export default function AdminOrders() {
 
         <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
           <Stat k="ORDERS TODAY" v={s ? String(s.ordersToday) : '…'} sub="Paid orders" />
-          <Stat k="REVENUE TODAY" v={s ? formatPaise(s.revenueTodayPaise) : '…'} sub="Incl. GST, after refunds" />
+          <Stat k="REVENUE TODAY" v={s ? formatPaise(s.revenueTodayPaise) : '…'} sub={GST_REGISTERED ? 'Incl. GST, after refunds' : 'After refunds'} />
           <Stat k="TO PACK" v={s ? String(s.toPack) : '…'} sub="New, paid orders" />
           <Stat k="IN TRANSIT" v={s ? String(s.inTransit) : '…'} sub="Tracking sent" />
         </div>
