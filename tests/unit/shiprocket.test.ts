@@ -55,6 +55,22 @@ describe('courier choice', () => {
     expect(pickCourier(noRec, 'recommended')?.courierId).toBe(10)
   })
 
+  it('uses the preferred courier wherever it serves the pincode, else the usual choice', () => {
+    const withSfx = {
+      data: {
+        ...reply.data,
+        available_courier_companies: [
+          ...reply.data.available_courier_companies,
+          { courier_company_id: 201, courier_name: 'Shadowfax Surface', rate: 95, cod: 1 },
+          { courier_company_id: 202, courier_name: 'Shadowfax Air', rate: 140, cod: 1 },
+        ],
+      },
+    }
+    expect(pickCourier(withSfx, 'recommended', 'shadowfax')).toMatchObject({ courierId: 201, courierName: 'Shadowfax Surface', paise: 9500 })
+    expect(pickCourier(reply, 'recommended', 'shadowfax')?.courierId).toBe(43)
+    expect(shiprocketConfig({ SHIPROCKET_EMAIL: 'a', SHIPROCKET_PASSWORD: 'b', SHIPROCKET_PICKUP_PINCODE: '395007', SHIPROCKET_PREFER_COURIER: ' Shadowfax ' })?.prefer).toBe('shadowfax')
+  })
+
   it('reports cash on delivery as unavailable only when no courier collects cash', () => {
     const noCod = { data: { ...reply.data, available_courier_companies: reply.data.available_courier_companies.map((c) => ({ ...c, cod: 0 })) } }
     expect(pickCourier(noCod, 'recommended')?.cod).toBe(false)

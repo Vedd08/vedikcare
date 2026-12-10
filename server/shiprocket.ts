@@ -10,6 +10,8 @@
  *   SHIPROCKET_BOX_KG    weight of one packed box in kg (default 1.3 — TODO: confirm with the client)
  *   SHIPROCKET_BOX_CM    one packed box as "LxBxH" in cm (default 26x20x12 — TODO: confirm)
  *   SHIPROCKET_COURIER   "recommended" (default: Shiprocket's recommended courier) or "cheapest"
+ *   SHIPROCKET_PREFER_COURIER  part of a courier's name, e.g. "shadowfax": use that courier (its
+ *                               cheapest service) wherever it serves the pincode, else SHIPROCKET_COURIER
  *   SHIPROCKET_PICKUP_LOCATION  the pickup address's name in Shiprocket (default "Primary")
  *   SHIPROCKET_SEND_ORDERS      which paid orders are created in Shiprocket: "live" (default: real
  *                               payments only), "all" (test-mode orders too) or "off"
@@ -37,6 +39,8 @@ export type ShiprocketConfig = {
   boxKg: number
   box: { l: number; b: number; h: number }
   pick: 'recommended' | 'cheapest'
+  /** Lower-case part of a courier name to use whenever it serves the pincode (e.g. "shadowfax"). */
+  prefer?: string | null
   /** Name of the pickup address in Shiprocket (orders are created against it). */
   pickupLocation: string
   sendOrders: 'live' | 'all' | 'off'
@@ -80,6 +84,7 @@ export function shiprocketConfig(env: Record<string, string | undefined> = proce
     boxKg: num(env.SHIPROCKET_BOX_KG, 1.3),
     box: dims,
     pick: env.SHIPROCKET_COURIER?.trim() === 'cheapest' ? 'cheapest' : 'recommended',
+    prefer: env.SHIPROCKET_PREFER_COURIER?.trim().toLowerCase() || null,
     pickupLocation: env.SHIPROCKET_PICKUP_LOCATION?.trim() || 'Primary',
     sendOrders: send === 'all' || send === 'off' ? send : 'live',
     autoShip: env.SHIPROCKET_AUTO_SHIP?.trim().toLowerCase() === 'true',
@@ -114,15 +119,22 @@ export function etdToIso(etd: string | undefined): string | null {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** The courier to charge for: Shiprocket's recommendation (or the cheapest, by config / as a fallback). */
-export function pickCourier(reply: ServiceabilityReply, pick: ShiprocketConfig['pick']): Quote | null {
+/**
+ * The courier to charge for: the preferred courier's cheapest service when it serves the pincode,
+ * else Shiprocket's recommendation (or the cheapest, by config / as a fallback).
+ */
+export function pickCourier(reply: ServiceabilityReply, pick: ShiprocketConfig['pick'], prefer?: string | null): Quote | null {
   const list = (reply.data?.available_courier_companies ?? [])
     .map((c) => ({ c, rate: Number(c.rate) }))
     .filter(({ c, rate }) => Number.isFinite(rate) && rate >= 0 && typeof c.courier_company_id === 'number')
   if (!list.length) return null
   const recId = reply.data?.recommended_courier_company_id ?? reply.data?.shiprocket_recommended_courier_id ?? null
   const cheapest = list.reduce((a, b) => (b.rate < a.rate ? b : a))
-  const chosen = (pick === 'recommended' && list.find(({ c }) => c.courier_company_id === recId)) || cheapest
+  const preferred = prefer ? list.filter(({ c }) => (c.courier_name ?? '').toLowerCase().includes(prefer)) : []
+  const chosen =
+    (preferred.length && preferred.reduce((a, b) => (b.rate < a.rate ? b : a))) ||
+    (pick === 'recommended' && list.find(({ c }) => c.courier_company_id === recId)) ||
+    cheapest
   const days = Number.parseInt(String(chosen.c.estimated_delivery_days ?? ''), 10)
   return {
     paise: Math.ceil(chosen.rate) * 100,
@@ -212,7 +224,7 @@ export async function quoteShipping(pincode: string, qty: number, opts: Opts = {
   try {
     const res = await shiprocketFetch(`/courier/serviceability/?${params}`, {}, cfg, { fetchImpl, now: () => now, timeoutMs })
     const body = (await res.json().catch(() => null)) as ServiceabilityReply | null
-    const quote = body ? pickCourier(body, cfg.pick) : null
+    const quote = body ? pickCourier(body, cfg.pick, cfg.prefer) : null
     // "No courier" only when Shiprocket says so: an empty courier list, or a 404 status (in the
     // HTTP status or the body). Anything else odd is "unavailable", never a false "can't deliver".
     const emptyList = res.ok && Array.isArray(body?.data?.available_courier_companies)
