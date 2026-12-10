@@ -27,6 +27,7 @@ import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
 import * as contact from '../routes/contact.js'
 import * as couponsValidate from '../routes/coupons/validate.js'
+import * as courierShadowfax from '../routes/courier/shadowfax.js'
 import * as courierWebhook from '../routes/courier/webhook.js'
 import * as cronMaintenance from '../routes/cron/maintenance.js'
 import * as offers from '../routes/offers/index.js'
@@ -60,6 +61,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]/status': adminOrderStatus,
   contact: contact,
   'coupons/validate': couponsValidate,
+  'courier/shadowfax': courierShadowfax,
   'courier/webhook': courierWebhook,
   'cron/maintenance': cronMaintenance,
   offers: offers,

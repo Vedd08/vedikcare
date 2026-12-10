@@ -81,8 +81,9 @@ export function loadConfig(): Config {
     gst,
     invoiceSeries: live ? gst.invoicePrefix! : 'TEST',
     invoiceDraft: !live || !gst.complete,
-    // Shiprocket configured → the rate for each order's pincode; otherwise the fixed SHIPPING_PAISE.
-    shipping: shiprocketConfig() ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
+    // A delivery partner connected (Shadowfax or Shiprocket, server/courier.ts) → the rate for each
+    // order's pincode; otherwise the fixed SHIPPING_PAISE.
+    shipping: env('SHADOWFAX_TOKEN') || shiprocketConfig() ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
     codEnabled: env('COD_ENABLED') === 'true',
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),

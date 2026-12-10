@@ -1,0 +1,252 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { POST as shadowfaxWebhook } from '../../routes/courier/shadowfax'
+import { courierPartner } from '../../server/courier'
+import {
+  autoBookDue,
+  billedKg,
+  errorText,
+  parseShadowfaxEvent,
+  placeShadowfaxOrder,
+  quoteShadowfax,
+  resetShadowfaxCache,
+  shadowfaxConfig,
+  shadowfaxLabel,
+  shadowfaxOrderBody,
+  shadowfaxStatus,
+  shadowfaxTrackingUrl,
+  type ShadowfaxConfig,
+} from '../../server/shadowfax'
+import { stageFor } from '../../server/shiprocket-orders'
+import type { OrderRow } from '../../server/types'
+
+const env = {
+  SHADOWFAX_TOKEN: 'tok',
+  SHADOWFAX_PICKUP_PINCODE: '395007',
+  SHADOWFAX_PICKUP_ADDRESS: 'FL-602, Swarnvilla-1, Vesu',
+  SHADOWFAX_PICKUP_CITY: 'Surat',
+  SHADOWFAX_PICKUP_PHONE: '+91 98765 43210',
+}
+const cfg = shadowfaxConfig(env)!
+const gst = { gst: { sellerGstin: null, hsn: '21069099', rateBp: 1800, invoicePrefix: null, complete: false } }
+
+const order = {
+  id: '00000000-0000-0000-0000-000000000001',
+  order_no: 'VC-000042',
+  is_test: false,
+  email: 'asha@example.com',
+  mobile: '9876543210',
+  name: 'Asha Kumari Patel',
+  line1: '12, Shanti Nagar',
+  line2: 'Adajan',
+  landmark: 'Star Bazaar',
+  pincode: '560034',
+  city: 'Bangalore',
+  state: 'Karnataka',
+  qty: 2,
+  unit_price_paise: 223920,
+  subtotal_paise: 447840,
+  coupon_discount_paise: 20000,
+  shipping_paise: 13600,
+  cod_fee_paise: 0,
+  total_paise: 441440,
+  payment_status: 'paid',
+  payment_method: 'upi',
+  fulfilment_status: 'new',
+  tracking_no: null,
+  paid_at: '2026-12-09T08:35:00.000Z',
+  created_at: '2026-12-09T08:30:00.000Z',
+} as unknown as OrderRow
+
+type Call = { url: string; method: string; headers: Record<string, string>; body: unknown }
+function fake(replies: Record<string, { status?: number; body: unknown }>) {
+  const calls: Call[] = []
+  const fetchImpl = (async (url: string, init: RequestInit) => {
+    calls.push({ url, method: init.method ?? 'GET', headers: init.headers as Record<string, string>, body: init.body ? JSON.parse(String(init.body)) : null })
+    const key = Object.keys(replies).find((k) => url.includes(k))
+    if (!key) throw new Error(`unexpected ${url}`)
+    const r = replies[key]
+    return new Response(JSON.stringify(r.body), { status: r.status ?? 200 })
+  }) as unknown as typeof fetch
+  return { calls, fetchImpl }
+}
+
+beforeEach(() => resetShadowfaxCache())
+
+describe('config', () => {
+  it('is off without a token, and Shadowfax takes over from Shiprocket when set', () => {
+    expect(shadowfaxConfig({})).toBeNull()
+    expect(courierPartner({ ...env, SHIPROCKET_EMAIL: 'a', SHIPROCKET_PASSWORD: 'b', SHIPROCKET_PICKUP_PINCODE: '395007' })).toBe('shadowfax')
+    expect(courierPartner({ SHIPROCKET_EMAIL: 'a', SHIPROCKET_PASSWORD: 'b', SHIPROCKET_PICKUP_PINCODE: '395007' })).toBe('shiprocket')
+    expect(courierPartner({})).toBeNull()
+  })
+
+  it('defaults to the staging server and cleans up the phone number', () => {
+    expect(cfg).toMatchObject({ env: 'staging', service: 'Regular', boxKg: 1.3, pickup: { phone: '9876543210', name: 'VedikCare', pincode: '395007' } })
+    expect(shadowfaxConfig({ ...env, SHADOWFAX_ENV: 'production', SHADOWFAX_SERVICE: 'surface' })).toMatchObject({ env: 'production', service: 'Surface' })
+  })
+
+  it('refuses a half-set-up warehouse', () => {
+    expect(() => shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_PINCODE: '3950' })).toThrow(/PINCODE/)
+    expect(() => shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_PHONE: '12345' })).toThrow(/PHONE/)
+    expect(() => shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_CITY: '' })).toThrow(/CITY/)
+    expect(() => shadowfaxConfig({ ...env, SHADOWFAX_ENV: 'live' })).toThrow(/SHADOWFAX_ENV/)
+  })
+
+  it('bills the larger of actual and volumetric weight', () => {
+    expect(billedKg(cfg, 1)).toEqual({ actual: 1.3, volumetric: 1.25, billed: 1.3 })
+    expect(billedKg({ boxKg: 0.5, box: { l: 30, b: 30, h: 30 } }, 2)).toEqual({ actual: 1, volumetric: 10.8, billed: 10.8 })
+  })
+})
+
+describe('rate at checkout', () => {
+  const svc = (code: number, services: string[]) => ({ body: [{ code, services }] })
+
+  it('charges shipping + GST rounded up, with the token header, on the staging server', async () => {
+    const { calls, fetchImpl } = fake({ serviceability: svc(560034, ['Regular', 'Surface']), rate_calculator: { body: { message: 'Success', zone: 'CD', shipping_rate: '59.00', gst: '10.62' } } })
+    const r = await quoteShadowfax('560034', 1, { cfg, fetchImpl })
+    expect(r).toEqual({ status: 'ok', quote: { paise: 7000, courierId: 0, courierName: 'Shadowfax', etdDays: null, etdDate: null, cod: true } })
+    expect(calls[0].url).toBe('https://dale.staging.shadowfax.in/api/v1/clients/serviceability/?service=customer_delivery&pincodes=560034')
+    expect(calls[0].headers.authorization).toBe('Token tok')
+    expect(calls[1].body).toEqual({ origin_pincode: 395007, destination_pincode: 560034, weight: 1.3, service: 'forward' })
+  })
+
+  it('says not serviceable when the pincode lacks the account tier or there is no rate', async () => {
+    const a = fake({ serviceability: svc(560034, ['Surface']), rate_calculator: { body: { message: 'Success', shipping_rate: '59.00', gst: '10.62' } } })
+    expect(await quoteShadowfax('560034', 1, { cfg, fetchImpl: a.fetchImpl })).toEqual({ status: 'not_serviceable' })
+    resetShadowfaxCache()
+    const b = fake({ serviceability: svc(560034, ['Regular']), rate_calculator: { body: { message: 'Rate not available for this origin and destination', shipping_rate: null, gst: null } } })
+    expect(await quoteShadowfax('560034', 1, { cfg, fetchImpl: b.fetchImpl })).toEqual({ status: 'not_serviceable' })
+  })
+
+  it('is unavailable (and not cached) when Shadowfax errors', async () => {
+    const a = fake({ serviceability: svc(560034, ['Regular']), rate_calculator: { status: 503, body: { message: 'Unable to fetch rates. Please try again.' } } })
+    expect(await quoteShadowfax('560034', 1, { cfg, fetchImpl: a.fetchImpl })).toEqual({ status: 'unavailable' })
+    const b = fake({ serviceability: svc(560034, ['Regular']), rate_calculator: { body: { message: 'Success', shipping_rate: '59.00', gst: '0' } } })
+    expect((await quoteShadowfax('560034', 1, { cfg, fetchImpl: b.fetchImpl })).status).toBe('ok')
+  })
+})
+
+describe('booking', () => {
+  it('builds a warehouse-pickup order that returns to the warehouse', () => {
+    const body = shadowfaxOrderBody(order, cfg, gst, { invoice_no: 'TEST/000042' })
+    expect(body.order_details).toEqual({
+      client_order_id: 'VC-000042',
+      product_value: 4278.4,
+      total_amount: 4414.4,
+      payment_mode: 'prepaid',
+      cod_amount: 0,
+      actual_weight: 2.6,
+      volumetric_weight: 2.5,
+      order_service: 'Regular',
+    })
+    expect(body.customer_details).toEqual({ name: 'Asha Kumari Patel', contact: '9876543210', address_line_1: '12, Shanti Nagar, Adajan, Near Star Bazaar', city: 'Bangalore', state: 'Karnataka', pincode: 560034 })
+    expect(body.pickup_details).toMatchObject({ pickup_type: 'warehouse', contact: '9876543210', pincode: 395007, city: 'Surat' })
+    expect(body.return_details).toMatchObject({ return_type: 'origin', pincode: 395007 })
+    expect(body.product_details[0]).toMatchObject({ sku_id: 'VC-CHOC-28', price: 2239.2, hsn_code: '21069099', invoice_no: 'TEST/000042', additional_details: { quantity: 2 } })
+  })
+
+  it('has the rider collect the full total on cash on delivery', () => {
+    const cod = { ...order, payment_method: 'cod', payment_status: 'cod', cod_fee_paise: 20000, total_paise: 461440 } as OrderRow
+    expect(shadowfaxOrderBody(cod, cfg, gst, null).order_details).toMatchObject({ payment_mode: 'cod', cod_amount: 4614.4, product_value: 4278.4 })
+  })
+
+  it('reads the AWB on success, and on a replayed order number', async () => {
+    const ok = fake({ '/v3/clients/orders/': { body: { message: 'Success', data: { awb_number: 'SF123', promised_delivery_date: '2026-12-12T18:30:00Z' }, errors: null } } })
+    expect(await placeShadowfaxOrder(order, cfg, gst, null, ok.fetchImpl)).toEqual({ awb: 'SF123', etd: '2026-12-12T18:30:00.000Z' })
+    const dup = fake({ '/v3/clients/orders/': { body: { message: 'Failure', errors: 'Order for COID : VC-000042 is already created with AWB : SF123', COID: 'VC-000042', AWB: 'SF123' } } })
+    expect(await placeShadowfaxOrder(order, cfg, gst, null, dup.fetchImpl)).toEqual({ awb: 'SF123', etd: null })
+  })
+
+  it('throws with Shadowfax’s reason when it refuses', async () => {
+    const bad = fake({ '/v3/clients/orders/': { status: 400, body: { message: 'Failure', errors: 'Insufficient wallet balance to hold the order amount' } } })
+    await expect(placeShadowfaxOrder(order, cfg, gst, null, bad.fetchImpl)).rejects.toThrow('Shadowfax did not book the shipment (400): Insufficient wallet balance to hold the order amount')
+    expect(errorText({ message: 'Failure', errors: { pincode: ['Invalid'], contact: 'Too short' } })).toBe('pincode: Invalid; contact: Too short')
+  })
+
+  it('gets the label link', async () => {
+    const ok = fake({ generate_label: { body: { message: 'Success', data: { label_url: 'https://storage.example/SF123.pdf' } } } })
+    expect(await shadowfaxLabel('SF123', { cfg, fetchImpl: ok.fetchImpl })).toBe('https://storage.example/SF123.pdf')
+    expect(ok.calls[0].body).toEqual({ awb_number: 'SF123', file_type: 'pdf' })
+    const late = fake({ generate_label: { status: 400, body: { message: 'Label can not be requested if order is picked/cancelled' } } })
+    await expect(shadowfaxLabel('SF123', { cfg, fetchImpl: late.fetchImpl })).rejects.toThrow(/picked\/cancelled/)
+  })
+
+  it('books paid orders automatically; test orders only on the staging server', () => {
+    const now = Date.parse('2026-12-09T09:00:00.000Z')
+    const prod: ShadowfaxConfig = { ...cfg, env: 'production' }
+    expect(autoBookDue(order, cfg, now)).toBe(true)
+    expect(autoBookDue({ ...order, is_test: true }, cfg, now)).toBe(true)
+    expect(autoBookDue({ ...order, is_test: true }, prod, now)).toBe(false)
+    expect(autoBookDue({ ...order, tracking_no: 'SF1' }, cfg, now)).toBe(false)
+    expect(autoBookDue({ ...order, payment_status: 'created' }, cfg, now)).toBe(false)
+    expect(autoBookDue(order, cfg, now + 4 * 24 * 3600_000)).toBe(false)
+    expect(autoBookDue(order, null, now)).toBe(false)
+  })
+})
+
+describe('tracking', () => {
+  it('maps Shadowfax statuses onto our order steps', () => {
+    const stage = (code: string, display: string | null = null) => {
+      const s = shadowfaxStatus(code, display)
+      return s ? stageFor(s) : 'ignored'
+    }
+    expect(stage('new')).toBe('ignored')
+    expect(stage('assigned_for_pickup')).toBe('packed')
+    expect(stage('picked')).toBe('shipped')
+    expect(stage('recd_at_fwd_hub')).toBe('shipped')
+    expect(stage('ofd')).toBe('shipped')
+    expect(stage('delivered')).toBe('delivered')
+    for (const code of ['nc', 'cid', 'rto', 'rto_d', 'lost', 'cancelled_by_customer', 'seller_not_contactable']) expect(stage(code, 'X')).toBe('problem')
+    expect(shadowfaxStatus('nc', 'Not Contactable')).toBe('UNDELIVERED - NOT CONTACTABLE')
+  })
+
+  it('parses the callback', () => {
+    const ev = parseShadowfaxEvent({
+      awb_number: 'SF123',
+      order_id: 'VC-000042',
+      event_timestamp: '2026-06-09T18:45:00+05:30',
+      event: 'recd_at_fwd_hub',
+      status: 'Received At Forward Hub',
+      type: 'FWD',
+    })
+    expect(ev).toEqual({
+      awb: 'SF123',
+      courierName: 'Shadowfax',
+      status: 'IN TRANSIT',
+      statusAt: '2026-06-09T13:15:00.000Z',
+      etd: null,
+      srOrderId: null,
+      channelOrderId: 'VC-000042',
+      trackingUrl: shadowfaxTrackingUrl('SF123'),
+    })
+    expect(parseShadowfaxEvent({ awb_number: 'SF123', event: 'new' })).toBeNull()
+    expect(parseShadowfaxEvent({})).toBeNull()
+  })
+})
+
+describe('webhook', () => {
+  const req = (body: unknown, auth?: string) =>
+    new Request('http://localhost/api/courier/shadowfax', { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { authorization: auth } : {}) }, body: JSON.stringify(body) })
+  afterEach(() => {
+    delete process.env.SHADOWFAX_WEBHOOK_TOKEN
+  })
+
+  it('is off until the token is set', async () => {
+    expect((await shadowfaxWebhook(req({}, 'x'))).status).toBe(404)
+  })
+
+  it('rejects a missing or wrong Authorization header', async () => {
+    process.env.SHADOWFAX_WEBHOOK_TOKEN = 'right-token'
+    expect((await shadowfaxWebhook(req({ event: 'delivered' }))).status).toBe(401)
+    expect((await shadowfaxWebhook(req({ event: 'delivered' }, 'wrong'))).status).toBe(401)
+  })
+
+  it('accepts the token with or without a prefix and ignores events with nothing to record', async () => {
+    process.env.SHADOWFAX_WEBHOOK_TOKEN = 'right-token'
+    for (const auth of ['right-token', 'Token right-token', 'Bearer right-token']) {
+      const res = await shadowfaxWebhook(req({ awb_number: 'SF1', event: 'new' }, auth))
+      expect(res.status).toBe(200)
+      expect(await res.json()).toEqual({ ok: true, ignored: 'no status' })
+    }
+  })
+})

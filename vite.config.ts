@@ -130,9 +130,12 @@ export default defineConfig(({ mode }) => {
     plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
     define: {
       __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
-      // Live Shiprocket rates: on when the server has what it needs (same rule as server/shiprocket.ts).
-      // Only this yes/no reaches the browser, never the credentials.
-      __LIVE_SHIPPING__: JSON.stringify(!!(env.SHIPROCKET_EMAIL?.trim() && env.SHIPROCKET_PASSWORD?.trim() && env.SHIPROCKET_PICKUP_PINCODE?.trim())),
+      // Live courier rates (Shadowfax or Shiprocket): on when the server has what it needs (same rule as
+      // server/courier.ts). Only this yes/no reaches the browser, never the credentials.
+      __LIVE_SHIPPING__: JSON.stringify(
+        !!(env.SHADOWFAX_TOKEN?.trim() && env.SHADOWFAX_PICKUP_PINCODE?.trim()) ||
+          !!(env.SHIPROCKET_EMAIL?.trim() && env.SHIPROCKET_PASSWORD?.trim() && env.SHIPROCKET_PICKUP_PINCODE?.trim()),
+      ),
       // WhatsApp copy is shown only when the WhatsApp Business API is connected.
       __WHATSAPP_ENABLED__: JSON.stringify(env.WHATSAPP_ENABLED === 'true'),
       __COD_ENABLED__: JSON.stringify(env.COD_ENABLED === 'true'),

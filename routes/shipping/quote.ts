@@ -1,17 +1,17 @@
 import { json, log } from '../../server/http.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
-import { quoteShipping, shiprocketConfig } from '../../server/shiprocket.js'
+import { courierPartner, quoteShipping } from '../../server/courier.js'
 import { MAX_QTY } from '../../src/content/site.js'
 import { PINCODE_RE } from '../../src/shared/checkout.js'
 
 /**
- * GET /api/shipping/quote?pincode=395007&qty=2 — the live Shiprocket rate for checkout and the
+ * GET /api/shipping/quote?pincode=395007&qty=2 — the live courier rate (Shadowfax or Shiprocket) for checkout and the
  * Shop page's delivery check. The order is priced again on the server when it is created.
  *   200 { status: 'ok', paise, etdDays, etdDate, cod } | { status: 'not_serviceable' }   (cod: cash on delivery possible)
- *   400 bad pincode / qty · 404 live shipping is off · 429 too many checks · 503 Shiprocket unavailable
+ *   400 bad pincode / qty · 404 live shipping is off · 429 too many checks · 503 courier unavailable
  */
 export async function GET(request: Request) {
-  if (!shiprocketConfig()) return json({ status: 'off' }, { status: 404 })
+  if (!courierPartner()) return json({ status: 'off' }, { status: 404 })
   const url = new URL(request.url)
   const pincode = url.searchParams.get('pincode') ?? ''
   const qty = Number(url.searchParams.get('qty') ?? '1')

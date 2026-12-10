@@ -170,6 +170,8 @@ export type CourierEvent = {
   srOrderId: number | null
   /** The order id we created it with (our order number), possibly with a prefix. */
   channelOrderId: string | null
+  /** The courier's own tracking page (default: Shiprocket's page for the AWB). */
+  trackingUrl?: string | null
 }
 
 /**

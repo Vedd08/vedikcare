@@ -1,5 +1,5 @@
 /**
- * Apply one Shiprocket tracking event to our order: record the courier status, move the order
+ * Apply one courier tracking event (Shiprocket or Shadowfax) to our order: record the courier status, move the order
  * forward (Packed → Shipped → Delivered) and email the customer, or alert the admin on a problem.
  */
 import { loadConfig, type Config } from './config.js'
@@ -25,7 +25,7 @@ export async function applyCourierEvent(ev: CourierEvent, cfg: Config = loadConf
       p_to: stage === 'problem' ? null : stage,
       p_courier: ev.courierName,
       p_tracking: ev.awb,
-      p_tracking_url: ev.awb ? trackingUrlFor(ev.awb) : null,
+      p_tracking_url: ev.trackingUrl ?? (ev.awb ? trackingUrlFor(ev.awb) : null),
       p_status: ev.status,
       p_status_at: ev.statusAt,
       p_etd: ev.etd,

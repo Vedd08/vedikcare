@@ -75,6 +75,10 @@ type Detail = {
   shiprocket: boolean
   /** The courier + pickup are booked automatically after payment (SHIPROCKET_AUTO_SHIP) */
   autoShip: boolean
+  /** The delivery partner for new orders (server/courier.ts) */
+  partner: 'shadowfax' | 'shiprocket' | null
+  /** Shadowfax's test server or the real one (null: Shadowfax not connected) */
+  shadowfaxEnv: 'staging' | 'production' | null
 }
 
 // ── Labels & styles (AdminOrders.dc.html) ────────────────────────────────────
@@ -129,9 +133,10 @@ const EVENT_LABELS: Record<string, string> = {
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
   refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
   shiprocket_created: 'Sent to Shiprocket', shiprocket_awb: 'Courier assigned (AWB)', shiprocket_pickup: 'Pickup scheduled',
-  shiprocket_ship_failed: 'Courier booking failed', courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
+  shiprocket_ship_failed: 'Courier booking failed', shadowfax_booked: 'Booked with Shadowfax (AWB + pickup)', shadowfax_book_failed: 'Shadowfax booking failed',
+  courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
 }
-/** Courier steps come from Shiprocket's tracking webhook, not an admin. */
+/** Courier steps come from the courier's tracking webhook, not an admin. */
 const eventLabel = (e: Detail['events'][number]) =>
   e.source === 'courier'
     ? `${e.type === 'courier_status' ? 'Courier update' : `${STATUS[e.type as Fulfilment]?.label ?? e.type} (courier)`}${typeof e.detail.status === 'string' ? `: ${e.detail.status.toLowerCase()}` : ''}`
@@ -529,7 +534,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
     }
   }
 
-  /** Shiprocket's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
+  /** The courier's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
   const openLabel = async () => {
     if (!d) return
     const tab = window.open('', '_blank')
@@ -549,8 +554,8 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
   const o = d?.order
   const st = o ? statusOf(o) : null
   // The latest courier-booking step; a failure shows until a booking succeeds.
-  const lastShip = d?.events.find((e) => e.type === 'shiprocket_ship_failed' || e.type === 'shiprocket_awb' || e.type === 'shiprocket_pickup')
-  const shipError = o?.fulfilment_status === 'new' && lastShip?.type === 'shiprocket_ship_failed' ? String(lastShip.detail.message ?? '') : null
+  const lastShip = d?.events.find((e) => ['shiprocket_ship_failed', 'shiprocket_awb', 'shiprocket_pickup', 'shadowfax_booked', 'shadowfax_book_failed'].includes(e.type))
+  const shipError = o?.fulfilment_status === 'new' && (lastShip?.type === 'shiprocket_ship_failed' || lastShip?.type === 'shadowfax_book_failed') ? String(lastShip.detail.message ?? '') : null
   const addr = o ? [o.line1, o.line2, o.landmark ? `Near ${o.landmark}` : '', `${o.city}, ${o.state} ${o.pincode}`].filter(Boolean).join(', ') : ''
   const closed = o
     ? o.payment_status === 'failed'
@@ -603,7 +608,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
             {o.needs_review && (
               <div role="alert" className="rounded-[14px] border border-[#E2A93B] bg-[#FFF4DA] p-3.5 text-[13px] font-semibold leading-[1.5] text-[#6B4A06]">
                 {o.review_reason?.startsWith('courier:')
-                  ? `Delivery problem — the courier reported “${o.review_reason.slice(9).trim()}”. Check the shipment in Shiprocket (NDR / RTO) and contact the customer.`
+                  ? `Delivery problem — the courier reported “${o.review_reason.slice(9).trim()}”. Check the shipment in ${o.courier === 'Shadowfax' ? 'Shadowfax 360' : 'Shiprocket'} (NDR / RTO) and contact the customer.`
                   : `Needs review — ${REVIEW_REASONS[o.review_reason ?? ''] ?? 'payment details did not match.'} The order was not marked paid. Check it in the Razorpay dashboard.`}
               </div>
             )}
@@ -703,7 +708,55 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
 
             <div className="adm-card">
               <div className="adm-k mb-2.5">FULFILMENT</div>
-              {d.shiprocket && shippable(o) && (
+              {shippable(o) && !o.shiprocket_order_id && (d.partner === 'shadowfax' || o.courier === 'Shadowfax') && (
+                <div className="mb-3 rounded-[12px] bg-[#F3EADC] p-3 text-[12.5px] font-medium leading-[1.55] text-body">
+                  <strong className="text-ink">Shadowfax</strong>
+                  {d.shadowfaxEnv === 'staging' && <span className="font-bold text-[#8E2B1F]"> · test server (nothing is picked up)</span>}
+                  {o.tracking_no ? (
+                    <>
+                      {' '}· AWB <strong className="text-ink">{o.tracking_no}</strong>
+                      {o.courier_status && (
+                        <>
+                          <br />
+                          Latest: <strong className="text-ink">{o.courier_status.toLowerCase()}</strong>
+                          {o.courier_status_at && ` · ${fmtDate(o.courier_status_at)}`}
+                          {o.courier_etd && o.fulfilment_status !== 'delivered' && ` · expected ${fmtDate(o.courier_etd)}`}
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <> · not booked yet</>
+                  )}
+                  {shipError && (
+                    <span role="alert" className="mt-2 block font-semibold text-[#8E2B1F]">
+                      Courier not booked: {shipError}
+                    </span>
+                  )}
+                  {((o.fulfilment_status === 'new' && !o.tracking_no && d.partner === 'shadowfax') || (o.tracking_no && o.fulfilment_status !== 'delivered')) && (
+                    <span className="mt-2.5 flex flex-wrap gap-2">
+                      {o.fulfilment_status === 'new' && !o.tracking_no && d.partner === 'shadowfax' && (
+                        <button
+                          type="button"
+                          className="adm-btn adm-btn-outline !px-3.5 !py-2.5"
+                          disabled={!!busy}
+                          onClick={() => act('ship', () => adminFetch(`/api/admin/orders/${o.id}/ship`, { method: 'POST' }), `${o.order_no}: booked with Shadowfax`)}
+                        >
+                          {busy === 'ship' ? 'Booking…' : 'Book courier & pickup'}
+                        </button>
+                      )}
+                      {o.tracking_no && (
+                        <button type="button" className="adm-btn adm-btn-outline !px-3.5 !py-2.5" disabled={!!busy} onClick={openLabel}>
+                          {busy === 'label' ? 'Opening…' : 'Shipping label (PDF)'}
+                        </button>
+                      )}
+                    </span>
+                  )}
+                  <span className="mt-2 block text-muted">
+                    Booked with Shadowfax automatically after payment. Print the label and stick it on the box; the Shadowfax rider collects it from the warehouse. The status here updates by itself.
+                  </span>
+                </div>
+              )}
+              {d.shiprocket && shippable(o) && (d.partner !== 'shadowfax' || !!o.shiprocket_order_id) && (
                 <div className="mb-3 rounded-[12px] bg-[#F3EADC] p-3 text-[12.5px] font-medium leading-[1.55] text-body">
                   {o.shiprocket_order_id ? (
                     <>

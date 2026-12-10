@@ -1,6 +1,8 @@
+import { loadConfig } from '../../server/config.js'
 import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
-import { runPostPayment } from '../../server/orders.js'
+import { getInvoice, runPostPayment } from '../../server/orders.js'
+import { autoBookDue, autoBookShadowfax, shadowfaxConfig } from '../../server/shadowfax.js'
 import { shiprocketConfig } from '../../server/shiprocket.js'
 import { autoShip } from '../../server/shiprocket-ship.js'
 import type { OrderRow } from '../../server/types.js'
@@ -11,7 +13,8 @@ import type { OrderRow } from '../../server/types.js'
  * Between runs, the admin pages mark stale unpaid orders Abandoned themselves (server/admin-orders.ts).
  *  1. unpaid orders older than 30 min → Abandoned (no emails are sent to them)
  *  2. retry post-payment steps (invoice PDF, emails, Shiprocket order) that failed or never ran
- *  3. book the courier + pickup for recent orders in Shiprocket still waiting for it (SHIPROCKET_AUTO_SHIP)
+ *  3. book the courier + pickup for recent orders still waiting for it (Shadowfax, or Shiprocket with
+ *     SHIPROCKET_AUTO_SHIP)
  *  4. purge old rate-limit rows
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
@@ -48,7 +51,25 @@ export async function GET(request: Request) {
   }
 
   const shipped: Record<string, number> = {}
-  if (sr?.autoShip) {
+  const sfx = shadowfaxConfig()
+  if (sfx) {
+    const waiting = must(
+      await db()
+        .from('orders')
+        .select('*')
+        .in('payment_status', ['paid', 'cod'])
+        .eq('fulfilment_status', 'new')
+        .is('tracking_no', null)
+        .gt('created_at', threeDaysAgo)
+        .lt('created_at', twoMinutesAgo)
+        .limit(20),
+      'orders to book',
+    ) as OrderRow[]
+    for (const o of waiting.filter((x) => autoBookDue(x, sfx))) {
+      const r = await autoBookShadowfax(o, await getInvoice(o.id), loadConfig())
+      shipped[r] = (shipped[r] ?? 0) + 1
+    }
+  } else if (sr?.autoShip) {
     const waiting = must(
       await db()
         .from('orders')
