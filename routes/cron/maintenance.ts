@@ -2,7 +2,7 @@ import { loadConfig } from '../../server/config.js'
 import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
 import { getInvoice, runPostPayment } from '../../server/orders.js'
-import { autoBookDue, autoBookShadowfax, shadowfaxConfig } from '../../server/shadowfax.js'
+import { autoBookDue, autoBookShadowfax, shadowfaxConfig, syncOpenShipments } from '../../server/shadowfax.js'
 import type { OrderRow } from '../../server/types.js'
 
 /**
@@ -12,7 +12,8 @@ import type { OrderRow } from '../../server/types.js'
  *  1. unpaid orders older than 30 min → Abandoned (no emails are sent to them)
  *  2. retry post-payment steps (invoice PDF, emails) that failed or never ran
  *  3. book the Shadowfax courier + pickup for recent orders still waiting for it
- *  4. purge old rate-limit rows
+ *  4. pull the latest status of open Shadowfax shipments (in case a webhook call was missed)
+ *  5. purge old rate-limit rows
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -64,7 +65,15 @@ export async function GET(request: Request) {
     }
   }
 
+  // Never fails the cron: a Shadowfax outage just waits for the next run.
+  const synced = sfx
+    ? await syncOpenShipments(loadConfig(), { cfg: sfx }).catch((err) => {
+        log('shadowfax_sync_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
+        return null
+      })
+    : null
+
   const purged = must(await db().rpc('purge_rate_limits', { p_older_than_hours: 24 }), 'purge') as number
   log('cron_maintenance', { abandoned, retried: pending.length, purged, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
-  return json({ abandoned, retried: pending.length, results, shipped, purged })
+  return json({ abandoned, retried: pending.length, results, shipped, synced, purged })
 }

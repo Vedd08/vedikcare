@@ -22,6 +22,8 @@ import * as adminOrder from '../routes/admin/orders/[id]/index.js'
 import * as adminOrderResend from '../routes/admin/orders/[id]/resend.js'
 import * as adminOrderLabel from '../routes/admin/orders/[id]/label.js'
 import * as adminOrderShip from '../routes/admin/orders/[id]/ship.js'
+import * as adminOrderShadowfax from '../routes/admin/orders/[id]/shadowfax.js'
+import * as adminShadowfaxSync from '../routes/admin/shadowfax/sync.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
 import * as contact from '../routes/contact.js'
@@ -54,6 +56,8 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/orders/[id]/invoice': adminOrderInvoice,
   'admin/orders/[id]/resend': adminOrderResend,
   'admin/orders/[id]/ship': adminOrderShip,
+  'admin/orders/[id]/shadowfax': adminOrderShadowfax,
+  'admin/shadowfax/sync': adminShadowfaxSync,
   'admin/orders/[id]/label': adminOrderLabel,
   'admin/orders/[id]/status': adminOrderStatus,
   contact: contact,

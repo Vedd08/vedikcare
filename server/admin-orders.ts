@@ -20,7 +20,7 @@ export type ListParams = {
 }
 
 export const LIST_COLUMNS =
-  'id, order_no, created_at, paid_at, name, city, state, state_code, qty, total_paise, refunded_paise, coupon_code, payment_status, fulfilment_status, gstin, needs_review, credit_note_required, public_token'
+  'id, order_no, created_at, paid_at, name, city, state, state_code, qty, total_paise, refunded_paise, coupon_code, payment_status, fulfilment_status, gstin, needs_review, credit_note_required, public_token, courier, tracking_no'
 
 export function parseListParams(url: URL): ListParams {
   const tab = (TABS as readonly string[]).includes(url.searchParams.get('tab') ?? '') ? (url.searchParams.get('tab') as Tab) : 'all'
@@ -73,7 +73,7 @@ function applyFilters(query: Query, p: Pick<ListParams, 'q' | 'from' | 'to'>) {
   if (p.to) query = query.lt('created_at', p.to)
   if (p.q) {
     const digits = p.q.replace(/\D/g, '')
-    const parts = [`order_no.ilike.%${p.q}%`, `name.ilike.%${p.q}%`, `email.ilike.%${p.q}%`]
+    const parts = [`order_no.ilike.%${p.q}%`, `name.ilike.%${p.q}%`, `email.ilike.%${p.q}%`, `tracking_no.ilike.%${p.q}%`]
     if (digits.length >= 3) parts.push(`mobile.ilike.%${digits}%`)
     query = query.or(parts.join(','))
   }

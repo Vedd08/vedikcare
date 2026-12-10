@@ -6,6 +6,8 @@ import {
   billedKg,
   bookable,
   errorText,
+  latestEvent,
+  parseTracked,
   parseShadowfaxEvent,
   placeShadowfaxOrder,
   quoteShadowfax,
@@ -149,10 +151,10 @@ describe('booking', () => {
   })
 
   it('reads the AWB on success, and on a replayed order number', async () => {
-    const ok = fake({ '/v3/clients/orders/': { body: { message: 'Success', data: { awb_number: 'SF123', promised_delivery_date: '2026-12-12T18:30:00Z' }, errors: null } } })
-    expect(await placeShadowfaxOrder(order, cfg, gst, null, ok.fetchImpl)).toEqual({ awb: 'SF123', etd: '2026-12-12T18:30:00.000Z' })
+    const ok = fake({ '/v3/clients/orders/': { body: { message: 'Success', data: { id: 4737896, awb_number: 'SF123', promised_delivery_date: '2026-12-12T18:30:00Z' }, errors: null } } })
+    expect(await placeShadowfaxOrder(order, cfg, gst, null, ok.fetchImpl)).toEqual({ awb: 'SF123', etd: '2026-12-12T18:30:00.000Z', shadowfaxId: '4737896' })
     const dup = fake({ '/v3/clients/orders/': { body: { message: 'Failure', errors: 'Order for COID : VC-000042 is already created with AWB : SF123', COID: 'VC-000042', AWB: 'SF123' } } })
-    expect(await placeShadowfaxOrder(order, cfg, gst, null, dup.fetchImpl)).toEqual({ awb: 'SF123', etd: null })
+    expect(await placeShadowfaxOrder(order, cfg, gst, null, dup.fetchImpl)).toEqual({ awb: 'SF123', etd: null, shadowfaxId: null })
   })
 
   it('throws with Shadowfax’s reason when it refuses', async () => {
@@ -179,6 +181,47 @@ describe('booking', () => {
     expect(autoBookDue({ ...order, payment_status: 'created' }, cfg, now)).toBe(false)
     expect(autoBookDue(order, cfg, now + 4 * 24 * 3600_000)).toBe(false)
     expect(autoBookDue(order, null, now)).toBe(false)
+  })
+})
+
+describe('pulling the status from Shadowfax', () => {
+  const single = {
+    message: 'Success',
+    order_details: { id: 4737896, client_order_id: 'VC-000012', awb_number: 'SF19027059672', status: 'recd_at_fwd_hub', status_display: 'Received At Forward Hub', order_date: '2026-12-10', promised_delivery_date: '2026-12-12', rider_name: null, rider_contact: null, customer_track_url: null },
+    tracking_details: [
+      { created: '2026-12-10T10:30:00Z', location: 'SURAT HUB', status_id: 'picked', status: 'Picked Up', remarks: 'Item picked up from seller', awb_number: 'SF19027059672' },
+      { created: '2026-12-10T14:00:00Z', location: 'SURAT HUB', status_id: 'recd_at_fwd_hub', status: 'Received At Forward Hub', remarks: null, awb_number: 'SF19027059672' },
+    ],
+  }
+
+  it('reads the ids, status and scan history', () => {
+    expect(parseTracked(single)).toEqual({
+      shadowfaxId: '4737896',
+      awb: 'SF19027059672',
+      clientOrderId: 'VC-000012',
+      statusId: 'recd_at_fwd_hub',
+      status: 'Received At Forward Hub',
+      orderDate: '2026-12-10',
+      promisedDelivery: '2026-12-12',
+      riderName: null,
+      riderContact: null,
+      trackUrl: shadowfaxTrackingUrl('SF19027059672'),
+      history: [
+        { at: '2026-12-10T10:30:00.000Z', statusId: 'picked', status: 'Picked Up', location: 'SURAT HUB', remarks: 'Item picked up from seller' },
+        { at: '2026-12-10T14:00:00.000Z', statusId: 'recd_at_fwd_hub', status: 'Received At Forward Hub', location: 'SURAT HUB', remarks: null },
+      ],
+    })
+    // Bulk replies carry the order fields flattened.
+    expect(parseTracked({ ...single.order_details, tracking_details: single.tracking_details })?.history).toHaveLength(2)
+    expect(parseTracked({ message: 'Failure' })).toBeNull()
+  })
+
+  it('turns the newest scan into a courier event (nothing to record right after booking)', () => {
+    expect(latestEvent(parseTracked(single)!)).toMatchObject({ awb: 'SF19027059672', status: 'IN TRANSIT', statusAt: '2026-12-10T14:00:00.000Z', channelOrderId: 'VC-000012', etd: '2026-12-12T00:00:00.000Z' })
+    const fresh = parseTracked({ order_details: { ...single.order_details, status: 'new', status_display: 'New' }, tracking_details: [] })!
+    expect(latestEvent(fresh)).toBeNull()
+    const delivered = parseTracked({ ...single, tracking_details: [...single.tracking_details, { created: '2026-12-11T09:00:00Z', status_id: 'delivered', status: 'Delivered' }] })!
+    expect(stageFor(latestEvent(delivered)!.status)).toBe('delivered')
   })
 })
 

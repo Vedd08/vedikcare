@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router'
 import { adminFetch, adminJson } from '../../admin/client'
 import { formatPaise } from '../../content/site'
 import { GST_REGISTERED } from '../../lib/features'
+import { LIVE_SHIPPING } from '../../lib/shipping'
 import { useAdmin } from './context'
 import { AdminPage, TrackButtons } from './ui'
 
@@ -30,6 +31,8 @@ type Row = {
   credit_note_required: boolean
   coupon_code: string | null
   public_token: string
+  courier: string | null
+  tracking_no: string | null
 }
 type ListResponse = {
   rows: Row[]
@@ -231,6 +234,25 @@ export default function AdminOrders() {
     }
   }
 
+  /** Pull the latest status of every open Shadowfax shipment (also done by the daily cron). */
+  const [syncing, setSyncing] = useState(false)
+  const syncShadowfax = async () => {
+    setSyncing(true)
+    try {
+      const r = await adminJson<{ checked: number; updated: number; missing: number }>('/api/admin/shadowfax/sync', { method: 'POST' })
+      notify(
+        r.checked === 0
+          ? 'No open Shadowfax shipments to check.'
+          : `Checked ${r.checked} shipment${r.checked === 1 ? '' : 's'} with Shadowfax${r.missing ? ` (${r.missing} not found there)` : ''}.`,
+      )
+      await load()
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Sync failed')
+    } finally {
+      setSyncing(false)
+    }
+  }
+
   const s = list?.stats
   // ≥1280px the detail panel sits beside the table: drop City (it's in the panel) so every
   // column fits. Below that the panel overlays the page and City stays.
@@ -257,7 +279,7 @@ export default function AdminOrders() {
                   setQuery(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Order #, name, phone…"
+                placeholder="Order #, name, phone, AWB…"
                 className="w-[190px] border-0 bg-transparent text-[13.5px] font-medium outline-none placeholder:text-[#7D6450]"
               />
             </label>
@@ -281,6 +303,11 @@ export default function AdminOrders() {
                 ▾
               </span>
             </label>
+            {LIVE_SHIPPING && (
+              <button type="button" className="adm-btn adm-btn-outline h-11" onClick={syncShadowfax} disabled={syncing}>
+                {syncing ? 'Syncing…' : 'Sync with Shadowfax'}
+              </button>
+            )}
             <button type="button" className="adm-btn adm-btn-primary h-11" onClick={exportCsv}>
               Export CSV
             </button>
@@ -375,6 +402,11 @@ export default function AdminOrders() {
                         >
                           {o.order_no}
                         </button>
+                        {o.tracking_no && (
+                          <span className="mt-0.5 block text-[11.5px] font-semibold text-muted" title={o.courier ? `${o.courier} AWB` : 'AWB'}>
+                            {o.tracking_no}
+                          </span>
+                        )}
                       </td>
                       <td className="adm-td text-muted">{fmtDate(o.created_at)}</td>
                       <td className="adm-td min-w-[140px] !whitespace-normal">
@@ -452,6 +484,120 @@ function Stat({ k, v, sub }: { k: string; v: string; sub: string }) {
       <div className="adm-k">{k}</div>
       <div className="mt-2 text-[22px] font-extrabold sm:text-[26px]">{v}</div>
       <div className="mt-0.5 text-xs font-medium text-muted">{sub}</div>
+    </div>
+  )
+}
+
+// ── Shadowfax details (pulled live) ──────────────────────────────────────────
+type Tracked = {
+  shadowfaxId: string | null
+  awb: string
+  clientOrderId: string | null
+  statusId: string | null
+  status: string | null
+  orderDate: string | null
+  promisedDelivery: string | null
+  riderName: string | null
+  riderContact: string | null
+  trackUrl: string
+  history: { at: string | null; statusId: string | null; status: string | null; location: string | null; remarks: string | null }[]
+}
+
+/** The shipment as Shadowfax reports it now: its ids, status, rider and scan history. Loading it also updates the order. */
+function ShadowfaxDetails({ orderId, onSynced }: { orderId: string; onSynced: (result: string) => void }) {
+  const [t, setT] = useState<Tracked | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const synced = useRef(onSynced)
+  useEffect(() => {
+    synced.current = onSynced
+  })
+
+  const fetchNow = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const r = await adminJson<{ tracked: Tracked; result: string }>(`/api/admin/orders/${orderId}/shadowfax`, { method: 'POST' })
+      setT(r.tracked)
+      synced.current(r.result)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not reach Shadowfax')
+    } finally {
+      setLoading(false)
+    }
+  }, [orderId])
+
+  useEffect(() => {
+    const id = window.setTimeout(fetchNow, 0)
+    return () => clearTimeout(id)
+  }, [fetchNow])
+
+  const row = (k: string, v: ReactNode) => (
+    <div className="flex justify-between gap-3">
+      <span className="text-muted">{k}</span>
+      <span className="text-right font-bold text-ink">{v}</span>
+    </div>
+  )
+  return (
+    <div className="mt-3 rounded-[10px] border border-gold-text/20 bg-card p-2.5">
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="adm-k">SHADOWFAX DETAILS</span>
+        <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-[12px] font-bold text-brown underline" onClick={fetchNow} disabled={loading}>
+          {loading ? 'Loading…' : 'Refresh'}
+        </button>
+      </div>
+      {error && (
+        <span role="alert" className="block font-semibold text-[#8E2B1F]">
+          {error}
+        </span>
+      )}
+      {!t && !error && <span className="text-muted">Loading from Shadowfax…</span>}
+      {t && (
+        <div className="flex flex-col gap-1">
+          {row('Shadowfax order ID', t.shadowfaxId ?? '—')}
+          {row('AWB', t.awb)}
+          {row('Order no. (ours)', t.clientOrderId ?? '—')}
+          {row('Status', t.status ?? t.statusId ?? '—')}
+          {t.orderDate && row('Booked on', t.orderDate)}
+          {t.promisedDelivery && row('Promised delivery', fmtDate(t.promisedDelivery))}
+          {(t.riderName || t.riderContact) &&
+            row(
+              'Rider',
+              <>
+                {t.riderName}
+                {t.riderContact && (
+                  <>
+                    {t.riderName ? ' · ' : ''}
+                    <a href={`tel:${t.riderContact}`} className="text-brown">
+                      {t.riderContact}
+                    </a>
+                  </>
+                )}
+              </>,
+            )}
+          {row(
+            'Tracking page',
+            <a href={t.trackUrl} target="_blank" rel="noopener noreferrer" className="text-brown">
+              Open ↗
+            </a>,
+          )}
+          <div className="adm-k mt-2">HISTORY</div>
+          {t.history.length === 0 ? (
+            <span className="text-muted">No scans yet — the rider hasn’t picked the box up.</span>
+          ) : (
+            <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+              {[...t.history].reverse().map((e, i) => (
+                <li key={i} className="border-l-2 border-gold/40 pl-2">
+                  <strong className="text-ink">{e.status ?? e.statusId}</strong>
+                  {e.location && ` · ${e.location}`}
+                  {e.at && <span className="block text-muted">{fmtDate(e.at)}</span>}
+                  {e.remarks && <span className="block text-muted">{e.remarks}</span>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -747,6 +893,16 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                         </button>
                       )}
                     </span>
+                  )}
+                  {o.courier === 'Shadowfax' && o.tracking_no && (
+                    <ShadowfaxDetails
+                      key={o.tracking_no}
+                      orderId={o.id}
+                      onSynced={(result) => {
+                        if (result === 'advanced') onChanged(`${o.order_no} updated from Shadowfax`)
+                        if (result === 'advanced' || result === 'updated') reload()
+                      }}
+                    />
                   )}
                   {d.shadowfaxEnv === 'production' && o.is_test && !o.tracking_no ? (
                     <span className="mt-2 block font-semibold text-[#6B4A06]">

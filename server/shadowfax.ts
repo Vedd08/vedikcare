@@ -215,12 +215,12 @@ export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<
  */
 export async function placeShadowfaxOrder(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<Config, 'gst'>, inv: Pick<InvoiceRow, 'invoice_no'> | null, fetchImpl?: typeof fetch) {
   const { res, body } = await call(cfg, '/v3/clients/orders/', { method: 'POST', body: shadowfaxOrderBody(o, cfg, app, inv) }, { fetchImpl, timeoutMs: 20_000 })
-  const b = (body && typeof body === 'object' ? body : {}) as { message?: string; data?: { awb_number?: string; promised_delivery_date?: string | null }; AWB?: string }
+  const b = (body && typeof body === 'object' ? body : {}) as { message?: string; data?: { id?: number; awb_number?: string; promised_delivery_date?: string | null }; AWB?: string }
   if (b.message === 'Success' && str(b.data?.awb_number)) {
     const etd = Date.parse(b.data?.promised_delivery_date ?? '')
-    return { awb: str(b.data!.awb_number)!, etd: Number.isNaN(etd) ? null : new Date(etd).toISOString() }
+    return { awb: str(b.data!.awb_number)!, etd: Number.isNaN(etd) ? null : new Date(etd).toISOString(), shadowfaxId: str(b.data?.id) }
   }
-  if (str(b.AWB)) return { awb: str(b.AWB)!, etd: null }
+  if (str(b.AWB)) return { awb: str(b.AWB)!, etd: null, shadowfaxId: null }
   throw new Error(`Shadowfax did not book the shipment (${res.status}): ${errorText(body)}`)
 }
 
@@ -262,10 +262,10 @@ export async function bookShadowfax(
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
   if (!cfg) return 'off'
   if (!bookable(o)) return 'not_ready'
-  const { awb, etd } = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
+  const { awb, etd, shadowfaxId } = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
   const url = shadowfaxTrackingUrl(awb)
   must(await db().from('orders').update({ tracking_no: awb, tracking_url: url, courier: COURIER_NAME }).eq('id', o.id).is('tracking_no', null), 'save awb')
-  await event(o.id, 'shadowfax_booked', source, { awb, env: cfg.env }, actor)
+  await event(o.id, 'shadowfax_booked', source, { awb, env: cfg.env, shadowfax_id: shadowfaxId }, actor)
   log('shadowfax_booked', { order_no: o.order_no, awb, env: cfg.env })
   // Same path as a courier webhook: Packed, AWB + tracking link saved, customer emailed.
   await applyCourierEvent(
@@ -308,6 +308,122 @@ export async function autoBookShadowfax(o: OrderRow, inv: Pick<InvoiceRow, 'invo
     }
     return 'failed'
   }
+}
+
+// ── Tracking (pulled from Shadowfax) ─────────────────────────────────────────
+
+export type TrackEvent = { at: string | null; statusId: string | null; status: string | null; location: string | null; remarks: string | null }
+/** One shipment as Shadowfax reports it now: its ids, status, rider and scan history (oldest first). */
+export type Tracked = {
+  shadowfaxId: string | null
+  awb: string
+  clientOrderId: string | null
+  statusId: string | null
+  status: string | null
+  orderDate: string | null
+  promisedDelivery: string | null
+  riderName: string | null
+  riderContact: string | null
+  trackUrl: string
+  history: TrackEvent[]
+}
+
+const iso = (v: unknown) => {
+  const t = Date.parse(str(v) ?? '')
+  return Number.isNaN(t) ? null : new Date(t).toISOString()
+}
+
+/** Shadowfax's tracking reply (single or one bulk item) → Tracked. */
+export function parseTracked(raw: unknown): Tracked | null {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  // Single track: { order_details, tracking_details }; bulk: the order fields flattened + tracking_details.
+  const od = (r.order_details && typeof r.order_details === 'object' ? r.order_details : r) as Record<string, unknown>
+  const awb = str(od.awb_number)
+  if (!awb) return null
+  const history = (Array.isArray(r.tracking_details) ? r.tracking_details : Array.isArray(od.tracking_details) ? od.tracking_details : [])
+    .filter((e): e is Record<string, unknown> => !!e && typeof e === 'object')
+    .map((e) => ({ at: iso(e.created ?? e.event_timestamp), statusId: str(e.status_id ?? e.event), status: str(e.status), location: str(e.location), remarks: str(e.remarks) }))
+  return {
+    shadowfaxId: str(od.id),
+    awb,
+    clientOrderId: str(od.client_order_id),
+    statusId: str(od.status),
+    status: str(od.status_display),
+    orderDate: str(od.order_date),
+    promisedDelivery: str(od.promised_delivery_date),
+    riderName: str(od.rider_name),
+    riderContact: str(od.rider_contact),
+    trackUrl: str(od.customer_track_url) ?? shadowfaxTrackingUrl(awb),
+    history,
+  }
+}
+
+/** Track one shipment. Throws with Shadowfax's reason (e.g. an AWB booked on the other server). */
+export async function trackShadowfax(awb: string, opts: Opts = {}): Promise<Tracked> {
+  const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
+  if (!cfg) throw new Error('Shadowfax is not connected')
+  const { res, body } = await call(cfg, `/v4/clients/orders/${encodeURIComponent(awb)}/track/`, {}, { fetchImpl: opts.fetchImpl, timeoutMs: 15_000 })
+  const t = res.ok ? parseTracked(body) : null
+  if (!t) throw new Error(`Shadowfax could not find ${awb} (${res.status}): ${errorText(body)}`)
+  return t
+}
+
+/** Track up to 50 shipments in one call; AWBs Shadowfax doesn't know are left out. */
+export async function bulkTrackShadowfax(awbs: string[], opts: Opts = {}): Promise<Tracked[]> {
+  const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
+  if (!cfg || !awbs.length) return []
+  const { res, body } = await call(cfg, '/v4/clients/bulk_track/', { method: 'POST', body: { awb_numbers: awbs.slice(0, 50) } }, { fetchImpl: opts.fetchImpl, timeoutMs: 20_000 })
+  const data = (body as { data?: unknown[] } | null)?.data
+  if (!res.ok || !Array.isArray(data)) throw new Error(`Shadowfax bulk tracking failed (${res.status}): ${errorText(body)}`)
+  return data.map(parseTracked).filter((t): t is Tracked => !!t)
+}
+
+/**
+ * The latest status Shadowfax reports, as a courier event for our order flow (null: nothing to
+ * record yet, e.g. just booked). The newest scan wins; without scans, the order's own status.
+ */
+export function latestEvent(t: Tracked): CourierEvent | null {
+  const last = t.history.at(-1)
+  const code = last?.statusId ?? t.statusId
+  const status = code ? shadowfaxStatus(code, last?.status ?? t.status) : null
+  if (!status) return null
+  const etd = iso(t.promisedDelivery)
+  return { awb: t.awb, courierName: COURIER_NAME, status, statusAt: last?.at ?? null, etd, channelOrderId: t.clientOrderId, trackingUrl: shadowfaxTrackingUrl(t.awb) }
+}
+
+/** Bring an order up to date from what Shadowfax reports (same path as the webhook). */
+export async function syncTracked(t: Tracked, app: Config) {
+  const ev = latestEvent(t)
+  return ev ? applyCourierEvent(ev, app) : 'nothing'
+}
+
+/**
+ * Pull the latest status of every open Shadowfax shipment (booked, not yet delivered) and apply it,
+ * so the admin matches the Shadowfax dashboard even if a webhook call was missed. Up to 50 per run.
+ */
+export async function syncOpenShipments(app: Config, opts: Opts = {}) {
+  const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
+  if (!cfg) return { checked: 0, updated: 0, missing: 0 }
+  const open = must(
+    await db()
+      .from('orders')
+      .select('tracking_no')
+      .eq('courier', COURIER_NAME)
+      .not('tracking_no', 'is', null)
+      .in('payment_status', ['paid', 'cod'])
+      .in('fulfilment_status', ['new', 'packed', 'shipped'])
+      .order('created_at', { ascending: false })
+      .limit(50),
+    'open shipments',
+  ) as { tracking_no: string }[]
+  const tracked = await bulkTrackShadowfax(open.map((o) => o.tracking_no), { ...opts, cfg })
+  let updated = 0
+  for (const t of tracked) {
+    const r = await syncTracked(t, app)
+    if (r === 'advanced' || r === 'updated') updated++
+  }
+  log('shadowfax_sync', { checked: open.length, found: tracked.length, updated })
+  return { checked: open.length, updated, missing: open.length - tracked.length }
 }
 
 // ── Tracking webhook ─────────────────────────────────────────────────────────
