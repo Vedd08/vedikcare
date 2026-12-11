@@ -6,9 +6,13 @@
  * rights and grievances: Rules 13–14), and the Consumer Protection (E-Commerce) Rules, 2020
  * (grievance officer). It describes what this site actually does: keep it in step with the code
  * (server/create-order.ts, server/shadowfax.ts, server/mail.ts, routes/contact.ts, the daily cron).
+ * Shipping, refund and terms: sensible defaults the client accepted ("use defaults", 11 Dec 2026),
+ * kept in step with the checkout (live Shadowfax rates, Gujarat-only while not GST-registered,
+ * optional cash on delivery, /track).
  * TODO (client): review with their advisor; add the grievance officer's phone once supplied.
  */
-import { site } from './site.js'
+import { COD_ENABLED, GUJARAT_ONLY } from '../lib/features.js'
+import { COD_FEE_PAISE_PER_BOX, formatPaise, site } from './site.js'
 
 export type LegalBlock = string | { list: string[] }
 export type LegalSection = { id: string; heading: string; body: LegalBlock[] }
@@ -145,6 +149,232 @@ export const privacy: LegalDoc = {
       body: [
         'If we change how we use personal data, we will update this page and the date at the top. If a change needs your consent, we will ask for it first.',
       ],
+    },
+  ],
+}
+
+const contactLine = `${email}${phone ? ` or ${phone}` : ''}, or the contact form at ${site.seo.siteUrl}${site.policies.contact}`
+const area = GUJARAT_ONLY ? 'within Gujarat' : 'across India, to every pincode our courier serves'
+const UPDATED = '11 December 2026'
+
+export const shipping: LegalDoc = {
+  path: site.policies.shipping,
+  title: 'Shipping policy',
+  description: `Where ${site.brand.name} delivers, what delivery costs, how long it takes and how to track your order.`,
+  updated: UPDATED,
+  intro: [
+    `${site.brand.name} orders are packed by ${company.name} in Surat, Gujarat, and delivered by our courier partner, Shadowfax.`,
+  ],
+  sections: [
+    {
+      id: 'where',
+      heading: '1. Where we deliver',
+      body: [
+        `We currently deliver ${area}. Enter your pincode on the product page or at checkout to see whether we deliver to you and what it costs.${GUJARAT_ONLY ? ' We will start delivering to the rest of India soon.' : ''}`,
+      ],
+    },
+    {
+      id: 'charges',
+      heading: '2. Delivery charges',
+      body: [
+        `The delivery charge is worked out for your pincode and the number of boxes, and is shown at checkout before you pay. It is included in the total you pay — there are no hidden charges at the door.${COD_ENABLED ? ` For cash on delivery, a charge of ${formatPaise(COD_FEE_PAISE_PER_BOX, 'never')} per box is added and shown at checkout.` : ''}`,
+      ],
+    },
+    {
+      id: 'time',
+      heading: '3. When your order ships and arrives',
+      body: [
+        {
+          list: [
+            'We pack and hand your order to the courier within 1–2 business days of payment (Monday to Saturday, except public holidays).',
+            'Delivery usually takes 1–5 business days after dispatch, depending on where you are. Where the courier gives an estimated delivery date, we show it at checkout.',
+            'Weather, strikes, festivals or other events outside our control can cause delays. If your order is late, contact us and we will chase the courier.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'track',
+      heading: '4. Tracking your order',
+      body: [
+        `Once your parcel is handed to the courier, we email you the tracking number and link. You can also track it at any time at ${site.seo.siteUrl}${site.trackOrder.href} with your order number and the email or mobile number you used at checkout.`,
+      ],
+    },
+    {
+      id: 'address',
+      heading: '5. Delivery address',
+      body: [
+        'Please check your address, pincode and mobile number carefully at checkout: the courier calls this number to deliver. If you need to change the address, contact us before the order is dispatched — after dispatch we may not be able to change it.',
+      ],
+    },
+    {
+      id: 'receiving',
+      heading: '6. Receiving your parcel',
+      body: [
+        'If the outer packaging looks damaged, opened or tampered with, you may refuse the parcel, or accept it, take photos and tell us within 48 hours of delivery. See our Refund & cancellation policy for what happens next.',
+      ],
+    },
+    {
+      id: 'failed',
+      heading: '7. If delivery fails',
+      body: [
+        'The courier will try to deliver more than once. If the parcel comes back to us because the address was wrong or incomplete, nobody could be reached, or the parcel was refused without a valid reason, we will refund the price of the products but not the delivery charge.',
+      ],
+    },
+    {
+      id: 'contact',
+      heading: '8. Questions',
+      body: [`Write to us at ${contactLine}. Please include your order number.`],
+    },
+  ],
+}
+
+export const refund: LegalDoc = {
+  path: site.policies.refund,
+  title: 'Refund & cancellation policy',
+  description: `How to cancel a ${site.brand.name} order, when we replace or refund it, and how long refunds take.`,
+  updated: UPDATED,
+  intro: [
+    `We want every ${site.brand.name} order to arrive in perfect condition. Because our product is a food supplement, we follow food-safety rules on returns — but if anything is wrong with your order, we will put it right.`,
+  ],
+  sections: [
+    {
+      id: 'cancel',
+      heading: '1. Cancelling an order',
+      body: [
+        {
+          list: [
+            `Before dispatch: write to us at ${contactLine} with your order number and we will cancel it and refund the full amount.`,
+            'After dispatch: the order can no longer be cancelled. If you refuse the parcel at the door without a valid reason, we will refund the price of the products once it comes back to us, but not the delivery charge.',
+          ],
+        },
+        'We may cancel an order ourselves — for example if the product is out of stock, the pincode cannot be served, or there was an obvious pricing error. If we do, we refund the full amount.',
+      ],
+    },
+    {
+      id: 'returns',
+      heading: '2. Returns',
+      body: [
+        'For hygiene and food safety, we cannot take back opened or used sachets, or accept returns because you changed your mind.',
+        'We will replace your order or refund it in full (including delivery) if:',
+        {
+          list: [
+            'the parcel or sachets arrived damaged, torn or leaking;',
+            'the seal was broken or tampered with;',
+            'you received the wrong product or fewer boxes than you ordered;',
+            'the product is past its expiry date.',
+          ],
+        },
+        'Tell us within 48 hours of delivery, with your order number and photos of the parcel, the shipping label and the product (including the batch number and expiry date). We may ask you to send the product back; if so, we arrange the pickup at no cost to you.',
+      ],
+    },
+    {
+      id: 'refunds',
+      heading: '3. How refunds are paid',
+      body: [
+        {
+          list: [
+            'We start the refund within 2 business days of approving it.',
+            'Online payments are refunded to the same card, UPI account, wallet or bank account you paid with, through Razorpay. The money usually reaches you within 5–7 business days, depending on your bank.',
+            ...(COD_ENABLED ? ['Cash-on-delivery orders are refunded to a UPI ID or bank account that you give us, within 7 business days.'] : []),
+            'We email you when the refund has been sent.',
+          ],
+        },
+        'If money was taken from your account but you did not receive an order confirmation, contact us with the payment reference: we will either confirm your order or refund the full amount.',
+      ],
+    },
+    {
+      id: 'contact',
+      heading: '4. Contact',
+      body: [`Write to us at ${contactLine}. Please include your order number.`],
+    },
+  ],
+}
+
+export const terms: LegalDoc = {
+  path: site.policies.terms,
+  title: 'Terms of service',
+  description: `The terms for buying ${site.brand.name} products and using ${site.seo.siteUrl.replace(/^https?:\/\//, '')}.`,
+  updated: UPDATED,
+  intro: [
+    `This website is run by ${company.name}, ${company.address} (“${site.brand.name}”, “we”, “us”). By using it or placing an order, you agree to these terms, together with our Shipping policy, Refund & cancellation policy and Privacy notice.`,
+  ],
+  sections: [
+    {
+      id: 'eligibility',
+      heading: '1. Who can order',
+      body: ['You must be 18 or older, and give accurate name, contact and address details.'],
+    },
+    {
+      id: 'product',
+      heading: '2. About the product',
+      body: [
+        `${site.product.name} is a food supplement, not a medicine. It is not meant to diagnose, treat, cure or prevent any disease. Read the label before use and follow the serving directions. ${site.footer.allergen} If you are pregnant or breastfeeding, have a medical condition or take medicines, ask your doctor before using it.`,
+        'Product photos are for illustration; the pack you receive may look slightly different. Results depend on the person, diet and exercise.',
+      ],
+    },
+    {
+      id: 'orders',
+      heading: '3. Orders and prices',
+      body: [
+        {
+          list: [
+            'Prices are in Indian rupees (₹). The total shown at checkout — products, delivery and any discount — is what you pay.',
+            `Your order is confirmed when ${COD_ENABLED ? 'your payment succeeds, or, for cash on delivery, when you place it' : 'your payment succeeds'}. We email you a confirmation and an invoice.`,
+            'We may refuse or cancel an order if the product is out of stock, the address cannot be served, there was an obvious pricing error, or we suspect fraud or misuse. If we cancel a paid order, we refund the full amount.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'payment',
+      heading: '4. Payment',
+      body: [
+        `Online payments are handled securely by Razorpay (cards, UPI, net banking and wallets). We never see or store your card or bank details.${COD_ENABLED ? ' Where cash on delivery is offered, please keep the exact amount ready.' : ''}`,
+      ],
+    },
+    {
+      id: 'coupons',
+      heading: '5. Coupons and offers',
+      body: [
+        'One coupon per order. Coupons and offers have the conditions shown with them, have no cash value and cannot be exchanged. We may end an offer at any time; orders already placed keep their discount.',
+      ],
+    },
+    {
+      id: 'delivery',
+      heading: '6. Delivery, cancellation and refunds',
+      body: ['Delivery is covered by our Shipping policy, and cancellations, returns and refunds by our Refund & cancellation policy.'],
+    },
+    {
+      id: 'site',
+      heading: '7. Using this website',
+      body: [
+        `Do not misuse the website — for example by placing fake orders, trying to break into it, or copying its content. The ${site.brand.name} name, logo, text, photos and design belong to us and may not be used without our written permission.`,
+      ],
+    },
+    {
+      id: 'liability',
+      heading: '8. Our responsibility',
+      body: [
+        'We take care to keep the website accurate and available, but we cannot promise it will always be error-free or uninterrupted. To the extent the law allows, our responsibility for any order is limited to the amount you paid for it. Nothing in these terms takes away your rights under the Consumer Protection Act, 2019.',
+      ],
+    },
+    {
+      id: 'grievance',
+      heading: '9. Complaints and Grievance Officer',
+      body: [
+        `Grievance Officer: ${officer.name} (${officer.role}) — ${email}${phone ? `, ${phone}` : ''}, ${company.address}. We acknowledge every complaint within 48 hours and resolve it within one month, as the Consumer Protection (E-Commerce) Rules, 2020 require.`,
+      ],
+    },
+    {
+      id: 'law',
+      heading: '10. Law and disputes',
+      body: ['These terms are governed by the laws of India. Any dispute is subject to the courts at Surat, Gujarat, without affecting your right to approach a consumer commission.'],
+    },
+    {
+      id: 'changes',
+      heading: '11. Changes',
+      body: ['We may update these terms. The version on this page when you place an order applies to that order.'],
     },
   ],
 }

@@ -1,6 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router'
-import { privacy } from './content/legal'
 import { site } from './content/site'
 import { HomePage } from './pages/HomePage'
 import { RootLayout } from './RootLayout'
@@ -21,8 +20,6 @@ const AdminOffers = lazy(() => import('./pages/admin/AdminOffers'))
 const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
 
 const lazyEl = (el: ReactNode) => <Suspense fallback={null}>{el}</Suspense>
-
-const policyNote = 'This page is being prepared and will be published before the store goes live.'
 
 /** A code-split placeholder page (replaced by the real page in its build step). */
 const placeholder = (title: string, note: string) => (
@@ -96,10 +93,10 @@ export function AppRouter() {
             }
           />
           <Route path={site.policies.contact} element={lazyEl(<ContactPage />)} />
-          <Route path={site.policies.shipping} element={placeholder('Shipping policy', policyNote)} />
-          <Route path={site.policies.refund} element={placeholder('Refund & cancellation policy', policyNote)} />
-          <Route path={site.policies.privacy} element={lazyEl(<LegalPage doc={privacy} />)} />
-          <Route path={site.policies.terms} element={placeholder('Terms of service', policyNote)} />
+          <Route path={site.policies.shipping} element={lazyEl(<LegalPage doc="shipping" />)} />
+          <Route path={site.policies.refund} element={lazyEl(<LegalPage doc="refund" />)} />
+          <Route path={site.policies.privacy} element={lazyEl(<LegalPage doc="privacy" />)} />
+          <Route path={site.policies.terms} element={lazyEl(<LegalPage doc="terms" />)} />
           <Route path="*" element={placeholder('Page not found', 'Sorry, we couldn’t find that page.')} />
         </Route>
       </Routes>

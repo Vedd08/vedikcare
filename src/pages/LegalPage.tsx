@@ -1,10 +1,14 @@
 import { PageMeta } from '../components/layout/PageMeta'
 import { SitePage } from '../components/layout/SitePage'
-import type { LegalDoc } from '../content/legal'
+import * as docs from '../content/legal'
 import { site } from '../content/site'
 
-/** A legal page (privacy notice, and later terms / refund / shipping) from src/content/legal.ts. */
-export default function LegalPage({ doc }: { doc: LegalDoc }) {
+/**
+ * A legal page (privacy, shipping, refund, terms) from src/content/legal.ts. Takes the page's name, not
+ * the text, so the policy text loads with this lazy chunk instead of the main bundle.
+ */
+export default function LegalPage({ doc: which }: { doc: 'privacy' | 'shipping' | 'refund' | 'terms' }) {
+  const doc = docs[which]
   return (
     <SitePage>
       <PageMeta title={`${doc.title} · ${site.brand.name}`} description={doc.description} path={doc.path} />
