@@ -19,7 +19,8 @@ const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 /**
  * Shop: 3 sachets fan out on enter (and float with scroll), price × quantity (the amounts tick
  * when it changes), Add to cart / Buy now wired to the cart store. The homepage section, and
- * with `page` the top of /shop (h1 heading, less top space).
+ * with `page` the top of /shop (h1 heading, less top space). Below it, the coffee flavour is
+ * shown as out of stock (it can't be added to the cart).
  */
 export function Shop({ page = false }: { page?: boolean }) {
   const root = useRef<HTMLElement>(null)
@@ -106,6 +107,20 @@ export function Shop({ page = false }: { page?: boolean }) {
           <p data-reveal="up" style={d(0.2)} className="mt-[18px] text-base font-semibold text-body">
             {shop.packLine}
           </p>
+          <div data-reveal="up" style={d(0.25)} className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[13px] font-extrabold uppercase tracking-[.08em] text-gold-text">{shop.flavourLabel}</span>
+            {shop.flavours.map((f) =>
+              f.inStock ? (
+                <span key={f.name} className="rounded-full border-2 border-brown bg-card px-3.5 py-[6px] text-[13px] font-extrabold text-ink">
+                  {f.name} <span aria-hidden="true">✓</span>
+                </span>
+              ) : (
+                <span key={f.name} className="rounded-full border border-dashed border-gold/60 px-3.5 py-[6px] text-[13px] font-bold text-muted">
+                  {f.name} · {shop.outOfStock}
+                </span>
+              ),
+            )}
+          </div>
           {/* Price block (Shop_PriceBlock_snippet.html): all three amounts scale with the quantity */}
           <div data-reveal="up" style={d(0.3)} className="mt-6">
             <div className="flex flex-wrap items-center gap-3.5">
@@ -182,6 +197,44 @@ export function Shop({ page = false }: { page?: boolean }) {
           </p>
           <DeliveryCheck qty={qty} />
         </div>
+      </div>
+
+      {/* Coffee flavour: shown, not orderable yet */}
+      <div className="mx-auto mt-16 max-w-[1440px] px-[6%] md:mt-20">
+        <article
+          id="flavour-coffee"
+          aria-labelledby="h-flavour-coffee"
+          data-reveal="up"
+          className="grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[26px] border border-gold/28 bg-card md:grid-cols-[1.1fr_1fr] md:gap-10"
+        >
+          <div className="relative">
+            <Img
+              src={assets.coffee.small}
+              srcSet={`${assets.coffee.small} 720w, ${assets.coffee.large} 1200w`}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              alt={shop.upcoming.alt}
+              width={1200}
+              height={800}
+              loading="lazy"
+              decoding="async"
+              className="block h-auto w-full grayscale-[35%]"
+            />
+            <span className="absolute left-4 top-4 rounded-full bg-[#A3392B] px-3.5 py-2 text-[12.5px] font-extrabold uppercase tracking-[.08em] text-white">
+              {shop.outOfStock}
+            </span>
+          </div>
+          <div className="px-6 pb-8 md:py-10 md:pl-0 md:pr-10">
+            <p className="m-0 text-xs font-extrabold uppercase tracking-[.2em] text-gold-text">{shop.upcoming.eyebrow}</p>
+            <h3 id="h-flavour-coffee" className="m-0 mt-2 font-display text-[clamp(26px,2.6vw,36px)] font-extrabold leading-[1.1] text-ink">
+              {shop.upcoming.title}
+            </h3>
+            <p className="mt-2 text-[14px] font-semibold text-muted">{shop.upcoming.packLine}</p>
+            <p className="mt-4 text-[15.5px] font-medium leading-[1.6] text-body">{shop.upcoming.text}</p>
+            <Button disabled aria-disabled="true" variant="secondary" className="mt-6 min-w-[170px] cursor-not-allowed opacity-60 hover:!bg-transparent hover:!text-brown">
+              {shop.outOfStock}
+            </Button>
+          </div>
+        </article>
       </div>
     </section>
   )
