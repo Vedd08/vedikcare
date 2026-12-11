@@ -200,7 +200,7 @@ export function Shop({ page = false }: { page?: boolean }) {
       </div>
 
       {/* Upcoming flavours: shown, not orderable yet */}
-      <div className="mx-auto mt-16 max-w-[1440px] px-[6%] md:mt-20">
+      <div id={shop.upcoming.id} className="mx-auto mt-16 max-w-[1440px] scroll-mt-24 px-[6%] md:mt-20">
         <p data-reveal="up" className="m-0 text-xs font-extrabold uppercase tracking-[.2em] text-gold-text">
           {shop.upcoming.eyebrow}
         </p>

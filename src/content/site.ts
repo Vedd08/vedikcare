@@ -312,6 +312,15 @@ export const site = {
     outOfStock: 'Out of stock',
     /** Cards for flavours that are shown but can't be ordered yet. */
     upcoming: {
+      /** Anchor of the cards (the homepage strip after the hero links here). */
+      id: 'flavours',
+      /** Homepage strip right after the hero. */
+      strip: {
+        eyebrow: 'New flavours',
+        title: (names: string) => `${names} — coming soon`,
+        text: 'Out of stock for now. Take a first look.',
+        link: 'See the new flavours',
+      },
       eyebrow: 'New flavours',
       title: 'Coming soon',
       packLine: 'Box of 28 sachets × 36 g',

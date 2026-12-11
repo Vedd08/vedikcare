@@ -8,6 +8,7 @@ import { ScrollProgress } from '../components/layout/ScrollProgress'
 import { OfferBanner } from '../components/offers/OfferBanner'
 import { OffersSection } from '../components/offers/OffersSection'
 import { StickyHeader } from '../components/layout/StickyHeader'
+import { FlavourStrip } from '../components/sections/FlavourStrip'
 import { Footer } from '../components/sections/Footer'
 import { Nutrition } from '../components/sections/Nutrition'
 import { SachetAdvantage } from '../components/sections/SachetAdvantage'
@@ -96,6 +97,7 @@ export function HomePage() {
           <Header />
           <main id="main">
             <Hero />
+            <FlavourStrip />
             <SachetAdvantage />
             <WhatsInside />
             <Nutrition />
