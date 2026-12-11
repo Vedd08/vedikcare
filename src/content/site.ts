@@ -66,8 +66,9 @@ export const assets = {
   sachetFront: '/assets/product/sachet-front.webp', // 620×908
   sachetTornBody: '/assets/product/sachet-torn-body.webp', // 620×908, top transparent
   sachetFlap: '/assets/product/sachet-flap.webp', // 620×74
-  /** Coffee flavour box + sachet (3:2): 720×480 and 1200×800. */
+  /** Upcoming flavours, box + sachet (3:2): 720×480 and 1200×800. */
   coffee: { small: '/assets/product/coffee-box-and-sachet-720.webp', large: '/assets/product/coffee-box-and-sachet-1200.webp' },
+  vanilla: { small: '/assets/product/vanilla-box-and-sachet-720.webp', large: '/assets/product/vanilla-box-and-sachet-1200.webp' },
   glassMilk: '/assets/hero/glass-milk.webp', // 416×915
   glassShake: '/assets/hero/glass-shake.webp', // 416×915, same framing
   howtoFramesJson: '/assets/howto/frames.json',
@@ -306,15 +307,30 @@ export const site = {
     flavours: [
       { name: 'Chocolate', inStock: true },
       { name: 'Coffee', inStock: false },
+      { name: 'Vanilla', inStock: false },
     ],
     outOfStock: 'Out of stock',
-    /** Card for a flavour that is shown but can't be ordered yet. */
+    /** Cards for flavours that are shown but can't be ordered yet. */
     upcoming: {
-      eyebrow: 'New flavour',
-      title: 'Coffee flavour',
-      text: 'The same 24 g protein per sachet, with no added sugar, artificial sweeteners or fillers — now in coffee. It’s out of stock right now; it will be back soon.',
+      eyebrow: 'New flavours',
+      title: 'Coming soon',
       packLine: 'Box of 28 sachets × 36 g',
-      alt: 'VedikCare Protein Powder, coffee flavour: a box of 28 serves and a single-serve sachet',
+      items: [
+        {
+          id: 'coffee',
+          title: 'Coffee flavour',
+          text: 'The same 24 g protein per sachet, with no added sugar, artificial sweeteners or fillers — now in coffee. Out of stock right now; back soon.',
+          alt: 'VedikCare Protein Powder, coffee flavour: a box of 28 serves and a single-serve sachet',
+          image: assets.coffee,
+        },
+        {
+          id: 'vanilla',
+          title: 'Vanilla flavour',
+          text: 'The same 24 g protein per sachet, with no added sugar, artificial sweeteners or fillers — now in vanilla. Out of stock right now; back soon.',
+          alt: 'VedikCare Protein Powder, vanilla flavour: a box of 28 serves and a single-serve sachet',
+          image: assets.vanilla,
+        },
+      ],
     },
   },
 

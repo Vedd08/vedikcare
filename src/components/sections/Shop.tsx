@@ -19,8 +19,8 @@ const perSachetRupees = Math.round(PRICE_PAISE / SACHETS_PER_BOX / 100)
 /**
  * Shop: 3 sachets fan out on enter (and float with scroll), price × quantity (the amounts tick
  * when it changes), Add to cart / Buy now wired to the cart store. The homepage section, and
- * with `page` the top of /shop (h1 heading, less top space). Below it, the coffee flavour is
- * shown as out of stock (it can't be added to the cart).
+ * with `page` the top of /shop (h1 heading, less top space). Below it, the upcoming flavours
+ * (coffee, vanilla) are shown as out of stock (they can't be added to the cart).
  */
 export function Shop({ page = false }: { page?: boolean }) {
   const root = useRef<HTMLElement>(null)
@@ -199,42 +199,53 @@ export function Shop({ page = false }: { page?: boolean }) {
         </div>
       </div>
 
-      {/* Coffee flavour: shown, not orderable yet */}
+      {/* Upcoming flavours: shown, not orderable yet */}
       <div className="mx-auto mt-16 max-w-[1440px] px-[6%] md:mt-20">
-        <article
-          id="flavour-coffee"
-          aria-labelledby="h-flavour-coffee"
-          data-reveal="up"
-          className="grid scroll-mt-24 grid-cols-1 items-center gap-6 overflow-hidden rounded-[26px] border border-gold/28 bg-card md:grid-cols-[1.1fr_1fr] md:gap-10"
-        >
-          <div className="relative">
-            <Img
-              src={assets.coffee.small}
-              srcSet={`${assets.coffee.small} 720w, ${assets.coffee.large} 1200w`}
-              sizes="(min-width: 768px) 50vw, 100vw"
-              alt={shop.upcoming.alt}
-              width={1200}
-              height={800}
-              loading="lazy"
-              decoding="async"
-              className="block h-auto w-full grayscale-[35%]"
-            />
-            <span className="absolute left-4 top-4 rounded-full bg-[#A3392B] px-3.5 py-2 text-[12.5px] font-extrabold uppercase tracking-[.08em] text-white">
-              {shop.outOfStock}
-            </span>
-          </div>
-          <div className="px-6 pb-8 md:py-10 md:pl-0 md:pr-10">
-            <p className="m-0 text-xs font-extrabold uppercase tracking-[.2em] text-gold-text">{shop.upcoming.eyebrow}</p>
-            <h3 id="h-flavour-coffee" className="m-0 mt-2 font-display text-[clamp(26px,2.6vw,36px)] font-extrabold leading-[1.1] text-ink">
-              {shop.upcoming.title}
-            </h3>
-            <p className="mt-2 text-[14px] font-semibold text-muted">{shop.upcoming.packLine}</p>
-            <p className="mt-4 text-[15.5px] font-medium leading-[1.6] text-body">{shop.upcoming.text}</p>
-            <Button disabled aria-disabled="true" variant="secondary" className="mt-6 min-w-[170px] cursor-not-allowed opacity-60 hover:!bg-transparent hover:!text-brown">
-              {shop.outOfStock}
-            </Button>
-          </div>
-        </article>
+        <p data-reveal="up" className="m-0 text-xs font-extrabold uppercase tracking-[.2em] text-gold-text">
+          {shop.upcoming.eyebrow}
+        </p>
+        <h3 data-reveal="up" style={d(0.1)} className="m-0 mt-2 font-display text-[clamp(26px,2.6vw,36px)] font-extrabold leading-[1.1] text-ink">
+          {shop.upcoming.title}
+        </h3>
+        <ul className="m-0 mt-7 grid list-none grid-cols-1 gap-[22px] p-0 md:grid-cols-2">
+          {shop.upcoming.items.map((f, i) => (
+            <li key={f.id} data-reveal="up" style={d(0.15 + i * 0.1)}>
+              <article aria-labelledby={`h-flavour-${f.id}`} className="flex h-full flex-col overflow-hidden rounded-[26px] border border-gold/28 bg-card">
+                <div className="relative">
+                  <Img
+                    src={f.image.small}
+                    srcSet={`${f.image.small} 720w, ${f.image.large} 1200w`}
+                    sizes="(min-width: 768px) 45vw, 100vw"
+                    alt={f.alt}
+                    width={1200}
+                    height={800}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full"
+                  />
+                  <span className="absolute left-4 top-4 rounded-full bg-[#A3392B] px-3.5 py-2 text-[12.5px] font-extrabold uppercase tracking-[.08em] text-white">
+                    {shop.outOfStock}
+                  </span>
+                </div>
+                <div className="flex flex-1 flex-col px-6 pb-7 pt-6 md:px-7">
+                  <h4 id={`h-flavour-${f.id}`} className="m-0 font-display text-[clamp(22px,2vw,28px)] font-extrabold leading-[1.15] text-ink">
+                    {f.title}
+                  </h4>
+                  <p className="mt-1.5 text-[14px] font-semibold text-muted">{shop.upcoming.packLine}</p>
+                  <p className="mt-3 flex-1 text-[15px] font-medium leading-[1.6] text-body">{f.text}</p>
+                  <Button
+                    disabled
+                    variant="secondary"
+                    size="sm"
+                    className="mt-5 self-start cursor-not-allowed opacity-60 hover:!bg-transparent hover:!text-brown"
+                  >
+                    {shop.outOfStock}
+                  </Button>
+                </div>
+              </article>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   )
