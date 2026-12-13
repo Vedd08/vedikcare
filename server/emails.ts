@@ -130,7 +130,7 @@ export function statusUpdate(o: OrderRow, status: 'packed' | 'shipped' | 'delive
   const trackUrl = status === 'shipped' && o.tracking_url?.startsWith('https://') ? o.tracking_url : null
   const tracking =
     status === 'shipped' && o.courier && o.tracking_no
-      ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#F3EADC;"><strong style="color:${C.ink};">${esc(o.courier)}</strong><br>Tracking number: <strong style="color:${C.ink};">${esc(o.tracking_no)}</strong></p>${trackUrl ? button(trackUrl, `Track your parcel on ${o.courier}`) : ''}`
+      ? `<p style="margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#F3EADC;"><strong style="color:${C.ink};">${esc(o.courier)}</strong><br>Tracking number: <strong style="color:${C.ink};">${esc(o.tracking_no)}</strong></p>${trackUrl ? `${button(trackUrl, `Track your parcel on ${o.courier}`)}<p style="margin:0;font-size:13px;color:${C.muted};">${esc(o.courier)} may ask for an OTP: it’s sent by SMS to the mobile number on your order (+91 ••••••${esc(o.mobile.slice(-4))}).</p>` : ''}`
       : ''
   const howTo =
     status === 'delivered'
@@ -140,7 +140,7 @@ export function statusUpdate(o: OrderRow, status: 'packed' | 'shipped' | 'delive
 <p style="margin:14px 0 0;font:800 11px ${FONT};letter-spacing:.18em;color:${C.gold};">ORDER ${esc(o.order_no)}</p>
 ${button(orderUrl(o, cfg), 'View your order')}`
   const text = `Hi ${firstName(o)},
-${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}${trackUrl ? `\nTrack your parcel: ${trackUrl}` : ''}` : ''}${
+${copy.line}${status === 'shipped' && o.tracking_no ? `\n${o.courier} · tracking ${o.tracking_no}${trackUrl ? `\nTrack your parcel: ${trackUrl}\n(${o.courier} may ask for an OTP, sent by SMS to +91 ••••••${o.mobile.slice(-4)}.)` : ''}` : ''}${
     status === 'delivered' ? `\n\nDirection for use:\n${DIRECTIONS_FOR_USE.map((d, i) => `${i + 1}. ${d}`).join('\n')}` : ''
   }\nOrder ${o.order_no}: ${orderUrl(o, cfg)}`
   return { subject: copy.subject, text, html: layout(cfg, { preheader: copy.line, heading: copy.heading, body, test: o.is_test }) }

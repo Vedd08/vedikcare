@@ -238,6 +238,11 @@ function Timeline({ order: o }: { order: OrderStatusView }) {
                 <span className="sr-only">(opens the courier’s website)</span>
               </a>
             )}
+            {o.trackingUrl && (
+              <span className="mt-1.5 block text-[12.5px] text-muted">
+                {o.courier} may ask for an OTP to show full details: it’s sent by SMS to the mobile number on this order (+91 {o.mobile}). The latest status is also shown here.
+              </span>
+            )}
           </>
         ) : (
           `You’ll get the tracking details by email${WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.`
