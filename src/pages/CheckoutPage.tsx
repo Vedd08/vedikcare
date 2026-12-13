@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
+import { AnimatedAmount } from '../components/checkout/motion'
+import { useGlide } from '../components/checkout/useGlide'
 import { Logo } from '../components/ui/Logo'
 import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
 import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
@@ -75,6 +77,60 @@ function loadDraft(): { form: Form; wantsGst: boolean } {
 const LockIcon = ({ stroke = '#2F6B2E', size = 16 }: { stroke?: string; size?: number }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+)
+
+/**
+ * Pay online / Cash on delivery. A highlight glides to the chosen option, its radio dot pops in
+ * and its icon gives a little bounce (all off with reduced motion: checkout.css).
+ */
+function PayMethods({ method, onChange, codHere, disabled }: { method: PaymentMethod; onChange: (m: PaymentMethod) => void; codHere: boolean; disabled: boolean }) {
+  const { ref, box } = useGlide<HTMLDivElement>(method)
+  const codFee = formatPaise(COD_FEE_PAISE, 'never')
+  return (
+    <div ref={ref} role="radiogroup" aria-label="Payment method" className="relative grid gap-3">
+      {box && <span aria-hidden="true" className="co-glide" style={{ transform: `translateY(${box.y}px)`, height: box.h }} />}
+      <label data-glide="online" data-on={method === 'online'} className="co-pay-opt flex cursor-pointer items-center gap-3.5 rounded-[18px] px-5 py-[18px]">
+        <input type="radio" name="pay" value="online" checked={method === 'online'} onChange={() => onChange('online')} disabled={disabled} className="co-radio" />
+        <span className="flex-1">
+          <span className="block text-[15px] font-extrabold">
+            Pay online <span className="font-bold text-veg">· Free delivery</span>
+          </span>
+          <span className="co-hint mt-0.5 block">UPI · Debit &amp; credit cards · Netbanking · Wallets — secured by Razorpay</span>
+        </span>
+        <span className="co-pay-ico inline-flex">
+          <LockIcon stroke="#4A2416" size={22} />
+        </span>
+      </label>
+      {COD_ENABLED && (
+        <label
+          data-glide="cod"
+          data-on={method === 'cod'}
+          className={`co-pay-opt flex items-center gap-3.5 rounded-[18px] px-5 py-[18px] ${codHere ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
+        >
+          <input type="radio" name="pay" value="cod" checked={method === 'cod'} onChange={() => onChange('cod')} disabled={!codHere || disabled} className="co-radio" />
+          <span className="flex-1">
+            <span className="block text-[15px] font-extrabold">
+              Cash on delivery <span className="font-bold text-body">+ {codFee}</span>
+            </span>
+            <span className="co-hint mt-0.5 block">
+              {codHere ? `Pay the courier in cash when your order arrives · ${codFee} COD charge per order` : 'Not available for this pincode — please pay online'}
+            </span>
+          </span>
+          <span className="co-pay-ico inline-flex">
+            <CashIcon />
+          </span>
+        </label>
+      )}
+    </div>
+  )
+}
+
+const CashIcon = () => (
+  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#4A2416" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2.5" y="6" width="19" height="12" rx="2" />
+    <circle cx="12" cy="12" r="2.6" />
+    <path d="M6 9.5v5M18 9.5v5" />
   </svg>
 )
 
@@ -458,53 +514,7 @@ export default function CheckoutPage() {
               <h2 className="co-h" id="sec-pay">
                 <span className="co-num">3</span>Payment
               </h2>
-              <div role="radiogroup" aria-label="Payment method" className="grid gap-3">
-                <label
-                  className={`flex cursor-pointer items-center gap-3.5 rounded-[18px] border-2 px-5 py-[18px] ${payMethod === 'online' ? 'border-brown bg-[#F8F1E6]' : 'border-gold-text/25 bg-card'}`}
-                >
-                  <input
-                    type="radio"
-                    name="pay"
-                    value="online"
-                    checked={payMethod === 'online'}
-                    onChange={() => setMethod('online')}
-                    disabled={pay.phase !== 'idle'}
-                    className="m-0 size-5 accent-brown"
-                  />
-                  <span className="flex-1">
-                    <span className="block text-[15px] font-extrabold">
-                      Pay online <span className="font-bold text-veg">· Free delivery</span>
-                    </span>
-                    <span className="co-hint mt-0.5 block">UPI · Debit &amp; credit cards · Netbanking · Wallets — secured by Razorpay</span>
-                  </span>
-                  <LockIcon stroke="#4A2416" size={22} />
-                </label>
-                {COD_ENABLED && (
-                  <label
-                    className={`flex items-center gap-3.5 rounded-[18px] border-2 px-5 py-[18px] ${
-                      !codHere ? 'cursor-not-allowed border-gold-text/15 bg-card opacity-60' : payMethod === 'cod' ? 'cursor-pointer border-brown bg-[#F8F1E6]' : 'cursor-pointer border-gold-text/25 bg-card'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="pay"
-                      value="cod"
-                      checked={payMethod === 'cod'}
-                      onChange={() => setMethod('cod')}
-                      disabled={!codHere || pay.phase !== 'idle'}
-                      className="m-0 size-5 accent-brown"
-                    />
-                    <span className="flex-1">
-                      <span className="block text-[15px] font-extrabold">
-                        Cash on delivery <span className="font-bold text-body">+ {formatPaise(COD_FEE_PAISE, 'never')}</span>
-                      </span>
-                      <span className="co-hint mt-0.5 block">
-                        {codHere ? `Pay the courier in cash when your order arrives · ${formatPaise(COD_FEE_PAISE, 'never')} COD charge per order` : 'Not available for this pincode — please pay online'}
-                      </span>
-                    </span>
-                  </label>
-                )}
-              </div>
+              <PayMethods method={payMethod} onChange={setMethod} codHere={codHere} disabled={pay.phase !== 'idle'} />
               {!COD_ENABLED && <p className="co-hint mt-3">Cash on delivery isn’t available — all orders are prepaid.</p>}
               <CouponBox
                 qty={qty}
@@ -529,11 +539,19 @@ export default function CheckoutPage() {
                 aria-busy={pay.phase === 'busy'}
                 className="mt-[22px] h-[62px] w-full cursor-pointer rounded-full border-0 bg-brown text-lg font-extrabold text-[#FFF3DA] shadow-[0_14px_30px_rgba(74,36,22,.25)] transition-colors hover:bg-cocoa-deep disabled:cursor-wait disabled:opacity-70"
               >
-                {pay.phase === 'busy'
-                  ? 'Processing…'
-                  : payMethod === 'cod'
-                    ? `Place order · pay ${formatPaise(totals.totalPaise)} on delivery`
-                    : `Pay ${formatPaise(totals.totalPaise)} securely`}
+                {pay.phase === 'busy' ? (
+                  'Processing…'
+                ) : (
+                  <>
+                    <span key={`a-${payMethod}`} className="co-swap">
+                      {payMethod === 'cod' ? 'Place order · pay' : 'Pay'}
+                    </span>{' '}
+                    <AnimatedAmount paise={totals.totalPaise} />{' '}
+                    <span key={`b-${payMethod}`} className="co-swap">
+                      {payMethod === 'cod' ? 'on delivery' : 'securely'}
+                    </span>
+                  </>
+                )}
               </button>
               <p className="co-hint mt-3 text-center">
                 By placing this order you agree to our{' '}
@@ -689,6 +707,8 @@ function CheckoutHeader() {
 /** Product row + price breakdown (used by the summary card and the mobile summary bar). */
 function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | null; ship: Ship }) {
   const t = computeTotals(qty, ship.shipping, coupon?.discountPaise ?? 0, ship.method)
+  const cod = ship.method === 'cod'
+  const eta = ship.eta && <span className="block text-xs font-semibold text-veg">{ship.eta}</span>
   return (
     <>
       <div className="flex items-center gap-3.5 border-b border-gold-text/18 pb-[18px]">
@@ -711,32 +731,37 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
           </s>
         </div>
       </div>
-      <dl className="m-0 mt-[18px] grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-sm font-medium text-body">
-        <dt>MRP total</dt>
-        <dd className="m-0 text-right">{formatPaise(t.mrpPaise, 'never')}</dd>
-        <dt>Discount ({DISCOUNT_PERCENT}%)</dt>
-        <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
+      <dl className="m-0 mt-[18px] text-sm font-medium text-body">
+        <Row label="MRP total" value={formatPaise(t.mrpPaise, 'never')} />
+        <Row label={`Discount (${DISCOUNT_PERCENT}%)`} value={`− ${formatPaise(t.discountPaise)}`} valueClass="font-bold text-veg" />
         {coupon && (
-          <>
-            <dt>
-              Coupon <strong className="tracking-[.06em] text-ink">{coupon.code}</strong>
-            </dt>
-            <dd className="m-0 text-right font-bold text-veg">− {formatPaise(coupon.discountPaise)}</dd>
-          </>
+          <Row
+            label={
+              <>
+                Coupon <strong className="tracking-[.06em] text-ink">{coupon.code}</strong>
+              </>
+            }
+            value={`− ${formatPaise(coupon.discountPaise)}`}
+            valueClass="font-bold text-veg"
+          />
         )}
-        <dt>
-          Delivery
-          {ship.eta && <span className="block text-xs font-semibold text-veg">{ship.eta}</span>}
-        </dt>
-        <dd className={`m-0 text-right font-bold ${ship.label === 'Free' ? 'text-veg' : 'text-[#A3392B]'}`}>{ship.label}</dd>
-        {t.codFeePaise > 0 && (
-          <>
-            <dt>Cash on delivery charge</dt>
-            <dd className="m-0 text-right">{formatPaise(t.codFeePaise)}</dd>
-          </>
-        )}
-        <dt className="border-t border-gold-text/20 pt-3 text-lg font-extrabold text-ink">{ship.method === 'cod' ? 'To pay on delivery' : 'To pay'}</dt>
-        <dd className="m-0 border-t border-gold-text/20 pt-3 text-right text-[22px] font-extrabold text-ink">{formatPaise(t.totalPaise)}</dd>
+        {/* Cash on delivery: the "Delivery · Free" row folds away and the COD charge opens up. */}
+        <Row open={!cod || ship.label !== 'Free'} label={<>Delivery{!cod && eta}</>} value={ship.label} valueClass={`font-bold ${ship.label === 'Free' ? 'text-veg' : 'text-[#A3392B]'}`} />
+        {COD_ENABLED && <Row open={cod} label={<>Cash on delivery charge{cod && eta}</>} value={formatPaise(COD_FEE_PAISE)} />}
+        <div className="co-row co-total">
+          <dt className="text-lg font-extrabold text-ink">
+            <span className="co-in">
+              <span key={ship.method} className="co-swap">
+                {cod ? 'To pay on delivery' : 'To pay'}
+              </span>
+            </span>
+          </dt>
+          <dd className="text-right text-[22px] font-extrabold text-ink">
+            <span className="co-in">
+              <AnimatedAmount paise={t.totalPaise} />
+            </span>
+          </dd>
+        </div>
       </dl>
       <p className="co-hint mt-0.5 text-right">Inclusive of all taxes</p>
       <div className="mt-4 rounded-[14px] bg-[rgba(47,107,46,.08)] px-3.5 py-3 text-[13px] font-bold text-veg">
@@ -745,6 +770,20 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
           : `You’re saving ${formatPaise(t.discountPaise)} with ${DISCOUNT_PERCENT}% off`}
       </div>
     </>
+  )
+}
+
+/** One summary line; `open={false}` folds it away (checkout.css .co-row) and hides it from assistive tech. */
+function Row({ label, value, valueClass = '', open = true }: { label: ReactNode; value: ReactNode; valueClass?: string; open?: boolean }) {
+  return (
+    <div className="co-row" data-open={open} inert={!open}>
+      <dt>
+        <span className="co-in">{label}</span>
+      </dt>
+      <dd className={`text-right ${valueClass}`}>
+        <span className="co-in">{value}</span>
+      </dd>
+    </div>
   )
 }
 
@@ -763,7 +802,7 @@ function MobileSummaryBar({ qty, coupon, ship }: { qty: number; coupon: Applied 
         className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[24px] border-0 bg-transparent px-5 py-4 text-left"
       >
         <span className="text-[15px] font-bold text-ink">
-          Order summary <span className="text-muted">·</span> {formatPaise(t.totalPaise)}
+          Order summary <span className="text-muted">·</span> <AnimatedAmount paise={t.totalPaise} />
         </span>
         <span className="flex items-center gap-1.5 text-[13px] font-bold text-brown">
           {open ? 'Hide' : 'Show'}

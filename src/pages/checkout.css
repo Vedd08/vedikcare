@@ -85,6 +85,132 @@
 
 
 
+  /* ── Payment method: a highlight glides to the chosen option ── */
+  .co-glide {
+    position: absolute;
+    inset: 0 0 auto;
+    border: 2px solid var(--color-brown);
+    border-radius: 18px;
+    background: #f8f1e6;
+    box-shadow: 0 12px 26px rgba(74, 36, 22, 0.1);
+    pointer-events: none;
+    transition:
+      transform 0.55s cubic-bezier(0.34, 1.32, 0.5, 1),
+      height 0.55s cubic-bezier(0.34, 1.32, 0.5, 1);
+  }
+  .co-pay-opt {
+    position: relative;
+    border: 2px solid rgba(122, 88, 18, 0.25);
+    transition: border-color 0.3s;
+  }
+  .co-pay-opt[data-on='true'] {
+    border-color: transparent;
+  }
+  .co-pay-opt[data-on='true'] .co-pay-ico {
+    animation: co-pop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .co-radio {
+    appearance: none;
+    flex: none;
+    display: grid;
+    place-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    border: 2px solid rgba(74, 36, 22, 0.35);
+    border-radius: 50%;
+    background: #fffbf6;
+    cursor: inherit;
+    transition: border-color 0.25s;
+  }
+  .co-radio::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-brown);
+    transform: scale(0);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .co-radio:checked {
+    border-color: var(--color-brown);
+  }
+  .co-radio:checked::before {
+    transform: scale(1);
+  }
+  .co-radio:focus-visible {
+    outline: 3px solid rgba(201, 150, 43, 0.55);
+    outline-offset: 2px;
+  }
+
+  /* ── Order summary rows: fold away / open up (grid 0fr ↔ 1fr) ── */
+  .co-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr;
+    column-gap: 12px;
+    transition:
+      grid-template-rows 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s,
+      opacity 0.4s ease 0.12s;
+  }
+  .co-row > dt,
+  .co-row > dd {
+    margin: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .co-in {
+    display: block;
+    padding-top: 10px;
+    transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s;
+  }
+  .co-row:first-child .co-in {
+    padding-top: 0;
+  }
+  .co-row[data-open='false'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+  .co-row[data-open='false'] .co-in {
+    transform: translateY(-8px);
+    transition-delay: 0s;
+  }
+  .co-row[data-open='false'] dd .co-in {
+    transform: translateX(16px);
+  }
+  .co-total {
+    margin-top: 12px;
+    border-top: 1px solid rgba(122, 88, 18, 0.2);
+  }
+  .co-total .co-in {
+    padding-top: 12px;
+  }
+
+  /* New text (e.g. "To pay" → "To pay on delivery") rises in. */
+  .co-swap {
+    display: inline-block;
+    animation: co-swap 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .co-glide,
+    .co-pay-opt,
+    .co-radio,
+    .co-radio::before,
+    .co-row,
+    .co-row[data-open='false'],
+    .co-in {
+      transition: none;
+    }
+    .co-swap,
+    .co-pay-opt[data-on='true'] .co-pay-ico {
+      animation: none;
+    }
+  }
+
   .co-fade {
     animation: co-fade 0.25s both;
   }
@@ -99,6 +225,29 @@
   }
   to {
     opacity: 1;
+  }
+}
+@keyframes co-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes co-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 }
 @keyframes co-rise {
