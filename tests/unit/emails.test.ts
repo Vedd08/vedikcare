@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Config } from '../../server/config'
-import { adminNewOrder, customerConfirmation, statusUpdate } from '../../server/emails'
+import { adminNewOrder, customerConfirmation, orderLinks, statusUpdate } from '../../server/emails'
 import type { InvoiceRow, OrderRow } from '../../server/types'
 import { DIRECTIONS_FOR_USE } from '../../src/content/site'
 
@@ -71,5 +71,17 @@ describe('post-payment emails', () => {
     expect(m.text).toContain(`Track your parcel: ${url}`)
     expect(statusUpdate({ ...order, tracking_url: 'javascript:alert(1)' }, 'shipped', cfg).html).not.toContain('Track your parcel')
     expect(statusUpdate({ ...order, tracking_url: null }, 'shipped', cfg).html).toContain('AWB1')
+  })
+})
+
+describe('order number reminder (/track → "Email it to me")', () => {
+  it('lists each order with its link', () => {
+    const one = orderLinks([order], cfg)
+    expect(one.subject).toBe('Your VedikCare order number: VC-000013')
+    expect(one.html).toContain('http://localhost/order/t')
+    expect(one.text).toContain('VC-000013')
+    const two = orderLinks([order, { ...order, order_no: 'VC-000009', public_token: 'u' }], cfg)
+    expect(two.subject).toBe('Your VedikCare orders: VC-000013, VC-000009')
+    expect(two.html).toContain('http://localhost/order/u')
   })
 })

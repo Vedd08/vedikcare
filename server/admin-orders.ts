@@ -125,13 +125,18 @@ export function istStartOfDay(now = new Date()) {
   return new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate()) - 330 * 60_000).toISOString()
 }
 
-/** Dashboard cards. Sales exclude unpaid/failed/abandoned orders and subtract refunds. */
+/**
+ * Orders-page cards. Orders today = confirmed orders placed today, online and cash on delivery.
+ * Revenue today = money received today (online payments, COD collected on delivery), after refunds;
+ * COD orders placed today and not yet delivered are reported apart, as cash still to collect.
+ */
 export async function todayStats() {
   const since = istStartOfDay()
-  const paidToday = must(
-    await realOnly(db().from('orders').select('total_paise, refunded_paise').gte('paid_at', since).in('payment_status', ['paid', 'refunded', 'partially_refunded'])),
-    'stats',
-  ) as { total_paise: number; refunded_paise: number }[]
+  const [paidToday, placedToday] = await Promise.all([
+    realOnly(db().from('orders').select('total_paise, refunded_paise').gte('paid_at', since).in('payment_status', ['paid', 'refunded', 'partially_refunded'])),
+    realOnly(db().from('orders').select('total_paise, payment_status').gte('created_at', since).in('payment_status', ['paid', 'cod', 'refunded', 'partially_refunded'])),
+  ]).then(([a, b]) => [must(a, 'stats paid') as { total_paise: number; refunded_paise: number }[], must(b, 'stats placed') as { total_paise: number; payment_status: string }[]] as const)
+  const codToday = placedToday.filter((o) => o.payment_status === 'cod')
   const head = async (build: (q: Query) => Query) => {
     const r = await build(realOnly(db().from('orders').select('id', { count: 'exact', head: true })))
     if (r.error) throw new Error(r.error.message)
@@ -143,8 +148,10 @@ export async function todayStats() {
     head((q) => q.eq('needs_review', true)),
   ])
   return {
-    ordersToday: paidToday.length,
+    ordersToday: placedToday.length,
+    codOrdersToday: codToday.length,
     revenueTodayPaise: paidToday.reduce((n, o) => n + o.total_paise - o.refunded_paise, 0),
+    codToCollectTodayPaise: codToday.reduce((n, o) => n + o.total_paise, 0),
     toPack,
     inTransit,
     needsReview,

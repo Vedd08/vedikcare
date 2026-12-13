@@ -34,6 +34,7 @@ import * as offers from '../routes/offers/index.js'
 import * as orderToken from '../routes/order/[token]/index.js'
 import * as orderTokenInvoice from '../routes/order/[token]/invoice.js'
 import * as orderLookup from '../routes/order/lookup.js'
+import * as orderRemind from '../routes/order/remind.js'
 import * as ordersCreate from '../routes/orders/create.js'
 import * as ordersVerify from '../routes/orders/verify.js'
 import * as pincode from '../routes/pincode/[pin].js'
@@ -68,6 +69,7 @@ export const ROUTES: Record<string, RouteModule> = {
   'order/[token]': orderToken,
   'order/[token]/invoice': orderTokenInvoice,
   'order/lookup': orderLookup,
+  'order/remind': orderRemind,
   'orders/create': ordersCreate,
   'orders/verify': ordersVerify,
   'pincode/[pin]': pincode,

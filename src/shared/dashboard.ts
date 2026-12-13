@@ -25,7 +25,8 @@ export type DashboardData = {
   /** Paid orders by where they are now (all time, not refunded) */
   pipeline: { new: number; packed: number; shipped: number; delivered: number }
   attention: { needsReview: number; toPack: number; inTransit: number; abandonedInRange: number; failedInRange: number }
-  today: { orders: number; revenuePaise: number }
+  /** orders: paid today + cash-on-delivery orders placed today; revenuePaise: money received today */
+  today: { orders: number; revenuePaise: number; codOrders: number; codToCollectPaise: number }
   states: { state: string; orders: number; revenuePaise: number }[]
   methods: { method: string; orders: number }[]
   coupons: { code: string; orders: number; discountPaise: number; revenuePaise: number }[]

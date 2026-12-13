@@ -185,3 +185,24 @@ ${button(admin, 'Open in admin')}`
   const text = `Courier not booked for ${o.order_no}.\nShadowfax said: ${reason}\nOpen in admin: ${admin}`
   return { subject, text, html: layout(cfg, { preheader: `${o.order_no}: ${reason}`, heading: 'Courier not booked', body, test: o.is_test }) }
 }
+
+/** "Forgot your order number?" on /track: the customer's recent orders, each with its order-page link. */
+export function orderLinks(orders: Pick<OrderRow, 'order_no' | 'created_at' | 'total_paise' | 'public_token' | 'name' | 'is_test'>[], cfg: Config): EmailContent {
+  const first = orders[0]!
+  const date = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+  const url = (o: (typeof orders)[number]) => `${cfg.siteUrl}/order/${o.public_token}`
+  const one = orders.length === 1
+  const subject = one ? `Your VedikCare order number: ${first.order_no}` : `Your VedikCare orders: ${orders.map((o) => o.order_no).join(', ')}`
+  const list = orders
+    .map(
+      (o) => `<tr><td style="padding:12px 16px;border-top:1px solid ${C.line};"><strong style="font:800 16px ${FONT};color:${C.ink};">${esc(o.order_no)}</strong><br><span style="font:500 13px ${FONT};color:${C.muted};">${esc(date(o.created_at))} · ${esc(rs(o.total_paise))}</span></td>
+<td align="right" style="padding:12px 16px;border-top:1px solid ${C.line};"><a href="${esc(url(o))}" style="font:800 14px ${FONT};color:${C.brown};">View order</a></td></tr>`,
+    )
+    .join('')
+  const body = `<p style="margin:0;">Hi ${esc(first.name.trim().split(/\s+/)[0] ?? '')}, you asked for your order ${one ? 'number' : 'numbers'}. ${one ? 'Here it is' : 'Here are your recent orders'} — open ${one ? 'it' : 'one'} to see where your box is.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0 0;border:1px solid ${C.line};border-radius:14px;border-top:0;">${list}</table>
+${one ? button(url(first), 'View your order') : ''}
+<p style="margin:14px 0 0;font-size:13px;color:${C.muted};">Didn’t ask for this? You can ignore this email — only you can open these links.</p>`
+  const text = `Your VedikCare ${one ? 'order' : 'orders'}:\n${orders.map((o) => `${o.order_no} (${date(o.created_at)}, ${rs(o.total_paise)}): ${url(o)}`).join('\n')}`
+  return { subject, text, html: layout(cfg, { preheader: orders.map((o) => o.order_no).join(', '), heading: one ? 'Your order number' : 'Your orders', body, test: orders.every((o) => o.is_test) }) }
+}

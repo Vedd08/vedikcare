@@ -144,6 +144,7 @@ function PaidHero({ order: o, token }: { order: OrderStatusView; token: string }
           Cash on delivery: please keep {formatPaise(o.totalPaise)} ready for the courier.
         </p>
       )}
+      <OrderNumberBox orderNo={o.orderNo} style={d(1.18)} />
       <div className="order-rise mt-6 flex flex-wrap justify-center gap-3" style={d(1.2)}>
         {o.invoice?.ready && (
           <a
@@ -388,6 +389,38 @@ function OrderError({ message }: { message: string }) {
       <Link to="/" className="mt-6 rounded-full border-2 border-brown px-6 py-[13px] text-[15px] font-extrabold text-brown no-underline hover:bg-brown hover:text-[#FFF3DA]">
         Continue to homepage
       </Link>
+    </div>
+  )
+}
+
+/** The order number, big, with Copy: customers need it on /track (WhatsApp updates are off, emails can land in Spam). */
+function OrderNumberBox({ orderNo, style }: { orderNo: string; style?: CSSProperties }) {
+  const [copied, setCopied] = useState(false)
+  const copy = () => {
+    void navigator.clipboard
+      ?.writeText(orderNo)
+      .then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => {})
+  }
+  return (
+    <div className="order-rise order-card mt-5 flex w-full max-w-[420px] flex-col items-center gap-1 !px-5 !py-4" style={style}>
+      <span className="order-k">YOUR ORDER NUMBER</span>
+      <span className="flex items-center gap-3">
+        <strong className="select-all font-display text-[28px] font-extrabold tracking-[0.02em]">{orderNo}</strong>
+        <button type="button" onClick={copy} className="cursor-pointer rounded-full border-2 border-brown bg-transparent px-3.5 py-1 text-[13px] font-extrabold text-brown hover:bg-brown hover:text-[#FFF3DA]">
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </span>
+      <span className="text-[13px] font-medium text-muted">
+        Save it (or screenshot this page) to{' '}
+        <Link to="/track" className="font-bold text-brown underline">
+          track your order
+        </Link>{' '}
+        any time.
+      </span>
     </div>
   )
 }

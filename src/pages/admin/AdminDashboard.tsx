@@ -122,6 +122,7 @@ export default function AdminDashboard() {
               {data && (
                 <span className="text-on-dark-muted">
                   Today: <strong className="text-[#FFF3DA]">{formatPaise(data.today.revenuePaise)}</strong> · {data.today.orders} {data.today.orders === 1 ? 'order' : 'orders'}
+                  {data.today.codOrders > 0 && <> (+ {formatPaise(data.today.codToCollectPaise)} COD to collect)</>}
                 </span>
               )}
             </div>

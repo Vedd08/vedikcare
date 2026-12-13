@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeOrderNo } from '../../routes/order/lookup'
+import { normalizeOrderNo, parseOrderRef } from '../../routes/order/lookup'
+import { groupByEmail } from '../../routes/order/remind'
 import { summarize, type DashRow } from '../../server/admin-dashboard'
 import type { Config } from '../../server/config'
 import { buildInvoiceData } from '../../server/invoice-data'
@@ -84,6 +85,28 @@ describe('order lookup', () => {
     expect(normalizeOrderNo('#321')).toBe('VC-000321')
     expect(normalizeOrderNo('abc')).toBe('')
   })
+
+  it('reads what was typed in the "Order number" box', () => {
+    expect(parseOrderRef('vc-000018')).toEqual({ kind: 'order', orderNo: 'VC-000018' })
+    expect(parseOrderRef('# 18')).toEqual({ kind: 'order', orderNo: 'VC-000018' })
+    expect(parseOrderRef('VC000018')).toEqual({ kind: 'order', orderNo: 'VC-000018' })
+    // The courier tracking number works too.
+    expect(parseOrderRef('sf47123028257')).toEqual({ kind: 'tracking', trackingNo: 'SF47123028257' })
+    // A mobile number in the wrong box gets its own message.
+    expect(parseOrderRef('98765 43210')).toEqual({ kind: 'mobile' })
+    expect(parseOrderRef('+91 9876543210')).toEqual({ kind: 'mobile' })
+    expect(parseOrderRef('hello')).toEqual({ kind: 'invalid' })
+    expect(parseOrderRef('')).toEqual({ kind: 'invalid' })
+  })
+
+  it('"email my order number": each address gets only its own orders', () => {
+    const o = (order_no: string, email: string) => ({ order_no, email, created_at: '2026-12-13T10:00:00Z', total_paise: 1, public_token: order_no, name: 'A', is_test: false })
+    const groups = groupByEmail([o('VC-000003', 'a@x.in'), o('VC-000002', 'b@x.in'), o('VC-000001', 'a@x.in')])
+    expect(groups.map(([e, os]) => [e, os.map((x) => x.order_no)])).toEqual([
+      ['a@x.in', ['VC-000003', 'VC-000001']],
+      ['b@x.in', ['VC-000002']],
+    ])
+  })
 })
 
 describe('dashboard summary', () => {
@@ -101,6 +124,8 @@ describe('dashboard summary', () => {
     row({ paid_at: '2026-12-02T10:00:00Z', qty: 2, total_paise: 447840, refunded_paise: 100000, payment_status: 'partially_refunded', fulfilment_status: 'shipped' }),
     row({ paid_at: '2026-11-28T10:00:00Z' }), // previous 7-day period
     row({ payment_status: 'abandoned', created_at: '2026-12-05T10:00:00Z' }),
+    row({ payment_status: 'cod', payment_method: 'cod', created_at: '2026-12-07T08:00:00Z', total_paise: 233920 }), // COD placed today
+    row({ payment_status: 'cod', payment_method: 'cod', created_at: '2026-12-06T08:00:00Z' }), // COD placed yesterday
   ]
   const d = summarize(rows, 7, now)
 
@@ -110,7 +135,8 @@ describe('dashboard summary', () => {
     expect(d.series).toHaveLength(7)
     expect(d.series.at(-1)).toEqual({ date: '2026-12-07', revenuePaise: 223920 + 179136, orders: 2 })
     expect(d.series[1]).toEqual({ date: '2026-12-02', revenuePaise: 347840, orders: 1 })
-    expect(d.today).toEqual({ orders: 2, revenuePaise: 403056 })
+    // COD orders placed today count as orders; their cash is still to collect.
+    expect(d.today).toEqual({ orders: 3, revenuePaise: 403056, codOrders: 1, codToCollectPaise: 233920 })
   })
 
   it('KPIs compare with the previous period', () => {
@@ -128,6 +154,6 @@ describe('dashboard summary', () => {
     expect(d.coupons).toEqual([{ code: 'DIWALI20', orders: 1, discountPaise: 44784, revenuePaise: 179136 }])
     expect(d.states[0].state).toBe('Gujarat')
     expect(d.methods.find((m) => m.method === 'card')?.orders).toBe(1)
-    expect(d.pipeline).toEqual({ new: 3, packed: 0, shipped: 0, delivered: 0 }) // partially refunded isn't "paid"
+    expect(d.pipeline).toEqual({ new: 5, packed: 0, shipped: 0, delivered: 0 }) // 3 paid + 2 COD; partially refunded isn't "paid"
   })
 })

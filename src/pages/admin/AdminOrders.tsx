@@ -41,7 +41,7 @@ type ListResponse = {
   pageSize: number
   counts: Record<Tab, number>
   chipCounts: { failed: number; abandoned: number }
-  stats: { ordersToday: number; revenueTodayPaise: number; toPack: number; inTransit: number; needsReview: number }
+  stats: { ordersToday: number; codOrdersToday: number; revenueTodayPaise: number; codToCollectTodayPaise: number; toPack: number; inTransit: number; needsReview: number }
   whatsappEnabled: boolean
 }
 type Detail = {
@@ -316,9 +316,17 @@ export default function AdminOrders() {
       >
 
         <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
-          <Stat k="ORDERS TODAY" v={s ? String(s.ordersToday) : '…'} sub="Paid orders" />
-          <Stat k="REVENUE TODAY" v={s ? formatPaise(s.revenueTodayPaise) : '…'} sub={GST_REGISTERED ? 'Incl. GST, after refunds' : 'After refunds'} />
-          <Stat k="TO PACK" v={s ? String(s.toPack) : '…'} sub="New, paid orders" />
+          <Stat
+            k="ORDERS TODAY"
+            v={s ? String(s.ordersToday) : '…'}
+            sub={s && s.codOrdersToday ? `${s.ordersToday - s.codOrdersToday} paid online · ${s.codOrdersToday} cash on delivery` : 'Paid online or cash on delivery'}
+          />
+          <Stat
+            k="REVENUE TODAY"
+            v={s ? formatPaise(s.revenueTodayPaise) : '…'}
+            sub={s && s.codToCollectTodayPaise ? `Received · + ${formatPaise(s.codToCollectTodayPaise)} COD to collect` : GST_REGISTERED ? 'Received, incl. GST, after refunds' : 'Received, after refunds'}
+          />
+          <Stat k="TO PACK" v={s ? String(s.toPack) : '…'} sub="New orders (paid or COD)" />
           <Stat k="IN TRANSIT" v={s ? String(s.inTransit) : '…'} sub="Tracking sent" />
         </div>
 

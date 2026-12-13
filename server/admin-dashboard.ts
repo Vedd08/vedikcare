@@ -110,6 +110,8 @@ export function summarize(rows: DashRow[], days: DashboardRange, now = Date.now(
   if (!live) for (const r of rows) if (r.payment_status === 'paid' || r.payment_status === 'cod') pipeline[r.fulfilment_status] += 1
 
   const today = cur.paid.filter((r) => Date.parse(r.paid_at as string) >= todayStart)
+  // Cash-on-delivery orders placed today and not delivered yet: orders, but no money in yet.
+  const codToday = rows.filter((r) => r.payment_status === 'cod' && Date.parse(r.created_at) >= todayStart)
 
   return {
     days,
@@ -134,7 +136,7 @@ export function summarize(rows: DashRow[], days: DashboardRange, now = Date.now(
       abandonedInRange: cur.started.filter((r) => r.payment_status === 'abandoned').length,
       failedInRange: cur.started.filter((r) => r.payment_status === 'failed').length,
     },
-    today: { orders: today.length, revenuePaise: net(today) },
+    today: { orders: today.length + codToday.length, revenuePaise: net(today), codOrders: codToday.length, codToCollectPaise: codToday.reduce((n, r) => n + r.total_paise, 0) },
     states: states.slice(0, 8),
     methods,
     coupons: coupons.slice(0, 8),
