@@ -50,3 +50,20 @@ describe('Gujarat-only delivery (no GSTIN)', () => {
     expect(deliversTo(true, '396210', 'Dadra and Nagar Haveli and Daman and Diu')).toBe(false)
   })
 })
+
+describe('cash on delivery switch', () => {
+  const saved = process.env.COD_ENABLED
+  afterEach(() => {
+    if (saved === undefined) delete process.env.COD_ENABLED
+    else process.env.COD_ENABLED = saved
+  })
+
+  it('is on unless COD_ENABLED=false', () => {
+    delete process.env.COD_ENABLED
+    expect(loadConfig().codEnabled).toBe(true)
+    process.env.COD_ENABLED = 'true'
+    expect(loadConfig().codEnabled).toBe(true)
+    process.env.COD_ENABLED = 'FALSE'
+    expect(loadConfig().codEnabled).toBe(false)
+  })
+})

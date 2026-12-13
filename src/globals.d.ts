@@ -2,7 +2,7 @@
 declare const __LIVE_SHIPPING__: boolean
 /** Injected by vite.config.ts from WHATSAPP_ENABLED (true only when the WhatsApp Business API is live). */
 declare const __WHATSAPP_ENABLED__: boolean
-/** Cash on delivery offered at checkout (COD_ENABLED=true; the server checks it again). */
+/** Cash on delivery offered at checkout (on unless COD_ENABLED=false; the server checks it again). */
 declare const __COD_ENABLED__: boolean
 /** PAYMENTS_MODE=live at build time (real payments; the admin hides its TEST MODE strip). */
 declare const __PAYMENTS_LIVE__: boolean

@@ -3,7 +3,7 @@
  *
  * WHATSAPP_ENABLED — from the WHATSAPP_ENABLED env value (same one the server reads). While
  *   false, no page promises WhatsApp updates.
- * COD_ENABLED — from COD_ENABLED: checkout offers cash on delivery (+ the flat COD charge per order).
+ * COD_ENABLED — on unless COD_ENABLED=false: checkout offers cash on delivery (+ the flat COD charge per order).
  * COURIER_SERVICEABILITY — true with live Shadowfax rates (src/lib/shipping.ts). Without them the
  *   checkout never says "Delivery available"; the pincode lookup only fills city/state.
  * GST_REGISTERED — from GST_REGISTERED (default true). false: the seller has no GSTIN, so the

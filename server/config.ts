@@ -29,7 +29,7 @@ export type Config = {
   /** Draft invoices carry the "DRAFT — TEST" watermark (test mode, or a registered seller's GST details incomplete). */
   invoiceDraft: boolean
   shipping: Shipping
-  /** Cash on delivery offered at checkout (COD_ENABLED=true). */
+  /** Cash on delivery offered at checkout: on unless COD_ENABLED=false (decided 13 Dec 2026). */
   codEnabled: boolean
   whatsappEnabled: boolean
   adminEmails: string[]
@@ -102,7 +102,7 @@ export function loadConfig(): Config {
     // Shadowfax connected (server/shadowfax.ts) → checkout checks each pincode with it. Delivery is
     // free either way (src/shared/pricing.ts).
     shipping: env('SHADOWFAX_TOKEN') ? { status: 'live' } : FREE_DELIVERY,
-    codEnabled: env('COD_ENABLED') === 'true',
+    codEnabled: env('COD_ENABLED')?.toLowerCase() !== 'false',
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),
     adminAlertEmails: list('ADMIN_ALERT_EMAILS'),

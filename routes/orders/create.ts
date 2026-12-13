@@ -17,7 +17,7 @@ import { computeTotals, FREE_DELIVERY } from '../../src/shared/pricing.js'
  * creates the Razorpay order (receipt = our order number) and returns what Checkout needs:
  * Delivery is free (src/shared/pricing.ts). With Shadowfax connected the server still checks the
  * pincode with it: that it delivers there and, for COD, that it collects cash there.
- * Cash on delivery (paymentMethod 'cod', COD_ENABLED=true): no Razorpay — the order is confirmed
+ * Cash on delivery (paymentMethod 'cod', on unless COD_ENABLED=false): no Razorpay — the order is confirmed
  * at once (invoice, emails, courier booking) and the customer goes straight to their order page.
  *   200 { orderNo, razorpayOrderId, amount, currency, keyId, test }  |  COD: { cod: true, orderNo, token }
  *   400 invalid details / pincode not serviceable · 401 Razorpay rejected our keys

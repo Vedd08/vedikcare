@@ -134,7 +134,8 @@ export default defineConfig(({ mode }) => {
       __LIVE_SHIPPING__: JSON.stringify(!!(env.SHADOWFAX_TOKEN?.trim() && env.SHADOWFAX_PICKUP_PINCODE?.trim())),
       // WhatsApp copy is shown only when the WhatsApp Business API is connected.
       __WHATSAPP_ENABLED__: JSON.stringify(env.WHATSAPP_ENABLED === 'true'),
-      __COD_ENABLED__: JSON.stringify(env.COD_ENABLED === 'true'),
+      // Cash on delivery: on unless COD_ENABLED=false (same rule as server/config.ts).
+      __COD_ENABLED__: JSON.stringify(env.COD_ENABLED?.trim().toLowerCase() !== 'false'),
       // Real payments: the admin drops its TEST MODE strip (the server hides test orders itself).
       __PAYMENTS_LIVE__: JSON.stringify(env.PAYMENTS_MODE?.trim().toLowerCase() === 'live'),
       // GST_REGISTERED=false (no GSTIN): plain invoices, Gujarat-only delivery (server/config.ts).
