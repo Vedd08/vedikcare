@@ -12,7 +12,7 @@ const base: Config = {
   gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
   invoiceSeries: 'TEST',
   invoiceDraft: true,
-  shipping: { status: 'tbc' },
+  shipping: { status: 'set', paise: 0 },
   codEnabled: false,
   whatsappEnabled: false,
   adminEmails: [],

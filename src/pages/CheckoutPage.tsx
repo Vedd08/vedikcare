@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { assets, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
+import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { Logo } from '../components/ui/Logo'
 import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
 import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
-import { etaText, LIVE_SHIPPING, PINCODE_KEY, quoteLabel, SHIPPING, useShippingQuote, type QuoteState } from '../lib/shipping'
+import { deliveryLabel, etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote, type QuoteState } from '../lib/shipping'
 import { checkoutSchema, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
-import { codFeePaise, computeTotals, shippingLabel, type PaymentMethod, type Shipping } from '../shared/pricing'
+import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from '../shared/pricing'
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
 import { PRODUCT_SKU, useCart } from '../store/cart'
@@ -27,8 +27,8 @@ type PayState = { phase: 'idle' } | { phase: 'busy'; label: string; overlay: boo
 type Applied = { code: string; discountPaise: number; summary: string }
 
 /**
- * Shipping as the summary shows it: the amount counted in the total, its label, the delivery
- * estimate, and the payment method (cash on delivery adds the COD charge).
+ * Delivery as the summary shows it: the amount counted in the total (always free), its label, the
+ * delivery estimate, and the payment method (cash on delivery adds the COD charge).
  */
 type Ship = { shipping: Shipping; label: string; eta: string | null; method: PaymentMethod }
 
@@ -45,8 +45,6 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
     throw Object.assign(new Error(data.error ?? 'Something went wrong. Please try again.'), {
       fields: data.fields,
       coupon: (data as { coupon?: string }).coupon,
-      // 409 from /api/orders/create: the live shipping rate changed since it was shown.
-      shippingChanged: typeof (data as { shippingPaise?: number }).shippingPaise === 'number',
       // 400: no courier collects cash on delivery at this pincode.
       codUnavailable: (data as { codUnavailable?: boolean }).codUnavailable === true,
     })
@@ -115,14 +113,15 @@ export default function CheckoutPage() {
   }, [form, wantsGst])
 
   const qty = line?.qty ?? 0
-  // Live shipping: Shadowfax's rate for this pincode + quantity (bump quoteRefresh to ask again).
+  // Live shipping: Shadowfax's check for this pincode + quantity (bump quoteRefresh to ask again).
+  // It decides where we deliver, the delivery date and COD; delivery itself is free.
   const [quoteRefresh, setQuoteRefresh] = useState(0)
   const quote = useShippingQuote(form.pincode, qty, quoteRefresh)
-  const shipping: Shipping = LIVE_SHIPPING && quote.status === 'ok' ? { status: 'set', paise: quote.paise } : SHIPPING
+  const shipping: Shipping = FREE_DELIVERY
   // Cash on delivery: switched on, and (with live shipping) a courier to this pincode collects cash.
   const codHere = COD_ENABLED && !(LIVE_SHIPPING && quote.status === 'ok' && !quote.cod)
   const payMethod: PaymentMethod = method === 'cod' && codHere ? 'cod' : 'online'
-  const ship: Ship = { shipping, label: LIVE_SHIPPING ? quoteLabel(quote) : shippingLabel(SHIPPING), eta: etaText(quote), method: payMethod }
+  const ship: Ship = { shipping, label: deliveryLabel(quote), eta: etaText(quote), method: payMethod }
   const totals = qty ? computeTotals(qty, shipping, coupon?.discountPaise ?? 0, payMethod) : null
 
   const validate = (next: Form, gst: boolean) => {
@@ -197,16 +196,16 @@ export default function CheckoutPage() {
     setErrors(errs)
     setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])))
     if (focusFirstError(errs)) return
-    // Live shipping: never take payment without a rate for this pincode.
+    // Live shipping: never take an order before the courier confirms this pincode.
     if (LIVE_SHIPPING && quote.status !== 'ok') {
       setPayError(
         quote.status === 'loading'
-          ? 'Still working out the shipping cost — one moment, then press Pay again.'
+          ? 'Still checking delivery to this pincode — one moment, then press Pay again.'
           : quote.status === 'not_serviceable'
             ? GUJARAT_ONLY
               ? `Sorry, we can’t deliver to this pincode. ${GUJARAT_ONLY_TEXT}`
               : 'Sorry, we can’t deliver to this pincode yet. Please check it or use another address.'
-            : 'We couldn’t work out the shipping cost. Check the pincode and try again.',
+            : 'We couldn’t check delivery to this pincode. Check the pincode and try again.',
       )
       if (quote.status === 'unavailable') setQuoteRefresh((n) => n + 1)
       formRef.current?.querySelector<HTMLElement>('[name="pincode"]')?.focus()
@@ -221,16 +220,13 @@ export default function CheckoutPage() {
     qty,
     couponCode: coupon?.code ?? '',
     paymentMethod: payMethod,
-    ...(shipping.status === 'set' && LIVE_SHIPPING ? { shippingPaise: shipping.paise } : {}),
   })
 
-  /** /api/orders/create refused: show why, and fix up whatever changed (coupon, shipping rate, COD). */
+  /** /api/orders/create refused: show why, and fix up whatever changed (coupon, COD). */
   const createFailed = (err: unknown) => {
     setPay({ phase: 'idle' })
     const fields = (err as { fields?: Partial<Record<CheckoutField, string>> }).fields
     const couponError = (err as { coupon?: string }).coupon
-    // The shipping rate moved: fetch it again so the summary and Pay button show the new total.
-    if ((err as { shippingChanged?: boolean }).shippingChanged) setQuoteRefresh((n) => n + 1)
     // No courier collects cash at this pincode: switch back to paying online.
     if ((err as { codUnavailable?: boolean }).codUnavailable) setMethod('online')
     if (couponError) {
@@ -476,7 +472,9 @@ export default function CheckoutPage() {
                     className="m-0 size-5 accent-brown"
                   />
                   <span className="flex-1">
-                    <span className="block text-[15px] font-extrabold">Pay online</span>
+                    <span className="block text-[15px] font-extrabold">
+                      Pay online <span className="font-bold text-veg">· Free delivery</span>
+                    </span>
                     <span className="co-hint mt-0.5 block">UPI · Debit &amp; credit cards · Netbanking · Wallets — secured by Razorpay</span>
                   </span>
                   <LockIcon stroke="#4A2416" size={22} />
@@ -498,10 +496,10 @@ export default function CheckoutPage() {
                     />
                     <span className="flex-1">
                       <span className="block text-[15px] font-extrabold">
-                        Cash on delivery <span className="font-bold text-body">+ {formatPaise(codFeePaise(qty))}</span>
+                        Cash on delivery <span className="font-bold text-body">+ {formatPaise(COD_FEE_PAISE, 'never')}</span>
                       </span>
                       <span className="co-hint mt-0.5 block">
-                        {codHere ? `Pay the courier when your box arrives · ${formatPaise(codFeePaise(1))} COD charge per box` : 'Not available for this pincode — please pay online'}
+                        {codHere ? `Pay the courier in cash when your order arrives · ${formatPaise(COD_FEE_PAISE, 'never')} COD charge per order` : 'Not available for this pincode — please pay online'}
                       </span>
                     </span>
                   </label>
@@ -534,12 +532,8 @@ export default function CheckoutPage() {
                 {pay.phase === 'busy'
                   ? 'Processing…'
                   : payMethod === 'cod'
-                    ? LIVE_SHIPPING && quote.status !== 'ok'
-                      ? 'Place order'
-                      : `Place order · pay ${formatPaise(totals.totalPaise)} on delivery`
-                    : LIVE_SHIPPING && quote.status !== 'ok'
-                      ? 'Pay securely'
-                      : `Pay ${formatPaise(totals.totalPaise)} securely`}
+                    ? `Place order · pay ${formatPaise(totals.totalPaise)} on delivery`
+                    : `Pay ${formatPaise(totals.totalPaise)} securely`}
               </button>
               <p className="co-hint mt-3 text-center">
                 By placing this order you agree to our{' '}
@@ -731,10 +725,10 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
           </>
         )}
         <dt>
-          Shipping
+          Delivery
           {ship.eta && <span className="block text-xs font-semibold text-veg">{ship.eta}</span>}
         </dt>
-        <dd className={`m-0 text-right ${ship.shipping.status === 'set' ? 'text-body' : 'text-muted'}`}>{ship.label}</dd>
+        <dd className={`m-0 text-right font-bold ${ship.label === 'Free' ? 'text-veg' : 'text-[#A3392B]'}`}>{ship.label}</dd>
         {t.codFeePaise > 0 && (
           <>
             <dt>Cash on delivery charge</dt>

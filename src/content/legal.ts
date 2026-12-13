@@ -12,7 +12,7 @@
  * TODO (client): review with their advisor; add the grievance officer's phone once supplied.
  */
 import { COD_ENABLED, GUJARAT_ONLY } from '../lib/features.js'
-import { COD_FEE_PAISE_PER_BOX, formatPaise, site } from './site.js'
+import { COD_FEE_PAISE, formatPaise, site } from './site.js'
 
 export type LegalBlock = string | { list: string[] }
 export type LegalSection = { id: string; heading: string; body: LegalBlock[] }
@@ -56,7 +56,7 @@ export const privacy: LegalDoc = {
         },
         'We never see or store your card, UPI or bank details: you enter them on Razorpay’s secure payment page, and Razorpay handles them under its own privacy policy.',
         'When you use the contact form: your name, email address, optional mobile number and order number, and your message — only to reply to you and help with your request.',
-        'When you check delivery for a pincode: the pincode only, to show the delivery cost. It is not linked to you.',
+        'When you check delivery for a pincode: the pincode only, to show whether we deliver there and when. It is not linked to you.',
         'To keep the website safe, our servers briefly record technical details such as your IP address to stop abuse (for example, too many attempts in a short time). These records are stored in a form that does not reveal the address and are deleted within two days.',
       ],
     },
@@ -177,7 +177,7 @@ export const shipping: LegalDoc = {
       id: 'charges',
       heading: '2. Delivery charges',
       body: [
-        `The delivery charge is worked out for your pincode and the number of boxes, and is shown at checkout before you pay. It is included in the total you pay — there are no hidden charges at the door.${COD_ENABLED ? ` For cash on delivery, a charge of ${formatPaise(COD_FEE_PAISE_PER_BOX, 'never')} per box is added and shown at checkout.` : ''}`,
+        `Delivery is free on every order you pay for online.${COD_ENABLED ? ` For cash on delivery, a flat charge of ${formatPaise(COD_FEE_PAISE, 'never')} per order (not per box) is added and shown at checkout before you place the order.` : ''} The total shown at checkout is what you pay — there are no hidden charges at the door.`,
       ],
     },
     {
@@ -218,7 +218,7 @@ export const shipping: LegalDoc = {
       id: 'failed',
       heading: '7. If delivery fails',
       body: [
-        'The courier will try to deliver more than once. If the parcel comes back to us because the address was wrong or incomplete, nobody could be reached, or the parcel was refused without a valid reason, we will refund the price of the products but not the delivery charge.',
+        'The courier will try to deliver more than once. If the parcel comes back to us because the address was wrong or incomplete, nobody could be reached, or the parcel was refused without a valid reason, we will refund the price of the products once it comes back to us.',
       ],
     },
     {
@@ -245,7 +245,7 @@ export const refund: LegalDoc = {
         {
           list: [
             `Before dispatch: write to us at ${contactLine} with your order number and we will cancel it and refund the full amount.`,
-            'After dispatch: the order can no longer be cancelled. If you refuse the parcel at the door without a valid reason, we will refund the price of the products once it comes back to us, but not the delivery charge.',
+            'After dispatch: the order can no longer be cancelled. If you refuse the parcel at the door without a valid reason, we will refund the price of the products once it comes back to us.',
           ],
         },
         'We may cancel an order ourselves — for example if the product is out of stock, the pincode cannot be served, or there was an obvious pricing error. If we do, we refund the full amount.',
@@ -256,7 +256,7 @@ export const refund: LegalDoc = {
       heading: '2. Returns',
       body: [
         'For hygiene and food safety, we cannot take back opened or used sachets, or accept returns because you changed your mind.',
-        'We will replace your order or refund it in full (including delivery) if:',
+        `We will replace your order or refund it in full${COD_ENABLED ? ' (including any cash-on-delivery charge)' : ''} if:`,
         {
           list: [
             'the parcel or sachets arrived damaged, torn or leaking;',

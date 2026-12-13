@@ -33,7 +33,7 @@ describe('coupon discount', () => {
   it('totals subtract the coupon from the subtotal, shipping untouched', () => {
     const t = computeTotals(2, { status: 'set', paise: 4900 }, 44784)
     expect(t).toMatchObject({ subtotalPaise: 447840, couponDiscountPaise: 44784, shippingPaise: 4900, totalPaise: 447840 - 44784 + 4900 })
-    expect(() => computeTotals(1, { status: 'tbc' }, -1)).toThrow()
+    expect(() => computeTotals(1, { status: 'set', paise: 0 }, -1)).toThrow()
   })
 })
 
@@ -58,7 +58,7 @@ describe('admin coupon / offer input', () => {
 })
 
 describe('invoice with a coupon', () => {
-  const cfg = { gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false }, shipping: { status: 'tbc' } } as unknown as Config
+  const cfg = { gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false }, shipping: { status: 'set', paise: 0 } } as unknown as Config
   const order = {
     id: 'o1', order_no: 'VC-000200', public_token: 't', is_test: true, email: 'a@example.com', mobile: '9876543210', name: 'Aarav Shah',
     line1: 'B-204', line2: 'Vesu', landmark: '', pincode: '395007', city: 'Surat', state: 'Gujarat', state_code: '24', gstin: null, business_name: null,

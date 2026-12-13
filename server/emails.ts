@@ -44,9 +44,8 @@ function summaryTable(o: OrderRow) {
     ['MRP', rs(o.unit_mrp_paise * o.qty)],
     [`Discount (${pct}%)`, `− ${rs(o.discount_paise)}`, C.green],
     ...((o.coupon_discount_paise ?? 0) > 0 ? [[`Coupon ${o.coupon_code}`, `− ${rs(o.coupon_discount_paise)}`, C.green] as [string, string, string]] : []),
-    // After payment: what was actually charged (₹0.00 while no fee is set), matching the invoice.
-    // "To be confirmed" is only ever shown before payment (cart, checkout).
-    ['Shipping', rs(o.shipping_paise)],
+    // Delivery is free (src/shared/pricing.ts); orders placed before that show what they paid.
+    ['Delivery', o.shipping_paise > 0 ? rs(o.shipping_paise) : 'Free'],
     ...(o.cod_fee_paise > 0 ? [['Cash on delivery charge', rs(o.cod_fee_paise)] as [string, string]] : []),
   ]
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:18px 0 0;border:1px solid ${C.line};border-radius:14px;">

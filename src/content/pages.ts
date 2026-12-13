@@ -6,9 +6,11 @@
  * founder's motivation — never turn them into claims about what the product does.
  * TODO (client): support hours for Contact.
  */
-import { SACHETS_PER_BOX, site } from './site.js'
+import { COD_ENABLED } from '../lib/features.js'
+import { COD_FEE_PAISE, formatPaise, SACHETS_PER_BOX, site } from './site.js'
 
 const { product, company } = site
+const codFee = formatPaise(COD_FEE_PAISE, 'never')
 
 export const pages = {
   about: {
@@ -194,7 +196,9 @@ export const pages = {
       items: [
         {
           title: 'Secure checkout',
-          text: 'Pay with UPI, cards or netbanking through Razorpay. We never see or store your card details.',
+          text: COD_ENABLED
+            ? `Pay online with UPI, cards or netbanking through Razorpay and delivery is free — we never see or store your card details. Or pay cash on delivery for ${codFee} extra per order.`
+            : 'Pay with UPI, cards or netbanking through Razorpay, and delivery is free. We never see or store your card details.',
         },
         {
           title: 'Invoice by email',
@@ -242,8 +246,24 @@ export const pages = {
           a: 'It is made for men and women. Pregnant or lactating women, and anyone with a food allergy or a medical condition, should consult a healthcare professional before use.',
         },
         {
+          q: 'What does delivery cost?',
+          a: COD_ENABLED
+            ? `Nothing when you pay online — delivery is free on every prepaid order. For cash on delivery there is a flat ${codFee} charge per order. Enter your pincode on the Shop page or at checkout to check that we deliver to you.`
+            : 'Nothing — delivery is free on every order. Enter your pincode on the Shop page or at checkout to check that we deliver to you.',
+        },
+        ...(COD_ENABLED
+          ? [
+              {
+                q: 'Can I pay cash on delivery?',
+                a: `Yes, where our courier collects cash. Choose “Cash on delivery” at checkout: a flat ${codFee} charge is added to the order (not per box), and you pay the full amount to the courier when your order arrives.`,
+              },
+            ]
+          : []),
+        {
           q: 'Will I get an invoice?',
-          a: 'Yes. Every order gets an invoice by email once the payment goes through, and you can download it again from your order page.',
+          a: COD_ENABLED
+            ? 'Yes. Every order gets an invoice by email once it is confirmed (once the payment goes through, or straight away for cash on delivery), and you can download it again from your order page.'
+            : 'Yes. Every order gets an invoice by email once the payment goes through, and you can download it again from your order page.',
         },
         {
           q: 'How do I track my order?',

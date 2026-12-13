@@ -10,6 +10,7 @@ import { VegMark } from '../ui/VegMark'
 import './shop.css'
 import { Img } from '../ui/Img'
 import { DeliveryCheck } from './DeliveryCheck'
+import { COD_ENABLED } from '../../lib/features'
 
 const { shop } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
@@ -194,6 +195,7 @@ export function Shop({ page = false }: { page?: boolean }) {
           </p>
           <p data-reveal="up" style={d(0.55)} className="mt-[18px] text-[13px] font-medium text-muted">
             {shop.note}
+            {COD_ENABLED && ` ${shop.codNote}`}
           </p>
           <DeliveryCheck qty={qty} />
         </div>

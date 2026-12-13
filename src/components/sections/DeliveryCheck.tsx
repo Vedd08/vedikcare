@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
-import { formatPaise } from '../../content/site'
-import { GUJARAT_ONLY } from '../../lib/features'
+import { COD_FEE_PAISE, formatPaise } from '../../content/site'
+import { COD_ENABLED, GUJARAT_ONLY } from '../../lib/features'
 import { GUJARAT_ONLY_TEXT } from '../../shared/checkout'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote } from '../../lib/shipping'
 
@@ -13,7 +13,8 @@ function remembered() {
 }
 
 /**
- * "Check delivery": live Shadowfax shipping cost for the chosen quantity. Renders nothing
+ * "Check delivery": does Shadowfax deliver to this pincode, by when, and does it take cash on
+ * delivery there. Delivery is free (prepaid); COD adds the flat COD charge. Renders nothing
  * while live shipping is off.
  */
 export function DeliveryCheck({ qty }: { qty: number }) {
@@ -42,7 +43,6 @@ export function DeliveryCheck({ qty }: { qty: number }) {
   }
 
   const eta = etaText(quote)
-  const boxes = `${qty} ${qty === 1 ? 'box' : 'boxes'}`
 
   return (
     <div className="mt-6 rounded-[18px] border border-gold/30 bg-card p-4">
@@ -75,13 +75,24 @@ export function DeliveryCheck({ qty }: { qty: number }) {
             ✓ Delivers to {pincode}
             {eta ? ` · ${eta}` : ''}
             <span className="block text-body">
-              Shipping for {boxes}: <strong className="text-ink">{quote.paise === 0 ? 'Free' : formatPaise(quote.paise)}</strong>
+              Delivery: <strong className="text-ink">Free</strong>{COD_ENABLED && ' when you pay online'}
             </span>
+            {COD_ENABLED && (
+              <span className="block text-body">
+                {quote.cod ? (
+                  <>
+                    Cash on delivery available: <strong className="text-ink">+ {formatPaise(COD_FEE_PAISE, 'never')}</strong> per order
+                  </>
+                ) : (
+                  'Prepaid only for this pincode — no cash on delivery'
+                )}
+              </span>
+            )}
           </span>
         )}
         {!invalid && quote.status === 'not_serviceable' && <span className="text-[#A3392B]">Sorry, we don’t deliver to {pincode} yet.{GUJARAT_ONLY ? ` ${GUJARAT_ONLY_TEXT}` : ''}</span>}
         {!invalid && quote.status === 'unavailable' && <span className="text-muted">Couldn’t check right now — please try again.</span>}
-        {!invalid && quote.status === 'idle' && <span className="text-muted">See the delivery date and shipping cost for your pincode.</span>}
+        {!invalid && quote.status === 'idle' && <span className="text-muted">Free delivery — check whether we deliver to your pincode and by when.</span>}
       </p>
     </div>
   )

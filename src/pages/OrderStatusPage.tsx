@@ -3,9 +3,7 @@ import { Link, useParams } from 'react-router'
 import { PageHeader } from '../components/layout/PageHeader'
 import { assets, DISCOUNT_PERCENT, formatPaise, SACHETS_PER_BOX, site } from '../content/site'
 import { INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
-import { SHIPPING } from '../lib/shipping'
 import type { OrderStatusView } from '../shared/order-status'
-import { shippingLabel } from '../shared/pricing'
 import './order.css'
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ok'; order: OrderStatusView }
@@ -329,7 +327,7 @@ function Summary({ order: o }: { order: OrderStatusView }) {
           </>
         )}
         <dt>Shipping</dt>
-        <dd className="m-0 text-right">{o.shippingPaise > 0 ? formatPaise(o.shippingPaise) : SHIPPING.status === 'tbc' ? shippingLabel(SHIPPING) : 'Free'}</dd>
+        <dd className="m-0 text-right">{o.shippingPaise > 0 ? formatPaise(o.shippingPaise) : 'Free'}</dd>
         {o.codFeePaise > 0 && (
           <>
             <dt>Cash on delivery charge</dt>

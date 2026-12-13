@@ -2,7 +2,7 @@
  * Server configuration from environment variables (never exposed to the browser).
  * Read lazily so tests and scripts can set process.env first.
  */
-import { parseShipping, type Shipping } from '../src/shared/pricing.js'
+import { FREE_DELIVERY, type Shipping } from '../src/shared/pricing.js'
 
 export type PaymentsMode = 'test' | 'live'
 
@@ -99,9 +99,9 @@ export function loadConfig(): Config {
     gst,
     invoiceSeries: live ? gst.invoicePrefix! : 'TEST',
     invoiceDraft: !live || (registered && !gst.complete),
-    // Shadowfax connected (server/shadowfax.ts) → its rate for each order's pincode; otherwise the
-    // fixed SHIPPING_PAISE.
-    shipping: env('SHADOWFAX_TOKEN') ? { status: 'live' } : parseShipping(env('SHIPPING_PAISE')),
+    // Shadowfax connected (server/shadowfax.ts) → checkout checks each pincode with it. Delivery is
+    // free either way (src/shared/pricing.ts).
+    shipping: env('SHADOWFAX_TOKEN') ? { status: 'live' } : FREE_DELIVERY,
     codEnabled: env('COD_ENABLED') === 'true',
     whatsappEnabled: env('WHATSAPP_ENABLED') === 'true',
     adminEmails: list('ADMIN_EMAILS'),

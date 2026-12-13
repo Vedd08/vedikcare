@@ -27,10 +27,11 @@ export const SAVE_PAISE = MRP_PAISE - PRICE_PAISE
 export const SACHETS_PER_BOX = 28
 
 /**
- * Cash on delivery charge: ₹100 per box (decided 9 Dec 2026), added to COD orders only.
+ * Cash on delivery charge: a flat ₹100 per order, however many boxes (decided 13 Dec 2026;
+ * was ₹100 per box), added to COD orders only.
  * COD itself is switched on with COD_ENABLED=true (server/config.ts, vite.config.ts).
  */
-export const COD_FEE_PAISE_PER_BOX = 10000
+export const COD_FEE_PAISE = 10000
 
 /**
  * "Direction for use", verbatim from the sachet back (design-source/final/sachet-back.png).
@@ -301,7 +302,9 @@ export const site = {
     addToCart: 'Add to cart',
     added: 'Added ✓',
     buyNow: 'Buy now',
-    note: 'Sold as a box of 28 — sachets are not sold individually. Secure payment via Razorpay.',
+    note: 'Sold as a box of 28 — sachets are not sold individually. Free delivery · secure payment via Razorpay.',
+    /** Shown after the note while cash on delivery is switched on (COD_ENABLED). */
+    codNote: `Cash on delivery available for ${formatPaise(COD_FEE_PAISE, 'never')} extra per order.`,
     /** Flavour row under the pack line. Only an in-stock flavour can be ordered (the cart is chocolate only). */
     flavourLabel: 'Flavour',
     flavours: [

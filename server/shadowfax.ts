@@ -3,8 +3,9 @@
  * creates the shipment, assigns the AWB and queues the warehouse pickup), the label, and the tracking
  * webhook. API reference: https://developer.shadowfax.in/docs/api/forward-logistics
  *
- * Shadowfax is the site's only courier. Without SHADOWFAX_TOKEN there is no live shipping: checkout
- * charges the fixed SHIPPING_PAISE and orders are fulfilled by hand from the admin.
+ * Shadowfax is the site's only courier. Its rate is used only to check a pincode (delivery is free
+ * for the customer: src/shared/pricing.ts). Without SHADOWFAX_TOKEN checkout skips the pincode check
+ * and orders are fulfilled by hand from the admin.
  *
  * Configured by env:
  *   SHADOWFAX_TOKEN            API token (Shadowfax 360 → Resources → Authentication tokens)

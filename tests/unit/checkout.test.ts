@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checkoutSchema, fieldErrors, isValidGstin, normalizeMobile } from '../../src/shared/checkout'
-import { computeTotals, parseShipping, shippingLabel } from '../../src/shared/pricing'
+import { computeTotals, FREE_DELIVERY, shippingLabel } from '../../src/shared/pricing'
 import { normalizeState, STATES, stateCode } from '../../src/shared/states'
 
 const valid = {
@@ -108,10 +108,9 @@ describe('mobile + states helpers', () => {
 })
 
 describe('pricing', () => {
-  it('computes totals in paise with shipping "to be confirmed" by default', () => {
-    const s = parseShipping(undefined)
-    expect(shippingLabel(s)).toBe('To be confirmed')
-    expect(computeTotals(3, s)).toEqual({
+  it('computes totals in paise; delivery is free', () => {
+    expect(shippingLabel(FREE_DELIVERY)).toBe('Free')
+    expect(computeTotals(3, FREE_DELIVERY)).toEqual({
       qty: 3,
       mrpPaise: 839700,
       subtotalPaise: 671760,
@@ -122,10 +121,12 @@ describe('pricing', () => {
       totalPaise: 671760,
     })
   })
-  it('cash on delivery adds ₹100 per box; coupons never discount it', () => {
+  it('cash on delivery adds a flat ₹100 per order; coupons never discount it', () => {
     const t = computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'cod')
-    expect(t.codFeePaise).toBe(20000)
-    expect(t.totalPaise).toBe(447840 - 20000 + 13600 + 20000)
+    expect(t.codFeePaise).toBe(10000)
+    expect(t.totalPaise).toBe(447840 - 20000 + 13600 + 10000)
+    expect(computeTotals(1, { status: 'set', paise: 0 }, 0, 'cod').codFeePaise).toBe(10000)
+    expect(computeTotals(5, { status: 'set', paise: 0 }, 0, 'cod').codFeePaise).toBe(10000)
     expect(computeTotals(2, { status: 'set', paise: 13600 }, 20000, 'online').codFeePaise).toBe(0)
   })
   it('accepts the payment method, defaulting to online', () => {
@@ -134,11 +135,11 @@ describe('pricing', () => {
     expect(checkoutSchema.parse({ ...base, paymentMethod: 'cod' }).paymentMethod).toBe('cod')
     expect(checkoutSchema.safeParse({ ...base, paymentMethod: 'cheque' }).success).toBe(false)
   })
-  it('adds a configured shipping fee (one config value)', () => {
-    expect(shippingLabel(parseShipping('0'))).toBe('Free')
-    const t = computeTotals(1, parseShipping('4900'))
-    expect(t.totalPaise).toBe(223920 + 4900)
-    expect(shippingLabel(parseShipping('4900'))).toBe('₹49.00')
-    expect(() => parseShipping('49.5')).toThrow()
+  it('prepaid pays no delivery; COD pays only the flat ₹100', () => {
+    expect(computeTotals(2, FREE_DELIVERY, 0, 'online').totalPaise).toBe(447840)
+    expect(computeTotals(2, FREE_DELIVERY, 0, 'cod').totalPaise).toBe(447840 + 10000)
+    // Orders placed before free delivery still total correctly.
+    expect(computeTotals(1, { status: 'set', paise: 4900 }).totalPaise).toBe(223920 + 4900)
+    expect(shippingLabel({ status: 'set', paise: 4900 })).toBe('₹49.00')
   })
 })

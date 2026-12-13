@@ -3,33 +3,25 @@
  * the customer sees is computed by exactly the same code the server charges with.
  * All money is integer paise.
  */
-import { COD_FEE_PAISE_PER_BOX, formatPaise, MRP_PAISE, PRICE_PAISE } from '../content/site.js'
+import { COD_FEE_PAISE, formatPaise, MRP_PAISE, PRICE_PAISE } from '../content/site.js'
 
 /**
- * Shipping is either live or ONE config value, SHIPPING_PAISE:
- *   live          → Shadowfax's rate for the delivery pincode (server/shadowfax.ts). Until a
- *                   pincode is known it counts as 0 and reads "Calculated at checkout"; the order is
- *                   priced with { status: 'set', paise: quote } once the server has the rate.
- *   unset / empty → "To be confirmed" (charged as 0)
- *   "0"           → "Free"
- *   "4900"        → ₹49.00 added to the order
+ * Delivery is free on every order (decided 13 Dec 2026): prepaid orders pay nothing for it, and
+ * cash-on-delivery orders pay only the flat COD charge (COD_FEE_PAISE). The courier's live rate
+ * (server/shadowfax.ts) still decides whether we deliver to a pincode, the delivery date and
+ * whether cash on delivery is offered there, but it is never added to the price.
+ *
+ * Shipping is how the server config records the courier: { status: 'live' } with Shadowfax
+ * connected, otherwise FREE_DELIVERY. Orders are always priced with FREE_DELIVERY; a non-zero
+ * { status: 'set' } only exists on orders placed before delivery became free.
  */
-export type Shipping = { status: 'tbc' } | { status: 'live' } | { status: 'set'; paise: number }
+export type Shipping = { status: 'live' } | { status: 'set'; paise: number }
 
-export function parseShipping(raw: string | undefined | null): Shipping {
-  if (raw === undefined || raw === null || raw.trim() === '') return { status: 'tbc' }
-  const paise = Number(raw)
-  if (!Number.isInteger(paise) || paise < 0) throw new Error(`SHIPPING_PAISE must be a whole number of paise, got "${raw}"`)
-  return { status: 'set', paise }
-}
+export const FREE_DELIVERY: Shipping = { status: 'set', paise: 0 }
 
 export const shippingPaise = (s: Shipping) => (s.status === 'set' ? s.paise : 0)
 
-export function shippingLabel(s: Shipping) {
-  if (s.status === 'tbc') return 'To be confirmed'
-  if (s.status === 'live') return 'Calculated at checkout'
-  return s.paise === 0 ? 'Free' : formatPaise(s.paise)
-}
+export const shippingLabel = (s: Shipping) => (shippingPaise(s) === 0 ? 'Free' : formatPaise(shippingPaise(s)))
 
 export type Totals = {
   qty: number
@@ -50,12 +42,10 @@ export type Totals = {
 
 export type PaymentMethod = 'online' | 'cod'
 
-/** The COD charge for `qty` boxes. */
-export const codFeePaise = (qty: number) => COD_FEE_PAISE_PER_BOX * qty
-
 /**
  * `couponDiscount` comes from couponDiscountPaise() (src/shared/coupons.ts), decided on the server.
- * Cash on delivery adds the COD charge; coupons never discount it (they apply to the subtotal).
+ * Cash on delivery adds the flat COD charge (once per order, whatever the qty); coupons never
+ * discount it (they apply to the subtotal).
  */
 export function computeTotals(qty: number, shipping: Shipping, couponDiscount = 0, method: PaymentMethod = 'online'): Totals {
   if (!Number.isInteger(qty) || qty < 1) throw new Error('qty must be a positive integer')
@@ -63,7 +53,7 @@ export function computeTotals(qty: number, shipping: Shipping, couponDiscount = 
   const mrp = MRP_PAISE * qty
   const subtotal = PRICE_PAISE * qty
   const ship = shippingPaise(shipping)
-  const cod = method === 'cod' ? codFeePaise(qty) : 0
+  const cod = method === 'cod' ? COD_FEE_PAISE : 0
   return {
     qty,
     mrpPaise: mrp,

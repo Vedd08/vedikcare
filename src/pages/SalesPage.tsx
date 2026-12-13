@@ -8,8 +8,7 @@ import '../components/sales/sales.css'
 import { DISCOUNT_PERCENT, formatPaise, PRICE_PAISE, SACHETS_PER_BOX, site } from '../content/site'
 import { sales } from '../content/sales'
 import { HOME_PATH } from '../lib/paths'
-import { SHIPPING } from '../lib/shipping'
-import { computeTotals, shippingLabel } from '../shared/pricing'
+import { computeTotals, FREE_DELIVERY, shippingLabel } from '../shared/pricing'
 import { useCart } from '../store/cart'
 import { useUi } from '../store/ui'
 
@@ -51,8 +50,8 @@ export default function SalesPage() {
     openCart()
   }
 
-  const one = computeTotals(1, SHIPPING)
-  const totals = computeTotals(qty, SHIPPING)
+  const one = computeTotals(1, FREE_DELIVERY)
+  const totals = computeTotals(qty, FREE_DELIVERY)
 
   return (
     <div className="sp">
@@ -217,7 +216,7 @@ export default function SalesPage() {
               </div>
               <div>
                 <dt>{order.shipping}</dt>
-                <dd>{shippingLabel(SHIPPING)}</dd>
+                <dd>{shippingLabel(FREE_DELIVERY)}</dd>
               </div>
               <div className="sp-total">
                 <dt>{order.total}</dt>

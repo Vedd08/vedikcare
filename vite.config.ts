@@ -122,14 +122,13 @@ function supabasePublic(env: Record<string, string>) {
 }
 
 export default defineConfig(({ mode }) => {
-  // One shipping value for the whole app: the server reads SHIPPING_PAISE at runtime,
-  // the browser gets the same value baked in at build time (changing it needs a redeploy).
+  // Feature switches baked into the browser build (the server reads the same env values at
+  // runtime; changing one needs a redeploy).
   const env = loadEnv(mode, process.cwd(), '')
   const supabase = supabasePublic(env)
   return {
     plugins: [guardDesignSource(), react(), tailwindcss(), seoFromContent(), devApi()],
     define: {
-      __SHIPPING_PAISE__: JSON.stringify(env.SHIPPING_PAISE ?? ''),
       // Live Shadowfax rates: on when the server has what it needs (server/shadowfax.ts). Only this
       // yes/no reaches the browser, never the token.
       __LIVE_SHIPPING__: JSON.stringify(!!(env.SHADOWFAX_TOKEN?.trim() && env.SHADOWFAX_PICKUP_PINCODE?.trim())),

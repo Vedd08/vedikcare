@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
-import { formatPaise } from '../content/site'
-import { parseShipping, type Shipping } from '../shared/pricing'
 
-/** Live Shadowfax rates per pincode (see server/shadowfax.ts). */
+/**
+ * Shadowfax connected (see server/shadowfax.ts): each pincode is checked with the courier
+ * (delivers there? delivery date? cash on delivery?). Delivery itself is free for the customer.
+ */
 export const LIVE_SHIPPING: boolean = __LIVE_SHIPPING__
-
-/** Shipping as configured for this build: live, or the fixed SHIPPING_PAISE. */
-export const SHIPPING: Shipping = LIVE_SHIPPING ? { status: 'live' } : parseShipping(__SHIPPING_PAISE__)
 
 export type QuoteState =
   | { status: 'idle' }
@@ -72,18 +70,5 @@ export function etaText(q: QuoteState): string | null {
   return q.etdDays ? `Arrives in about ${q.etdDays} ${q.etdDays === 1 ? 'day' : 'days'}` : null
 }
 
-/** The summary line's value for live shipping. */
-export function quoteLabel(q: QuoteState): string {
-  switch (q.status) {
-    case 'ok':
-      return q.paise === 0 ? 'Free' : formatPaise(q.paise)
-    case 'loading':
-      return 'Calculating…'
-    case 'not_serviceable':
-      return 'Not available'
-    case 'unavailable':
-      return 'Couldn’t calculate'
-    default:
-      return 'Enter your pincode'
-  }
-}
+/** The summary's delivery line: free, unless the courier doesn't deliver to this pincode. */
+export const deliveryLabel = (q: QuoteState): string => (q.status === 'not_serviceable' ? 'Not available' : 'Free')

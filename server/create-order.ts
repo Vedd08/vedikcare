@@ -1,10 +1,10 @@
 /**
  * Insert a new order from validated checkout data. Amounts are recomputed here from
- * site.ts + SHIPPING_PAISE — never taken from the client.
+ * site.ts (delivery is free; COD adds COD_FEE_PAISE) — never taken from the client.
  */
 import { MRP_PAISE, PRICE_PAISE } from '../src/content/site.js'
 import type { CheckoutData } from '../src/shared/checkout.js'
-import { computeTotals } from '../src/shared/pricing.js'
+import { computeTotals, FREE_DELIVERY } from '../src/shared/pricing.js'
 import { stateCode } from '../src/shared/states.js'
 import { loadConfig, type Config } from './config.js'
 import { db, must } from './db.js'
@@ -14,7 +14,7 @@ import type { OrderRow } from './types.js'
 export type AppliedCoupon = { id: string; code: string; discountPaise: number }
 
 export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(), coupon: AppliedCoupon | null = null): Promise<OrderRow> {
-  const t = computeTotals(input.qty, cfg.shipping, coupon?.discountPaise ?? 0, input.paymentMethod)
+  const t = computeTotals(input.qty, FREE_DELIVERY, coupon?.discountPaise ?? 0, input.paymentMethod)
   const code = stateCode(input.state)
   if (!code) throw new Error('unknown state')
   const row = {

@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { getLenis } from '../../animations'
-import { assets, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
-import { SHIPPING } from '../../lib/shipping'
-import { computeTotals, shippingLabel } from '../../shared/pricing'
+import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
+import { COD_ENABLED } from '../../lib/features'
+import { computeTotals, FREE_DELIVERY } from '../../shared/pricing'
 import { PRODUCT_SKU, selectCount, useCart } from '../../store/cart'
 import { useUi } from '../../store/ui'
 
@@ -71,7 +71,7 @@ export default function CartDrawer() {
     }
   }, [open, close])
 
-  const t = line ? computeTotals(line.qty, SHIPPING) : null
+  const t = line ? computeTotals(line.qty, FREE_DELIVERY) : null
 
   return (
     <div className="cart-drawer fixed inset-0 z-[60]" data-open={open} inert={!open} aria-hidden={!open || undefined}>
@@ -164,10 +164,9 @@ export default function CartDrawer() {
                 <dd className="m-0 text-right">{formatPaise(t.mrpPaise, 'never')}</dd>
                 <dt>Discount ({DISCOUNT_PERCENT}%)</dt>
                 <dd className="m-0 text-right font-bold text-veg">− {formatPaise(t.discountPaise)}</dd>
-                <dt>Shipping</dt>
-                <dd className="m-0 text-right text-muted">{shippingLabel(SHIPPING)}</dd>
-                {/* With live shipping the pincode isn't known yet, so this total is before shipping. */}
-                <dt className="border-t border-gold-text/20 pt-2 text-[17px] font-extrabold text-ink">{SHIPPING.status === 'live' ? 'Total before shipping' : 'Total'}</dt>
+                <dt>Delivery</dt>
+                <dd className="m-0 text-right font-bold text-veg">Free</dd>
+                <dt className="border-t border-gold-text/20 pt-2 text-[17px] font-extrabold text-ink">Total</dt>
                 <dd className="m-0 border-t border-gold-text/20 pt-2 text-right text-xl font-extrabold text-ink">{formatPaise(t.totalPaise)}</dd>
               </dl>
               <p className="mt-1 text-right text-[11.5px] font-medium text-muted">Inclusive of all taxes</p>
@@ -181,7 +180,11 @@ export default function CartDrawer() {
                 </svg>
                 Checkout securely →
               </Link>
-              <p className="mt-3 text-center text-xs font-medium text-muted">Prepaid only · UPI, cards, netbanking &amp; wallets via Razorpay</p>
+              <p className="mt-3 text-center text-xs font-medium text-muted">
+                {COD_ENABLED
+                  ? `Free delivery · pay online via Razorpay, or cash on delivery for ${formatPaise(COD_FEE_PAISE, 'never')} extra`
+                  : 'Free delivery · prepaid only · UPI, cards, netbanking & wallets via Razorpay'}
+              </p>
             </div>
           </>
         ) : (

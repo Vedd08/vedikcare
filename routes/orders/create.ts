@@ -8,22 +8,21 @@ import { allow, clientIp } from '../../server/rate-limit.js'
 import { createRazorpayOrder, RazorpayError, razorpayKeys } from '../../server/razorpay.js'
 import { quoteShadowfax } from '../../server/shadowfax.js'
 import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT } from '../../src/shared/checkout.js'
-import { formatPaise } from '../../src/content/site.js'
-import { computeTotals, type Shipping } from '../../src/shared/pricing.js'
+import { computeTotals, FREE_DELIVERY } from '../../src/shared/pricing.js'
 
 /**
  * POST /api/orders/create — body: the checkout form (src/shared/checkout.ts) + qty.
  * Validates it again (and the coupon, if any — 400 { coupon: message } when it no longer applies),
  * saves the order with amounts computed here (never from the client),
  * creates the Razorpay order (receipt = our order number) and returns what Checkout needs:
- * With live shipping the body also carries `shippingPaise`, the rate the customer was shown; the
- * server gets the rate again and answers 409 { shippingPaise } if it changed.
+ * Delivery is free (src/shared/pricing.ts). With Shadowfax connected the server still checks the
+ * pincode with it: that it delivers there and, for COD, that it collects cash there.
  * Cash on delivery (paymentMethod 'cod', COD_ENABLED=true): no Razorpay — the order is confirmed
  * at once (invoice, emails, courier booking) and the customer goes straight to their order page.
  *   200 { orderNo, razorpayOrderId, amount, currency, keyId, test }  |  COD: { cod: true, orderNo, token }
  *   400 invalid details / pincode not serviceable · 401 Razorpay rejected our keys
- *   409 shipping rate changed · 429 too many attempts
- *   500 Razorpay or database error · 503 payments or shipping rates not available
+ *   429 too many attempts
+ *   500 Razorpay or database error · 503 payments or the courier check not available
  * An order whose Razorpay call fails stays "created" and is abandoned by the cron job.
  */
 export async function POST(request: Request) {
@@ -40,8 +39,7 @@ export async function POST(request: Request) {
       return json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 })
     }
 
-    const raw = (await request.json().catch(() => null)) as Record<string, unknown> | null
-    const parsed = checkoutSchema.safeParse(raw)
+    const parsed = checkoutSchema.safeParse(await request.json().catch(() => null))
     if (!parsed.success) return json({ error: 'Please check the highlighted details.', fields: fieldErrors(parsed.error) }, { status: 400 })
     const cod = parsed.data.paymentMethod === 'cod'
     if (!deliversTo(!cfg.gst.registered, parsed.data.pincode, parsed.data.state)) {
@@ -64,25 +62,17 @@ export async function POST(request: Request) {
       }
     }
 
-    let shipping: Shipping = cfg.shipping
-    if (shipping.status === 'live') {
+    if (cfg.shipping.status === 'live') {
       const q = await quoteShadowfax(parsed.data.pincode, parsed.data.qty)
       if (q.status === 'not_serviceable') {
         const msg = 'Sorry, we can’t deliver to this pincode yet.'
         return json({ error: msg, fields: { pincode: msg } }, { status: 400 })
       }
-      if (q.status === 'unavailable') return json({ error: 'We couldn’t work out the shipping cost right now. Please try again in a minute.' }, { status: 503 })
+      if (q.status === 'unavailable') return json({ error: 'We couldn’t check delivery to this pincode right now. Please try again in a minute.' }, { status: 503 })
       if (cod && !q.quote.cod) return json({ error: 'Cash on delivery isn’t available for this pincode. Please pay online.', codUnavailable: true }, { status: 400 })
-      if (Number(raw?.shippingPaise) !== q.quote.paise) {
-        return json(
-          { error: `Shipping to ${parsed.data.pincode} is now ${formatPaise(q.quote.paise)}. Please check the new total and pay again.`, shippingPaise: q.quote.paise },
-          { status: 409 },
-        )
-      }
-      shipping = { status: 'set', paise: q.quote.paise }
     }
 
-    const base = computeTotals(parsed.data.qty, shipping)
+    const base = computeTotals(parsed.data.qty, FREE_DELIVERY)
     if (base.totalPaise < 100) return json({ error: 'The order total must be at least ₹1.' }, { status: 400 })
 
     let coupon: AppliedCoupon | null = null
@@ -97,7 +87,7 @@ export async function POST(request: Request) {
       coupon = { id: check.coupon.id, code: check.coupon.code, discountPaise: check.discountPaise }
     }
 
-    const order = await insertOrder(parsed.data, { ...cfg, shipping }, coupon)
+    const order = await insertOrder(parsed.data, cfg, coupon)
 
     if (cod) {
       const confirmed = must(

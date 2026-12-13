@@ -9,7 +9,7 @@ const cfg: Config = {
   gst: { registered: true, sellerGstin: null, hsn: null, rateBp: 1800, invoicePrefix: null, complete: false },
   invoiceSeries: 'TEST',
   invoiceDraft: true,
-  shipping: { status: 'tbc' }, // shipping fee not decided yet
+  shipping: { status: 'set', paise: 0 }, // delivery is free
   codEnabled: false,
   whatsappEnabled: false,
   adminEmails: [],
@@ -41,11 +41,13 @@ describe('post-payment emails', () => {
     expect(customerConfirmation({ ...cod, payment_status: 'paid' }, invoice, cfg).html).not.toContain('To pay on delivery')
   })
 
-  it('show shipping as charged (₹0.00), never "To be confirmed"', () => {
+  it('show delivery as Free, never "To be confirmed"', () => {
     for (const m of [customerConfirmation(order, invoice, cfg), customerConfirmation(order, invoice, cfg, { resent: true })]) {
-      expect(m.html).toContain('₹0.00')
+      expect(m.html).toMatch(/Delivery<\/td>[\s\S]*?Free/)
       expect(m.html).not.toMatch(/to be confirmed/i)
     }
+    // An order placed before delivery became free shows what it paid.
+    expect(customerConfirmation({ ...order, shipping_paise: 4900, total_paise: order.total_paise + 4900 }, invoice, cfg).html).toContain('₹49.00')
   })
 
   it('delivered email carries the pack directions verbatim', () => {
