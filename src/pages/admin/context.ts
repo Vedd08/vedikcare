@@ -10,7 +10,11 @@ export type AdminCtx = {
   /** New paid orders waiting to be packed (sidebar badge) */
   setToPack: (n: number) => void
   setWhatsapp: (on: boolean) => void
+  /** How the site sends email: 'log' = no email service set up (nothing reaches anyone). */
+  setEmailService: (s: EmailService) => void
 }
+
+export type EmailService = 'resend' | 'smtp' | 'log'
 
 export const useAdmin = () => useOutletContext<AdminCtx>()
 

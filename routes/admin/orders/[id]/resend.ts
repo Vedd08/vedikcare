@@ -9,5 +9,6 @@ export async function POST(request: Request) {
   const result = await resendInvoice(pathSegment(request, 3), admin.email)
   if (result === 'not_found') return json({ error: 'Order not found' }, { status: 404 })
   if (result === 'no_invoice') return json({ error: 'This order has no invoice (it is not paid)' }, { status: 409 })
+  if (result === 'no_mail') return json({ error: 'Email isn’t set up on the site (RESEND_API_KEY is missing in Vercel), so nothing was sent.' }, { status: 503 })
   return json({ ok: true })
 }

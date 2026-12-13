@@ -3,7 +3,7 @@ import { loadConfig } from '../../server/config.js'
 import { db } from '../../server/db.js'
 import { orderLinks } from '../../server/emails.js'
 import { json, log } from '../../server/http.js'
-import { sendMail } from '../../server/mail.js'
+import { mailTransport, sendMail } from '../../server/mail.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
 import type { OrderRow } from '../../server/types.js'
 import { MOBILE_RE, normalizeMobile } from '../../src/shared/checkout.js'
@@ -36,6 +36,11 @@ export async function POST(request: Request) {
     const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)
     const mobile = normalizeMobile(contact)
     if (!isEmail && !MOBILE_RE.test(mobile)) return json({ error: 'Enter the email or 10-digit mobile number you used at checkout.' }, { status: 400 })
+
+    if (mailTransport() === 'log') {
+      log('order_remind_no_mail')
+      return json({ error: 'We can’t send emails right now. Please contact us and we’ll send your order number.' }, { status: 503 })
+    }
 
     const ok = json({ ok: true })
     // At most 3 emails a day per email / mobile, whoever asks.

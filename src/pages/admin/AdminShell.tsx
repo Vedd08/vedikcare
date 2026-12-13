@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 import { ApiError, supabase } from '../../admin/client'
 import { assets } from '../../content/site'
-import type { AdminCtx } from './context'
+import type { AdminCtx, EmailService } from './context'
 import './admin.css'
 
 /**
@@ -16,6 +16,7 @@ export default function AdminShell() {
   const [toast, setToast] = useState('')
   const [toPack, setToPack] = useState(0)
   const [whatsapp, setWhatsapp] = useState(false)
+  const [emailService, setEmailService] = useState<EmailService | null>(null)
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -43,7 +44,7 @@ export default function AdminShell() {
     [navigate],
   )
 
-  const ctx = useMemo<AdminCtx | null>(() => (email === null ? null : { email, notify: setToast, handleError, setToPack, setWhatsapp }), [email, handleError])
+  const ctx = useMemo<AdminCtx | null>(() => (email === null ? null : { email, notify: setToast, handleError, setToPack, setWhatsapp, setEmailService }), [email, handleError])
 
   if (authError)
     return (
@@ -63,7 +64,7 @@ export default function AdminShell() {
   return (
     <div className="admin flex min-h-svh flex-col bg-cream text-ink lg:flex-row">
       <meta name="robots" content="noindex" />
-      <Sidebar toPack={toPack} email={email} whatsapp={whatsapp} />
+      <Sidebar toPack={toPack} email={email} whatsapp={whatsapp} emailService={emailService} />
       <div className="flex min-w-0 flex-1 flex-col">{ctx ? <Outlet context={ctx} /> : <p className="p-8 text-sm text-muted">Loading…</p>}</div>
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2">
         {toast && <div className="rounded-full bg-cocoa-deep px-5 py-3 text-sm font-bold text-[#FFF3DA] shadow-[0_12px_30px_rgba(0,0,0,.25)]">{toast}</div>}
@@ -85,7 +86,7 @@ const NAV = [
   { to: '/admin/offers', end: false, label: 'Offers & festive', d: 'M12 3l2.6 5.6L20 9.5l-4 4.1.9 5.9L12 16.8 7.1 19.5l.9-5.9-4-4.1 5.4-.9z' },
 ]
 
-function Sidebar({ toPack, email, whatsapp }: { toPack: number; email: string | null; whatsapp: boolean }) {
+function Sidebar({ toPack, email, whatsapp, emailService }: { toPack: number; email: string | null; whatsapp: boolean; emailService: EmailService | null }) {
   return (
     <nav aria-label="Admin" className="flex flex-col gap-1 bg-cocoa-deep px-4 py-4 lg:sticky lg:top-0 lg:h-svh lg:w-[236px] lg:flex-none lg:py-6">
       <div className="flex items-center justify-between gap-3 px-1.5 lg:pb-[22px]">
@@ -117,7 +118,9 @@ function Sidebar({ toPack, email, whatsapp }: { toPack: number; email: string | 
       <div className="mt-auto hidden rounded-[14px] bg-[rgba(255,243,218,.06)] p-3.5 text-xs font-medium leading-[1.6] text-[#D8BF98] lg:block">
         New-order alerts
         <br />
-        <strong className="text-[#F3E3C8]">Dashboard ✓ · Email ✓</strong>
+        <strong className="text-[#F3E3C8]">
+          Dashboard ✓ · {emailService === 'log' ? <span className="text-[#F2A38F]">Email ✗ not set up</span> : emailService ? 'Email ✓' : 'Email …'}
+        </strong>
         <br />
         {whatsapp ? 'WhatsApp ✓' : 'WhatsApp — needs Business API'}
       </div>

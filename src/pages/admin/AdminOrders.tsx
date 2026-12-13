@@ -4,7 +4,7 @@ import { adminFetch, adminJson } from '../../admin/client'
 import { formatPaise } from '../../content/site'
 import { GST_REGISTERED } from '../../lib/features'
 import { LIVE_SHIPPING } from '../../lib/shipping'
-import { useAdmin } from './context'
+import { useAdmin, type EmailService } from './context'
 import { AdminPage, TrackButtons } from './ui'
 
 // ── Types (mirror /api/admin/*) ──────────────────────────────────────────────
@@ -43,6 +43,7 @@ type ListResponse = {
   chipCounts: { failed: number; abandoned: number }
   stats: { ordersToday: number; codOrdersToday: number; revenueTodayPaise: number; codToCollectTodayPaise: number; toPack: number; inTransit: number; needsReview: number }
   whatsappEnabled: boolean
+  emailService: EmailService
 }
 type Detail = {
   order: Row & {
@@ -126,6 +127,7 @@ const REVIEW_REASONS: Record<string, string> = {
 const EVENT_LABELS: Record<string, string> = {
   created: 'Order created', paid: 'Payment received', payment_failed: 'Payment attempt failed', payment_mismatch: 'Payment mismatch — flagged for review',
   abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
+  email_not_sent: 'Email NOT sent — no email service set up',
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
   refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
   shiprocket_created: 'Sent to Shiprocket (old)', shiprocket_awb: 'Courier assigned via Shiprocket (old)', shiprocket_pickup: 'Pickup scheduled via Shiprocket (old)',
@@ -159,7 +161,7 @@ function Pill({ style, children }: { style: string; children: ReactNode }) {
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function AdminOrders() {
-  const { notify, handleError, setToPack, setWhatsapp } = useAdmin()
+  const { notify, handleError, setToPack, setWhatsapp, setEmailService } = useAdmin()
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<Tab>('all')
   const [chip, setChip] = useState<Chip>('all')
@@ -197,10 +199,11 @@ export default function AdminOrders() {
       setLoadedQs(qs)
       setToPack(data.stats.toPack)
       setWhatsapp(data.whatsappEnabled)
+      setEmailService(data.emailService)
     } catch (err) {
       handleError(err, 'Could not load orders')
     }
-  }, [qs, handleError, setToPack, setWhatsapp])
+  }, [qs, handleError, setToPack, setWhatsapp, setEmailService])
 
   useEffect(() => {
     const t = window.setTimeout(load, 0)
@@ -314,7 +317,12 @@ export default function AdminOrders() {
           </>
         }
       >
-
+        {list?.emailService === 'log' && (
+          <div role="alert" className="mb-4 rounded-[16px] border border-[#E7B3A6] bg-[#F6D9D4] px-5 py-3.5 text-sm font-semibold leading-[1.55] text-[#8E2B1F]">
+            Emails are not being sent: customers get no order confirmation, invoice or shipping emails. Add <code>RESEND_API_KEY</code> (and a <code>MAIL_FROM</code> on a domain
+            verified in Resend) in Vercel → Settings → Environment Variables, then redeploy. Orders placed meanwhile get their confirmation automatically on the next daily run.
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
           <Stat
             k="ORDERS TODAY"

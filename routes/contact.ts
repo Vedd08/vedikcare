@@ -1,6 +1,6 @@
 import { loadConfig } from '../server/config.js'
 import { json, log } from '../server/http.js'
-import { sendMail } from '../server/mail.js'
+import { mailTransport, sendMail } from '../server/mail.js'
 import { allow, clientIp } from '../server/rate-limit.js'
 import { contactFieldErrors, contactSchema, type ContactInput } from '../src/shared/contact.js'
 
@@ -50,8 +50,9 @@ export async function POST(request: Request) {
     }
 
     const to = loadConfig().contactEmails
-    if (!to.length) {
-      log('contact_no_inbox')
+    // No inbox, or no email service: say so rather than let the message vanish.
+    if (!to.length || mailTransport() === 'log') {
+      log('contact_no_inbox', { transport: mailTransport() })
       return json({ error: 'Our contact form isn’t available right now. Please email or call us instead.' }, { status: 503 })
     }
     // Fail open: if the rate-limit store is down, a customer's message still gets through.

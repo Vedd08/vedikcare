@@ -31,6 +31,8 @@ async function event(orderId: string, type: string, source: string, detail: Reco
   must(await db().from('order_events').insert({ order_id: orderId, type, source, detail, actor: actor ?? null }), 'insert event')
 }
 
+const NO_MAIL = 'No email service set up (RESEND_API_KEY is missing)'
+
 const stamp = async (orderId: string, patch: Partial<OrderRow>) => must(await db().from('orders').update(patch).eq('id', orderId), 'update order')
 
 // ── Payment state (database functions) ───────────────────────────────────────
@@ -146,17 +148,24 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
       const fresh = (await getInvoice(orderId))!
       pdf ??= await downloadInvoicePdf(fresh)
       const mail = customerConfirmation(order, fresh, cfg)
-      await sendMail({ to: [order.email], ...mail, attachments: pdf ? [pdfAttachment(fresh, pdf)] : [], idempotencyKey: `order-${order.id}-confirmation` })
-      await stamp(orderId, { customer_email_at: new Date().toISOString() })
-      await event(orderId, 'email_sent', 'system', { kind: 'customer_confirmation' })
+      const via = await sendMail({ to: [order.email], ...mail, attachments: pdf ? [pdfAttachment(fresh, pdf)] : [], idempotencyKey: `order-${order.id}-confirmation` })
+      if (via === 'log') {
+        // No email service: leave customer_email_at empty, so the daily cron sends it once one is set up.
+        await event(orderId, 'email_not_sent', 'system', { kind: 'customer_confirmation', reason: NO_MAIL })
+      } else {
+        await stamp(orderId, { customer_email_at: new Date().toISOString() })
+        await event(orderId, 'email_sent', 'system', { kind: 'customer_confirmation', via })
+      }
     }
     if (!order.admin_email_at) {
       if (cfg.adminAlertEmails.length) {
         const mail = adminNewOrder(order, inv, cfg)
-        await sendMail({ to: cfg.adminAlertEmails, ...mail, idempotencyKey: `order-${order.id}-admin-alert` })
-        await event(orderId, 'email_sent', 'system', { kind: 'admin_alert' })
+        const via = await sendMail({ to: cfg.adminAlertEmails, ...mail, idempotencyKey: `order-${order.id}-admin-alert` })
+        await event(orderId, via === 'log' ? 'email_not_sent' : 'email_sent', 'system', via === 'log' ? { kind: 'admin_alert', reason: NO_MAIL } : { kind: 'admin_alert', via })
+        if (via !== 'log') await stamp(orderId, { admin_email_at: new Date().toISOString() })
+      } else {
+        await stamp(orderId, { admin_email_at: new Date().toISOString() })
       }
-      await stamp(orderId, { admin_email_at: new Date().toISOString() })
     }
     if (!order.whatsapp_at && cfg.whatsappEnabled) {
       await sendWhatsApp({ kind: 'customer_order_confirmed', orderNo: order.order_no })
@@ -197,8 +206,8 @@ export async function advanceFulfilment(orderId: string, to: Transition, actor: 
 export async function notifyStatus(order: OrderRow, to: Transition, cfg: Config) {
   try {
     const mail = statusUpdate(order, to, cfg)
-    await sendMail({ to: [order.email], ...mail, idempotencyKey: `order-${order.id}-${to}` })
-    await event(order.id, 'email_sent', 'system', { kind: `status_${to}` })
+    const via = await sendMail({ to: [order.email], ...mail, idempotencyKey: `order-${order.id}-${to}` })
+    await event(order.id, via === 'log' ? 'email_not_sent' : 'email_sent', 'system', via === 'log' ? { kind: `status_${to}`, reason: NO_MAIL } : { kind: `status_${to}`, via })
     await sendWhatsApp({ kind: 'customer_status', orderNo: order.order_no, status: to })
   } catch (err) {
     // The status change stands; the email can be re-sent from the admin.
@@ -218,7 +227,11 @@ export async function resendInvoice(orderId: string, actor: string, cfg: Config 
     inv = (await getInvoice(orderId))!
   }
   const mail = customerConfirmation(order, inv, cfg, { resent: true })
-  await sendMail({ to: [order.email], ...mail, attachments: [pdfAttachment(inv, pdf)], idempotencyKey: `order-${order.id}-resend-${Date.now()}` })
-  await event(orderId, 'email_sent', 'admin', { kind: 'invoice_resent' }, actor)
+  const via = await sendMail({ to: [order.email], ...mail, attachments: [pdfAttachment(inv, pdf)], idempotencyKey: `order-${order.id}-resend-${Date.now()}` })
+  if (via === 'log') {
+    await event(orderId, 'email_not_sent', 'admin', { kind: 'invoice_resent', reason: NO_MAIL }, actor)
+    return 'no_mail' as const
+  }
+  await event(orderId, 'email_sent', 'admin', { kind: 'invoice_resent', via }, actor)
   return 'ok' as const
 }

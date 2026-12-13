@@ -55,12 +55,20 @@ async function viaSmtp(mail: Mail, url: string) {
   })
 }
 
-export async function sendMail(mail: Mail) {
-  if (!mail.to.length) return
-  const resend = process.env.RESEND_API_KEY
-  const smtp = process.env.SMTP_URL
-  const transport = resend ? 'resend' : smtp ? 'smtp' : 'log'
-  if (resend) await viaResend(mail, resend)
-  else if (smtp) await viaSmtp(mail, smtp)
-  log('mail_sent', { transport, subject: mail.subject, to_domains: domains(mail.to), attachments: mail.attachments?.length ?? 0 })
+export type Transport = 'resend' | 'smtp' | 'log'
+
+/** How email goes out here. 'log' = no email service set up: nothing reaches anyone. */
+export const mailTransport = (): Transport => (process.env.RESEND_API_KEY ? 'resend' : process.env.SMTP_URL ? 'smtp' : 'log')
+
+/**
+ * Send (or, with no email service, only log) an email. Returns the transport used, so callers
+ * never record "Email sent" for a message that was only logged.
+ */
+export async function sendMail(mail: Mail): Promise<Transport> {
+  const transport = mailTransport()
+  if (!mail.to.length) return transport
+  if (transport === 'resend') await viaResend(mail, process.env.RESEND_API_KEY!)
+  else if (transport === 'smtp') await viaSmtp(mail, process.env.SMTP_URL!)
+  log(transport === 'log' ? 'mail_not_sent' : 'mail_sent', { transport, subject: mail.subject, to_domains: domains(mail.to), attachments: mail.attachments?.length ?? 0 })
+  return transport
 }
