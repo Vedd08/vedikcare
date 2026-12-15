@@ -14,8 +14,9 @@
  *   SHADOWFAX_PICKUP_ADDRESS   its full address, one line
  *   SHADOWFAX_PICKUP_CITY
  *   SHADOWFAX_PICKUP_PHONE     10-digit number the rider calls at pickup
- *   SHADOWFAX_PICKUP_TYPE      warehouse (default) or seller. Either way the pickup address must also be saved in
- *                              Shadowfax 360 → Manage Address, or no rider is assigned (VC-000018, 13 Dec 2026)
+ *   SHADOWFAX_PICKUP_TYPE      seller (default) or warehouse. API orders need seller: with warehouse, Shadowfax
+ *                              kept no pickup address and assigned no rider (tested 15 Dec 2026). The address must
+ *                              also be saved in Shadowfax 360 → Manage Address.
  * Optional:
  *   SHADOWFAX_PICKUP_NAME      contact / business name at the warehouse (default "VedikCare")
  *   SHADOWFAX_SERVICE          "Regular" (default) or "Surface", as set on the Shadowfax account
@@ -72,7 +73,7 @@ export function shadowfaxConfig(env: Record<string, string | undefined> = proces
   if (!PINCODE_RE.test(pincode)) throw new Error('SHADOWFAX_PICKUP_PINCODE must be a 6-digit pincode')
   if (!/^\d{10}$/.test(phone)) throw new Error('SHADOWFAX_PICKUP_PHONE must be a 10-digit mobile number')
   if (!address || !city) throw new Error('SHADOWFAX_PICKUP_ADDRESS and SHADOWFAX_PICKUP_CITY are required')
-  const pickupType = env.SHADOWFAX_PICKUP_TYPE?.trim().toLowerCase() || 'warehouse'
+  const pickupType = env.SHADOWFAX_PICKUP_TYPE?.trim().toLowerCase() || 'seller'
   if (pickupType !== 'seller' && pickupType !== 'warehouse') throw new Error('SHADOWFAX_PICKUP_TYPE must be "seller" or "warehouse"')
   const mode = env.SHADOWFAX_ENV?.trim().toLowerCase()
   if (mode && mode !== 'staging' && mode !== 'production') throw new Error('SHADOWFAX_ENV must be "staging" or "production"')
@@ -206,8 +207,8 @@ export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<
       state: o.state.slice(0, 40),
       pincode: Number(o.pincode),
     },
-    // No rider ever came for VC-000018 (13 Dec 2026): the pickup address wasn't saved in Shadowfax 360 →
-    // Manage Address. It is now; SHADOWFAX_PICKUP_TYPE=seller is the fallback if pickups go wrong again.
+    // 'seller': Shadowfax keeps this pickup address and sends a rider (Pending Pickup). With 'warehouse' it
+    // kept no pickup address and the order sat at "New" (VC-000018, VC-000020; seller confirmed 15 Dec 2026).
     pickup_details: { pickup_type: cfg.pickupType, ...warehouse },
     return_details: { return_type: cfg.pickupType === 'seller' ? 'seller' : 'origin', ...warehouse },
     product_details: [

@@ -141,8 +141,9 @@ describe('booking', () => {
       order_service: 'Regular',
     })
     expect(body.customer_details).toEqual({ name: 'Asha Kumari Patel', contact: '9876543210', address_line_1: '12, Shanti Nagar, Adajan, Near Star Bazaar', city: 'Bangalore', state: 'Karnataka', pincode: 560034 })
-    expect(body.pickup_details).toEqual({ pickup_type: 'warehouse', name: 'VedikCare', contact: '9876543210', address_line_1: 'FL-602, Swarnvilla-1, Vesu', city: 'Surat', pincode: 395007 })
-    expect(body.return_details).toMatchObject({ return_type: 'origin', pincode: 395007 })
+    // A rider collects from our address ('warehouse' left Shadowfax with no pickup address: VC-000018/20).
+    expect(body.pickup_details).toEqual({ pickup_type: 'seller', name: 'VedikCare', contact: '9876543210', address_line_1: 'FL-602, Swarnvilla-1, Vesu', city: 'Surat', pincode: 395007 })
+    expect(body.return_details).toMatchObject({ return_type: 'seller', name: 'VedikCare', contact: '9876543210', pincode: 395007 })
     expect(body.product_details[0]).toMatchObject({ sku_id: 'VC-CHOC-28', price: 2239.2, hsn_code: '21069099', invoice_no: 'TEST/000042', additional_details: { quantity: 2 } })
   })
 
@@ -160,10 +161,10 @@ describe('booking', () => {
     expect((await placeShadowfaxOrder(order, cfg, gst, null, dupUrl.fetchImpl)).awb).toBe('SF47123028257')
   })
 
-  it('SHADOWFAX_PICKUP_TYPE=seller sends the seller pickup model', () => {
-    const seller = shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_TYPE: 'seller' })!
-    expect(shadowfaxOrderBody(order, seller, gst, null).pickup_details.pickup_type).toBe('seller')
-    expect(shadowfaxOrderBody(order, seller, gst, null).return_details).toMatchObject({ return_type: 'seller', name: 'VedikCare', contact: '9876543210' })
+  it('SHADOWFAX_PICKUP_TYPE=warehouse keeps the warehouse model', () => {
+    const wh = shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_TYPE: 'warehouse' })!
+    expect(shadowfaxOrderBody(order, wh, gst, null).pickup_details.pickup_type).toBe('warehouse')
+    expect(shadowfaxOrderBody(order, wh, gst, null).return_details.return_type).toBe('origin')
     expect(() => shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_TYPE: 'hub' })).toThrow('SHADOWFAX_PICKUP_TYPE')
   })
 
