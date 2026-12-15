@@ -1,3 +1,4 @@
+import { purgeOldLeads } from '../../server/cart-reminders.js'
 import { loadConfig } from '../../server/config.js'
 import { db, must } from '../../server/db.js'
 import { json, log } from '../../server/http.js'
@@ -15,6 +16,7 @@ import type { OrderRow } from '../../server/types.js'
  *  4. pull the latest status of open Shadowfax shipments (in case a webhook call was missed)
  *  5. purge old rate-limit rows
  *  6. delete orders that were never paid, 90 days after they were placed (privacy notice, DPDP Act)
+ *  7. delete WhatsApp cart reminders (numbers) 30 days after the cart was saved (privacy notice)
  * Vercel sends `Authorization: Bearer $CRON_SECRET`.
  */
 export async function GET(request: Request) {
@@ -79,8 +81,12 @@ export async function GET(request: Request) {
     log('unpaid_purge_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
     return null
   })
-  log('cron_maintenance', { abandoned, retried: pending.length, purged, erased: erased ?? -1, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
-  return json({ abandoned, retried: pending.length, results, shipped, synced, purged, erased })
+  const leads = await purgeOldLeads().catch((err) => {
+    log('cart_lead_purge_failed', { message: err instanceof Error ? err.message.slice(0, 160) : 'error' })
+    return null
+  })
+  log('cron_maintenance', { abandoned, retried: pending.length, purged, erased: erased ?? -1, leads: leads ?? -1, ...results, ...Object.fromEntries(Object.entries(shipped).map(([k, v]) => [`ship_${k}`, v])) })
+  return json({ abandoned, retried: pending.length, results, shipped, synced, purged, erased, leads })
 }
 
 export const UNPAID_RETENTION_DAYS = 90

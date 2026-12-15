@@ -15,11 +15,17 @@ This is an internal checklist, not legal advice. Have a lawyer or CA review the 
 - **Privacy notice.** At `/privacy-policy`, written in [src/content/legal.ts](../src/content/legal.ts). It says what we collect, why, who receives it, how long we keep it, the customer's rights, and who the Grievance Officer is.
 - **Notice where data is collected.** Both checkout and the contact form link to the notice. At checkout the customer also confirms they are 18 or older.
 - **Collect only what is needed.** We take name, mobile, email and delivery address. There are no accounts, no tracking or advertising cookies, no analytics, and no payment-card data (Razorpay handles all card details).
-- **Lawful basis.** Order data is used for the purpose the customer gave it for, which is a "legitimate use" under Section 7(a). We do no marketing, so we need no separate consent.
+- **Lawful basis.** Order data is used for the purpose the customer gave it for, which is a "legitimate use" under Section 7(a). This includes order updates on WhatsApp.
+- **Consent (marketing).** The WhatsApp cart reminder is the only marketing message we send ([whatsapp.md](whatsapp.md)). It needs consent under Section 6:
+  - The shopper types their number in the cart and taps **Remind me**, next to the consent words.
+  - We store the words and the time with the number (`cart_leads`).
+  - **Don't remind me** withdraws consent and deletes the number. Stopping marketing messages in WhatsApp also stops the reminders.
+  - It is one message per cart, never sent to the checkout mobile without that tap.
 - **Retention.**
   - Paid orders and their invoices are kept 8 years, as GST and the Companies Act require.
   - Orders that were never paid are deleted automatically after 90 days. The daily cron does this (`purgeUnpaidOrders` in [routes/cron/maintenance.ts](../routes/cron/maintenance.ts)).
   - Rate-limit rows are hashed and deleted after 24 hours.
+  - Cart-reminder numbers are deleted 30 days after the cart was saved (`purgeOldLeads`, same daily cron).
 - **Security.**
   - The database has row-level security on every table and no public access.
   - The admin pages are behind a login.
@@ -37,6 +43,7 @@ This is an internal checklist, not legal advice. Have a lawyer or CA review the 
 | Vercel | requests, IP addresses (in transit) | hosting |
 | Resend | email address, order details | order emails |
 | GoDaddy (business mailbox) | contact-form messages | replying to customers |
+| Meta (WhatsApp Business Platform) | mobile number, message text (order no., name, amount) | order updates and cart reminders on WhatsApp, once `WHATSAPP_ENABLED=true` |
 
 When adding a new service that sees customer data, add it here and to the notice.
 

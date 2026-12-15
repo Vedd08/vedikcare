@@ -5,13 +5,14 @@
  * Rules, 2025 (notice: Rule 3; security: Rule 6; breach: Rule 7; retention: Rule 8; contact: Rule 9;
  * rights and grievances: Rules 13–14), and the Consumer Protection (E-Commerce) Rules, 2020
  * (grievance officer). It describes what this site actually does: keep it in step with the code
- * (server/create-order.ts, server/shadowfax.ts, server/mail.ts, routes/contact.ts, the daily cron).
+ * (server/create-order.ts, server/shadowfax.ts, server/mail.ts, server/whatsapp.ts, server/cart-reminders.ts,
+ * routes/contact.ts, the daily cron). The WhatsApp parts appear only while WHATSAPP_ENABLED is on.
  * Shipping, refund and terms: sensible defaults the client accepted ("use defaults", 11 Dec 2026),
  * kept in step with the checkout (live Shadowfax rates, Gujarat-only while not GST-registered,
  * optional cash on delivery, /track).
  * TODO (client): review with their advisor; add the grievance officer's phone once supplied.
  */
-import { COD_ENABLED, GUJARAT_ONLY } from '../lib/features.js'
+import { COD_ENABLED, GUJARAT_ONLY, WHATSAPP_ENABLED } from '../lib/features.js'
 import { COD_FEE_PAISE, formatPaise, site } from './site.js'
 
 export type LegalBlock = string | { list: string[] }
@@ -21,6 +22,7 @@ export type LegalDoc = { path: string; title: string; description: string; updat
 const company = site.company.marketedBy
 const email = site.contact.email
 const officer = site.contact.person
+const WA = WHATSAPP_ENABLED
 /** Shown only once a real number is set in site.ts. */
 const phone = /^\[.*\]$/.test(site.contact.phone.trim()) ? null : site.contact.phone
 
@@ -28,10 +30,10 @@ export const privacy: LegalDoc = {
   path: site.policies.privacy,
   title: 'Privacy notice',
   description: `How ${site.brand.name} collects, uses, shares and protects your personal data, and your rights under India’s Digital Personal Data Protection Act, 2023.`,
-  updated: '10 December 2026',
+  updated: WA ? '15 December 2026' : '10 December 2026',
   intro: [
     `${company.name} (“${site.brand.name}”, “we”, “us”) runs this website and sells ${site.product.name}. This notice explains, in plain words, what personal data we collect when you use the website, why, who we share it with, how long we keep it, and how you can exercise your rights under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the rules made under it.`,
-    'We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, we do not use advertising or tracking cookies, and we do not send marketing messages.',
+    `We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, we do not use advertising or tracking cookies, and ${WA ? 'the only marketing message we send is a WhatsApp reminder about your cart, and only if you ask for it' : 'we do not send marketing messages'}.`,
   ],
   sections: [
     {
@@ -49,13 +51,18 @@ export const privacy: LegalDoc = {
         'When you place an order:',
         {
           list: [
-            'Name, email address, mobile number and delivery address (house, area, landmark, city, state, pincode) — to create your order, deliver it, send your invoice and order updates, and contact you about the delivery.',
+            `Name, email address, mobile number and delivery address (house, area, landmark, city, state, pincode) — to create your order, deliver it, send your invoice and order updates${WA ? ' (by email and on WhatsApp)' : ''}, and contact you about the delivery.`,
             'What you ordered, the amounts, any coupon you used, and the payment method and payment reference from our payment gateway — to take payment, issue your invoice, handle refunds and keep the accounts the law requires.',
             'Delivery status from our courier — to show you where your parcel is.',
           ],
         },
         'We never see or store your card, UPI or bank details: you enter them on Razorpay’s secure payment page, and Razorpay handles them under its own privacy policy.',
         'When you use the contact form: your name, email address, optional mobile number and order number, and your message — only to reply to you and help with your request.',
+        ...(WA
+          ? [
+              'When you ask for a cart reminder (“Remind me” in the cart): your WhatsApp number, how many boxes are in your cart, and when you agreed and to what — only to send you one WhatsApp reminder about that cart. If you order before then, we send nothing.',
+            ]
+          : []),
         'When you check delivery for a pincode: the pincode only, to show whether we deliver there and when. It is not linked to you.',
         'To keep the website safe, our servers briefly record technical details such as your IP address to stop abuse (for example, too many attempts in a short time). These records are stored in a form that does not reveal the address and are deleted within two days.',
       ],
@@ -65,7 +72,12 @@ export const privacy: LegalDoc = {
       heading: '3. Why we are allowed to use it',
       body: [
         'You give us your details yourself so that we can sell and deliver your order or answer your message. Under the DPDP Act we may use them for that purpose (Section 7(a)), and to meet legal obligations such as keeping tax and accounting records (Section 7).',
-        'We do not use your data for anything else. If we ever want to (for example, to send offers), we will ask for your separate, clear consent first, and you will be able to withdraw it at any time as easily as you gave it.',
+        ...(WA
+          ? [
+              'The WhatsApp cart reminder is sent only with your consent (Section 6), which you give by tapping “Remind me” in the cart. You can withdraw it at any time, as easily: tap “Don’t remind me” in the cart, stop or block messages from VedikCare in WhatsApp, or write to us. Order updates on WhatsApp are part of delivering your order.',
+              'We do not use your data for anything else. If we ever want to (for example, to send offers), we will ask for your separate, clear consent first.',
+            ]
+          : ['We do not use your data for anything else. If we ever want to (for example, to send offers), we will ask for your separate, clear consent first, and you will be able to withdraw it at any time as easily as you gave it.']),
       ],
     },
     {
@@ -80,6 +92,7 @@ export const privacy: LegalDoc = {
             'Supabase — our order database.',
             'Vercel — website hosting.',
             'Resend — sending order confirmation and status emails.',
+            ...(WA ? ['Meta Platforms (WhatsApp Business Platform) — sending order updates on WhatsApp and, if you asked for one, the cart reminder: your mobile number and the message.'] : []),
             'Our email provider — our team’s inbox, where contact-form messages arrive.',
           ],
         },
@@ -96,6 +109,7 @@ export const privacy: LegalDoc = {
             'Paid and cash-on-delivery orders, and their invoices: 8 years from the end of the financial year, because GST and company law require us to keep these records. After that they are deleted.',
             'Orders that were never paid (payment failed or abandoned): deleted automatically after 90 days.',
             'Contact-form messages: until your request is resolved, and no longer than 12 months after that.',
+            ...(WA ? ['Cart reminders: your WhatsApp number and cart are deleted automatically 30 days after you saved the cart.'] : []),
             'Technical security records (see section 2): up to 2 days.',
           ],
         },
@@ -141,6 +155,7 @@ export const privacy: LegalDoc = {
       heading: '9. Cookies and tracking',
       body: [
         'We do not use advertising, analytics or tracking cookies. Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. Our team’s admin area uses a sign-in session.',
+        ...(WA ? ['If you ask for a cart reminder, your browser also remembers that you did (with the last four digits of the number), so you can cancel it.'] : []),
       ],
     },
     {

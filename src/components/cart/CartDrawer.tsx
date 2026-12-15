@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { getLenis } from '../../animations'
 import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
-import { COD_ENABLED } from '../../lib/features'
+import { COD_ENABLED, WHATSAPP_ENABLED } from '../../lib/features'
 import { computeTotals, FREE_DELIVERY } from '../../shared/pricing'
 import { PRODUCT_SKU, selectCount, useCart } from '../../store/cart'
 import { useUi } from '../../store/ui'
+import CartReminder from './CartReminder'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
@@ -157,6 +158,7 @@ export default function CartDrawer() {
                 </svg>
                 {DISCOUNT_PERCENT}% off applied — you save {formatPaise(t.discountPaise)}
               </div>
+              {WHATSAPP_ENABLED && <CartReminder qty={line.qty} />}
             </div>
             <div className="border-t border-gold-text/20 bg-[#FBF5EC] px-7 pb-[26px] pt-5 max-sm:px-5">
               <dl className="m-0 grid grid-cols-[1fr_auto] gap-x-3 gap-y-2 text-sm font-medium text-body">

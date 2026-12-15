@@ -129,7 +129,7 @@ const EVENT_LABELS: Record<string, string> = {
   abandoned: 'Marked abandoned (no payment in 30 min)', invoice_generated: 'Invoice generated', email_sent: 'Email sent', email_failed: 'Email failed',
   email_not_sent: 'Email NOT sent — no email service set up',
   packed: 'Marked packed', shipped: 'Marked shipped', delivered: 'Marked delivered', refund_processed: 'Refund processed', refund_created: 'Refund created',
-  refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', second_payment: 'Second payment captured',
+  refund_failed: 'Refund failed', post_payment_error: 'Post-payment step failed', whatsapp_sent: 'WhatsApp sent', whatsapp_failed: 'WhatsApp NOT sent', second_payment: 'Second payment captured',
   shiprocket_created: 'Sent to Shiprocket (old)', shiprocket_awb: 'Courier assigned via Shiprocket (old)', shiprocket_pickup: 'Pickup scheduled via Shiprocket (old)',
   shiprocket_ship_failed: 'Shiprocket booking failed (old)', shadowfax_booked: 'Booked with Shadowfax (AWB + pickup)', shadowfax_book_failed: 'Shadowfax booking failed',
   courier_status: 'Courier update', cod_confirmed: 'Cash-on-delivery order confirmed', cod_collected: 'Cash collected on delivery',
@@ -138,7 +138,7 @@ const EVENT_LABELS: Record<string, string> = {
 const eventLabel = (e: Detail['events'][number]) =>
   e.source === 'courier'
     ? `${e.type === 'courier_status' ? 'Courier update' : `${STATUS[e.type as Fulfilment]?.label ?? e.type} (courier)`}${typeof e.detail.status === 'string' ? `: ${e.detail.status.toLowerCase()}` : ''}`
-    : (EVENT_LABELS[e.type] ?? e.type)
+    : `${EVENT_LABELS[e.type] ?? e.type}${e.type === 'whatsapp_failed' && typeof e.detail.reason === 'string' ? ` — ${e.detail.reason}` : ''}`
 
 const dateFmt = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' })
 const fmtDate = (iso: string) => dateFmt.format(new Date(iso))
@@ -1003,7 +1003,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                   <li key={i} className="flex justify-between gap-3">
                     <span>
                       {eventLabel(e)}
-                      {e.type === 'email_sent' && typeof e.detail.kind === 'string' ? ` (${e.detail.kind.replace(/_/g, ' ')})` : ''}
+                      {(e.type === 'email_sent' || e.type === 'whatsapp_sent') && typeof e.detail.kind === 'string' ? ` (${e.detail.kind.replace(/_/g, ' ')})` : ''}
                       {e.actor ? ` · ${e.actor}` : ''}
                     </span>
                     <span className="whitespace-nowrap text-muted">{fmtDate(e.created_at)}</span>

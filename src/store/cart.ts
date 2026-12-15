@@ -83,3 +83,18 @@ export const selectCount = (s: CartState) => s.items.reduce((n, i) => n + i.qty,
 export const selectTotalPaise = (s: CartState) => s.items.reduce((n, i) => n + i.qty * i.unitPricePaise, 0)
 /** Total savings against MRP, in paise. */
 export const selectSavingsPaise = (s: CartState) => s.items.reduce((n, i) => n + i.qty * (i.mrpPaise - i.unitPricePaise), 0)
+
+/**
+ * The WhatsApp cart reminder links to /checkout?cart=<boxes> (server/whatsapp.ts). An empty cart
+ * (e.g. opened on another phone) gets that many boxes back; a cart that still has items is kept as is.
+ * The parameter is removed from the address either way. Runs once, before the first render.
+ */
+export function restoreCartFromLink() {
+  const url = new URL(window.location.href)
+  const raw = url.searchParams.get('cart')
+  if (raw === null) return
+  const qty = Number(raw)
+  if (Number.isInteger(qty) && qty >= 1 && !useCart.getState().items.length) useCart.getState().setCartQty(qty)
+  url.searchParams.delete('cart')
+  window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash)
+}

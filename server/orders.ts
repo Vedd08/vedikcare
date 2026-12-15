@@ -13,7 +13,7 @@ import { renderInvoicePdf } from './invoice-pdf.js'
 import { sendMail } from './mail.js'
 import { autoBookShadowfax, awbFrom, shadowfaxConfig, shadowfaxTrackingUrl } from './shadowfax.js'
 import type { InvoiceRow, OrderRow } from './types.js'
-import { sendWhatsApp } from './whatsapp.js'
+import { orderConfirmedMessage, orderStatusMessage, sendWhatsApp, whatsappReason, type WhatsAppResult } from './whatsapp.js'
 
 export async function getOrder(id: string): Promise<OrderRow | null> {
   const { data, error } = await db().from('orders').select('*').eq('id', id).maybeSingle()
@@ -168,10 +168,10 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
       }
     }
     if (!order.whatsapp_at && cfg.whatsappEnabled) {
-      await sendWhatsApp({ kind: 'customer_order_confirmed', orderNo: order.order_no })
-      await sendWhatsApp({ kind: 'admin_new_order', orderNo: order.order_no })
+      // One attempt: a number that isn't on WhatsApp won't be next time either. Never throws.
+      const wa = await sendWhatsApp(orderConfirmedMessage(order))
       await stamp(orderId, { whatsapp_at: new Date().toISOString() })
-      await event(orderId, 'whatsapp_sent', 'system', { kind: 'order_confirmed' })
+      await whatsappEvent(orderId, 'order_confirmed', wa)
     }
     // Last, so a courier outage never holds up the invoice or the emails.
     // Never throws: a refusal (e.g. wallet balance) emails the admins; the daily cron retries.
@@ -214,11 +214,19 @@ export async function notifyStatus(order: OrderRow, to: Transition, cfg: Config)
     const mail = statusUpdate(order, to, cfg)
     const via = await sendMail({ to: [order.email], ...mail, idempotencyKey: `order-${order.id}-${to}` })
     await event(order.id, via === 'log' ? 'email_not_sent' : 'email_sent', 'system', via === 'log' ? { kind: `status_${to}`, reason: NO_MAIL } : { kind: `status_${to}`, via })
-    await sendWhatsApp({ kind: 'customer_status', orderNo: order.order_no, status: to })
   } catch (err) {
     // The status change stands; the email can be re-sent from the admin.
     await event(order.id, 'email_failed', 'system', { kind: `status_${to}`, message: err instanceof Error ? err.message.slice(0, 200) : 'error' })
   }
+  if (cfg.whatsappEnabled) await whatsappEvent(order.id, `status_${to}`, await sendWhatsApp(orderStatusMessage(order, to))).catch(() => {})
+}
+
+/** Record a WhatsApp attempt on the order's timeline (admin). */
+async function whatsappEvent(orderId: string, kind: string, r: WhatsAppResult) {
+  if (r.status === 'disabled') return
+  if (r.status === 'sent') return event(orderId, 'whatsapp_sent', 'system', { kind })
+  const reason = r.status === 'not_configured' ? 'WhatsApp is switched on but WHATSAPP_TOKEN / WHATSAPP_PHONE_NUMBER_ID are missing' : whatsappReason(r.code, r.message)
+  return event(orderId, 'whatsapp_failed', 'system', { kind, reason })
 }
 
 /** Admin: email the invoice again (regenerating the PDF if it is missing). */

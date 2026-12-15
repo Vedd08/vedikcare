@@ -26,9 +26,11 @@ import * as adminOrderShadowfax from '../routes/admin/orders/[id]/shadowfax.js'
 import * as adminShadowfaxSync from '../routes/admin/shadowfax/sync.js'
 import * as adminOrderStatus from '../routes/admin/orders/[id]/status.js'
 import * as adminOrders from '../routes/admin/orders/index.js'
+import * as cartRemind from '../routes/cart/remind.js'
 import * as contact from '../routes/contact.js'
 import * as couponsValidate from '../routes/coupons/validate.js'
 import * as courierShadowfax from '../routes/courier/shadowfax.js'
+import * as cronCartReminders from '../routes/cron/cart-reminders.js'
 import * as cronMaintenance from '../routes/cron/maintenance.js'
 import * as offers from '../routes/offers/index.js'
 import * as orderToken from '../routes/order/[token]/index.js'
@@ -61,9 +63,11 @@ export const ROUTES: Record<string, RouteModule> = {
   'admin/shadowfax/sync': adminShadowfaxSync,
   'admin/orders/[id]/label': adminOrderLabel,
   'admin/orders/[id]/status': adminOrderStatus,
+  'cart/remind': cartRemind,
   contact: contact,
   'coupons/validate': couponsValidate,
   'courier/shadowfax': courierShadowfax,
+  'cron/cart-reminders': cronCartReminders,
   'cron/maintenance': cronMaintenance,
   offers: offers,
   'order/[token]': orderToken,

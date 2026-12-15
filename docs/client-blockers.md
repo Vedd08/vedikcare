@@ -52,7 +52,7 @@ Switching to real payments needs, in order:
 | 14 | **Razorpay** test keys now; live keys + KYC activation before launch | Test keys go in `.env` (never in chat or git) |
 | 15 | **Production domain** | Decided 9 Dec 2026: https://www.vedikcare.in (vedikcare.in redirects to it), set in `site.seo.siteUrl`. Still needed: Resend sending domain |
 | 16 | **Resend** account + DNS access to verify the sending domain | Emails go to a local log mailbox until then |
-| 17 | **WhatsApp Business API** account | All WhatsApp copy hidden and messages stubbed while `WHATSAPP_ENABLED=false` |
+| 17 | **WhatsApp Business Platform** (business.facebook.com): verified business, a phone number, a payment method, a System User token, and the five message templates approved | Built 15 Dec 2026: order confirmation + packed/shipped/delivered updates, and the cart's "Remind me" (one WhatsApp reminder, with consent). Off, and never mentioned on the site, until `WHATSAPP_ENABLED=true`. Steps and template texts: [whatsapp.md](whatsapp.md) |
 | 18 | **Phone/WhatsApp number, social profile URLs** | Placeholders in `site.contact.phone` / `site.socials`. Emails supplied 8 Dec 2026: contact@vedikcare.in (main, also on invoices) and info.vedikcare@gmail.com; contact person Sakshi Singla, Founder |
 | 18a | **Inbox for contact-form messages** | `CONTACT_EMAILS` (falls back to `ADMIN_ALERT_EMAILS`); with neither set the form says it is unavailable rather than dropping messages |
 | 18b | **Support hours** for `/contact` | None shown. (The founder story for `/about` was supplied on 8 Dec 2026 and is live.) |
