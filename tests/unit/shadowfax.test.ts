@@ -3,6 +3,7 @@ import { POST as shadowfaxWebhook } from '../../routes/courier/shadowfax'
 import { stageFor } from '../../server/courier'
 import {
   autoBookDue,
+  awbFrom,
   billedKg,
   bookable,
   errorText,
@@ -140,7 +141,7 @@ describe('booking', () => {
       order_service: 'Regular',
     })
     expect(body.customer_details).toEqual({ name: 'Asha Kumari Patel', contact: '9876543210', address_line_1: '12, Shanti Nagar, Adajan, Near Star Bazaar', city: 'Bangalore', state: 'Karnataka', pincode: 560034 })
-    expect(body.pickup_details).toMatchObject({ pickup_type: 'warehouse', contact: '9876543210', pincode: 395007, city: 'Surat' })
+    expect(body.pickup_details).toEqual({ pickup_type: 'warehouse', name: 'VedikCare', contact: '9876543210', address_line_1: 'FL-602, Swarnvilla-1, Vesu', city: 'Surat', pincode: 395007 })
     expect(body.return_details).toMatchObject({ return_type: 'origin', pincode: 395007 })
     expect(body.product_details[0]).toMatchObject({ sku_id: 'VC-CHOC-28', price: 2239.2, hsn_code: '21069099', invoice_no: 'TEST/000042', additional_details: { quantity: 2 } })
   })
@@ -154,7 +155,22 @@ describe('booking', () => {
     const ok = fake({ '/v3/clients/orders/': { body: { message: 'Success', data: { id: 4737896, awb_number: 'SF123', promised_delivery_date: '2026-12-12T18:30:00Z' }, errors: null } } })
     expect(await placeShadowfaxOrder(order, cfg, gst, null, ok.fetchImpl)).toEqual({ awb: 'SF123', etd: '2026-12-12T18:30:00.000Z', shadowfaxId: '4737896' })
     const dup = fake({ '/v3/clients/orders/': { body: { message: 'Failure', errors: 'Order for COID : VC-000042 is already created with AWB : SF123', COID: 'VC-000042', AWB: 'SF123' } } })
-    expect(await placeShadowfaxOrder(order, cfg, gst, null, dup.fetchImpl)).toEqual({ awb: 'SF123', etd: null, shadowfaxId: null })
+    expect(await placeShadowfaxOrder(order, cfg, gst, null, dup.fetchImpl)).toEqual({ awb: 'SF123', etd: null, shadowfaxId: null, replay: true })
+    const dupUrl = fake({ '/v3/clients/orders/': { body: { message: 'Failure', COID: 'VC-000042', AWB: 'http://tracker.shadowfax.in/#/awb/SF47123028257' } } })
+    expect((await placeShadowfaxOrder(order, cfg, gst, null, dupUrl.fetchImpl)).awb).toBe('SF47123028257')
+  })
+
+  it('SHADOWFAX_PICKUP_TYPE=seller sends the seller pickup model', () => {
+    const seller = shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_TYPE: 'seller' })!
+    expect(shadowfaxOrderBody(order, seller, gst, null).pickup_details.pickup_type).toBe('seller')
+    expect(shadowfaxOrderBody(order, seller, gst, null).return_details).toMatchObject({ return_type: 'seller', name: 'VedikCare', contact: '9876543210' })
+    expect(() => shadowfaxConfig({ ...env, SHADOWFAX_PICKUP_TYPE: 'hub' })).toThrow('SHADOWFAX_PICKUP_TYPE')
+  })
+
+  it('takes the AWB out of a pasted tracker link', () => {
+    expect(awbFrom('http://tracker.shadowfax.in/#/awb/SF47123028257')).toBe('SF47123028257')
+    expect(awbFrom('https://tracker.shadowfax.in/#/awb/sf47123028257?x=1')).toBe('SF47123028257')
+    expect(awbFrom(' SF47123028257 ')).toBe('SF47123028257')
   })
 
   it('throws with Shadowfax’s reason when it refuses', async () => {

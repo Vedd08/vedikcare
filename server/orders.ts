@@ -11,7 +11,7 @@ import { log } from './http.js'
 import { buildInvoiceData } from './invoice-data.js'
 import { renderInvoicePdf } from './invoice-pdf.js'
 import { sendMail } from './mail.js'
-import { autoBookShadowfax, shadowfaxConfig } from './shadowfax.js'
+import { autoBookShadowfax, awbFrom, shadowfaxConfig, shadowfaxTrackingUrl } from './shadowfax.js'
 import type { InvoiceRow, OrderRow } from './types.js'
 import { sendWhatsApp } from './whatsapp.js'
 
@@ -191,6 +191,12 @@ export async function runPostPayment(orderId: string, cfg: Config = loadConfig()
 export type Transition = 'packed' | 'shipped' | 'delivered'
 
 export async function advanceFulfilment(orderId: string, to: Transition, actor: string, courier?: string, tracking?: string, cfg: Config = loadConfig(), trackingUrl?: string) {
+  // A pasted Shadowfax tracker link → its AWB (tracking and the label need the AWB itself).
+  if (tracking && courier && /shadowfax/i.test(courier)) {
+    const awb = awbFrom(tracking)
+    if (awb !== tracking.trim()) trackingUrl ||= shadowfaxTrackingUrl(awb)
+    tracking = awb
+  }
   const result = must(
     await db().rpc('advance_fulfilment', { p_order: orderId, p_to: to, p_courier: courier ?? null, p_tracking: tracking ?? null, p_actor: actor }),
     'advance_fulfilment',

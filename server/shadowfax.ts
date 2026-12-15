@@ -14,6 +14,8 @@
  *   SHADOWFAX_PICKUP_ADDRESS   its full address, one line
  *   SHADOWFAX_PICKUP_CITY
  *   SHADOWFAX_PICKUP_PHONE     10-digit number the rider calls at pickup
+ *   SHADOWFAX_PICKUP_TYPE      warehouse (default) or seller. Either way the pickup address must also be saved in
+ *                              Shadowfax 360 → Manage Address, or no rider is assigned (VC-000018, 13 Dec 2026)
  * Optional:
  *   SHADOWFAX_PICKUP_NAME      contact / business name at the warehouse (default "VedikCare")
  *   SHADOWFAX_SERVICE          "Regular" (default) or "Surface", as set on the Shadowfax account
@@ -48,6 +50,8 @@ export type ShadowfaxConfig = {
   env: 'staging' | 'production'
   service: 'Regular' | 'Surface'
   pickup: { name: string; phone: string; address: string; city: string; pincode: string }
+  /** Shadowfax's pickup model; the address must also be saved in Shadowfax 360 → Manage Address. */
+  pickupType: 'seller' | 'warehouse'
   boxKg: number
   box: { l: number; b: number; h: number }
 }
@@ -68,6 +72,8 @@ export function shadowfaxConfig(env: Record<string, string | undefined> = proces
   if (!PINCODE_RE.test(pincode)) throw new Error('SHADOWFAX_PICKUP_PINCODE must be a 6-digit pincode')
   if (!/^\d{10}$/.test(phone)) throw new Error('SHADOWFAX_PICKUP_PHONE must be a 10-digit mobile number')
   if (!address || !city) throw new Error('SHADOWFAX_PICKUP_ADDRESS and SHADOWFAX_PICKUP_CITY are required')
+  const pickupType = env.SHADOWFAX_PICKUP_TYPE?.trim().toLowerCase() || 'warehouse'
+  if (pickupType !== 'seller' && pickupType !== 'warehouse') throw new Error('SHADOWFAX_PICKUP_TYPE must be "seller" or "warehouse"')
   const mode = env.SHADOWFAX_ENV?.trim().toLowerCase()
   if (mode && mode !== 'staging' && mode !== 'production') throw new Error('SHADOWFAX_ENV must be "staging" or "production"')
   const [l, b, h] = (env.SHADOWFAX_BOX_CM ?? '').toLowerCase().split('x').map(Number)
@@ -76,6 +82,7 @@ export function shadowfaxConfig(env: Record<string, string | undefined> = proces
     env: mode === 'production' ? 'production' : 'staging',
     service: env.SHADOWFAX_SERVICE?.trim().toLowerCase() === 'surface' ? 'Surface' : 'Regular',
     pickup: { name: env.SHADOWFAX_PICKUP_NAME?.trim() || site.brand.name, phone, address, city, pincode },
+    pickupType,
     boxKg: num(env.SHADOWFAX_BOX_KG, 1.3),
     box: [l, b, h].every((n) => Number.isFinite(n) && n > 0) ? { l, b, h } : { l: 26, b: 20, h: 12 },
   }
@@ -86,6 +93,12 @@ const apiBase = (cfg: ShadowfaxConfig) =>
 
 /** Shadowfax's public tracking page for an AWB. */
 export const shadowfaxTrackingUrl = (awb: string) => `https://tracker.shadowfax.in/#/awb/${encodeURIComponent(awb)}`
+
+/** The AWB itself, also when given Shadowfax's tracker link (http(s)://tracker.shadowfax.in/#/awb/SF…). */
+export const awbFrom = (raw: string) => {
+  const t = raw.trim()
+  return (/\/awb\/([A-Za-z0-9]+)/.exec(t)?.[1] ?? t).toUpperCase()
+}
 
 /** Weight Shadowfax bills for `qty` boxes, in kg (boxes stack: one footprint, qty boxes high). */
 export function billedKg(cfg: Pick<ShadowfaxConfig, 'boxKg' | 'box'>, qty: number) {
@@ -193,8 +206,10 @@ export function shadowfaxOrderBody(o: OrderRow, cfg: ShadowfaxConfig, app: Pick<
       state: o.state.slice(0, 40),
       pincode: Number(o.pincode),
     },
-    pickup_details: { pickup_type: 'warehouse', ...warehouse },
-    return_details: { return_type: 'origin', ...warehouse },
+    // No rider ever came for VC-000018 (13 Dec 2026): the pickup address wasn't saved in Shadowfax 360 →
+    // Manage Address. It is now; SHADOWFAX_PICKUP_TYPE=seller is the fallback if pickups go wrong again.
+    pickup_details: { pickup_type: cfg.pickupType, ...warehouse },
+    return_details: { return_type: cfg.pickupType === 'seller' ? 'seller' : 'origin', ...warehouse },
     product_details: [
       {
         sku_name: `${site.product.name} - Chocolate, box of 28 sachets`,
@@ -219,9 +234,11 @@ export async function placeShadowfaxOrder(o: OrderRow, cfg: ShadowfaxConfig, app
   const b = (body && typeof body === 'object' ? body : {}) as { message?: string; data?: { id?: number; awb_number?: string; promised_delivery_date?: string | null }; AWB?: string }
   if (b.message === 'Success' && str(b.data?.awb_number)) {
     const etd = Date.parse(b.data?.promised_delivery_date ?? '')
-    return { awb: str(b.data!.awb_number)!, etd: Number.isNaN(etd) ? null : new Date(etd).toISOString(), shadowfaxId: str(b.data?.id) }
+    return { awb: awbFrom(str(b.data!.awb_number)!), etd: Number.isNaN(etd) ? null : new Date(etd).toISOString(), shadowfaxId: str(b.data?.id) }
   }
-  if (str(b.AWB)) return { awb: str(b.AWB)!, etd: null, shadowfaxId: null }
+  // "Failure" with COID + AWB: this order number is already booked (e.g. our earlier call timed out after
+  // Shadowfax created it). Adopt that AWB; the event records it as a replay so the admin can check it.
+  if (str(b.AWB)) return { awb: awbFrom(str(b.AWB)!), etd: null, shadowfaxId: null, replay: true as const }
   throw new Error(`Shadowfax did not book the shipment (${res.status}): ${errorText(body)}`)
 }
 
@@ -263,10 +280,11 @@ export async function bookShadowfax(
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
   if (!cfg) return 'off'
   if (!bookable(o)) return 'not_ready'
-  const { awb, etd, shadowfaxId } = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
+  const placed = await placeShadowfaxOrder(o, cfg, app, inv, opts.fetchImpl)
+  const { awb, etd, shadowfaxId } = placed
   const url = shadowfaxTrackingUrl(awb)
   must(await db().from('orders').update({ tracking_no: awb, tracking_url: url, courier: COURIER_NAME }).eq('id', o.id).is('tracking_no', null), 'save awb')
-  await event(o.id, 'shadowfax_booked', source, { awb, env: cfg.env, shadowfax_id: shadowfaxId }, actor)
+  await event(o.id, 'shadowfax_booked', source, { awb, env: cfg.env, shadowfax_id: shadowfaxId, pickup_type: cfg.pickupType, ...('replay' in placed ? { replay: true } : {}) }, actor)
   log('shadowfax_booked', { order_no: o.order_no, awb, env: cfg.env })
   // Same path as a courier webhook: Packed, AWB + tracking link saved, customer emailed.
   await applyCourierEvent(
@@ -363,6 +381,7 @@ export function parseTracked(raw: unknown): Tracked | null {
 export async function trackShadowfax(awb: string, opts: Opts = {}): Promise<Tracked> {
   const cfg = opts.cfg === undefined ? shadowfaxConfig() : opts.cfg
   if (!cfg) throw new Error('Shadowfax is not connected')
+  awb = awbFrom(awb)
   const { res, body } = await call(cfg, `/v4/clients/orders/${encodeURIComponent(awb)}/track/`, {}, { fetchImpl: opts.fetchImpl, timeoutMs: 15_000 })
   const t = res.ok ? parseTracked(body) : null
   if (!t) throw new Error(`Shadowfax could not find ${awb} (${res.status}): ${errorText(body)}`)
@@ -417,7 +436,7 @@ export async function syncOpenShipments(app: Config, opts: Opts = {}) {
       .limit(50),
     'open shipments',
   ) as { tracking_no: string }[]
-  const tracked = await bulkTrackShadowfax(open.map((o) => o.tracking_no), { ...opts, cfg })
+  const tracked = await bulkTrackShadowfax(open.map((o) => awbFrom(o.tracking_no)), { ...opts, cfg })
   let updated = 0
   for (const t of tracked) {
     const r = await syncTracked(t, app)
