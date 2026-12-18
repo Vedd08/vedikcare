@@ -11,6 +11,7 @@ import './shop.css'
 import { Img } from '../ui/Img'
 import { DeliveryCheck } from './DeliveryCheck'
 import { COD_ENABLED } from '../../lib/features'
+import { trackAddToCart } from '../../lib/metaPixel'
 
 const { shop } = site
 const d = (s: number) => ({ '--d': `${s.toFixed(2)}s` }) as CSSProperties
@@ -51,6 +52,7 @@ export function Shop({ page = false }: { page?: boolean }) {
 
   const onAdd = () => {
     add(qty)
+    trackAddToCart(qty)
     const count = selectCount(useCart.getState())
     setFlash('add')
     setStatus(`Added ${boxes(qty)} to your cart. Cart now has ${boxes(count)}.`)
@@ -60,6 +62,7 @@ export function Shop({ page = false }: { page?: boolean }) {
   /** Buy now: the cart becomes this quantity (single product), then straight to checkout. */
   const onBuy = () => {
     setCartQty(qty)
+    trackAddToCart(qty)
     navigate('/checkout')
   }
 

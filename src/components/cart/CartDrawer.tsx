@@ -4,6 +4,7 @@ import { getLenis } from '../../animations'
 import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
 import { COD_ENABLED, WHATSAPP_ENABLED } from '../../lib/features'
 import { computeTotals, FREE_DELIVERY } from '../../shared/pricing'
+import { trackAddToCart } from '../../lib/metaPixel'
 import { PRODUCT_SKU, selectCount, useCart } from '../../store/cart'
 import { useUi } from '../../store/ui'
 import CartReminder from './CartReminder'
@@ -196,7 +197,10 @@ export default function CartDrawer() {
             <p className="mt-2 max-w-[300px] text-[15px] font-medium leading-[1.6] text-body">One sachet. One perfect shake. Let’s fix that.</p>
             <button
               type="button"
-              onClick={() => add(1)}
+              onClick={() => {
+                add(1)
+                trackAddToCart(1)
+              }}
               className="mt-[22px] cursor-pointer rounded-full border-0 bg-brown px-7 py-4 text-[15px] font-extrabold text-[#FFF3DA] hover:bg-cocoa-deep"
             >
               Add a box — {formatPaise(PRICE_PAISE)}
