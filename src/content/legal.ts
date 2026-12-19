@@ -32,7 +32,7 @@ export const privacy: LegalDoc = {
   path: site.policies.privacy,
   title: 'Privacy notice',
   description: `How ${site.brand.name} collects, uses, shares and protects your personal data, and your rights under India’s Digital Personal Data Protection Act, 2023.`,
-  updated: PIXEL ? '18 December 2026' : WA ? '15 December 2026' : '10 December 2026',
+  updated: '19 December 2026',
   intro: [
     `${company.name} (“${site.brand.name}”, “we”, “us”) runs this website and sells ${site.product.name}. This notice explains, in plain words, what personal data we collect when you use the website, why, who we share it with, how long we keep it, and how you can exercise your rights under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the rules made under it.`,
     `We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, ${PIXEL ? 'we use advertising cookies only if you allow them' : 'we do not use advertising or tracking cookies'}, and ${WA ? 'the only marketing message we send is a WhatsApp reminder about your cart, and only if you ask for it' : 'we do not send marketing messages'}.`,
@@ -195,7 +195,7 @@ export const shipping: LegalDoc = {
   path: site.policies.shipping,
   title: 'Shipping policy',
   description: `Where ${site.brand.name} delivers, what delivery costs, how long it takes and how to track your order.`,
-  updated: UPDATED,
+  updated: '19 December 2026',
   intro: [
     `${site.brand.name} orders are packed by ${company.name} in Surat, Gujarat, and delivered by our courier partner, Shadowfax.`,
   ],
@@ -231,7 +231,7 @@ export const shipping: LegalDoc = {
       id: 'track',
       heading: '4. Tracking your order',
       body: [
-        `Once your parcel is handed to the courier, we email you the tracking number and link. You can also track it at any time at ${site.seo.siteUrl}${site.trackOrder.href} with your order number and the email or mobile number you used at checkout.`,
+        `Once your parcel is handed to the courier, we email you the tracking number and link. You can also track it at any time at ${site.seo.siteUrl}${site.trackOrder.href}: sign in with the email you used at checkout to see all your orders, or use your order number with that email or mobile number.`,
       ],
     },
     {
