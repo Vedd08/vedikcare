@@ -260,7 +260,7 @@ export default function AdminOrders() {
   const printLabel = async (o: Row) => {
     setPrinting(o.id)
     try {
-      await openShippingLabel(o.id)
+      await openShippingLabel(o.id, o.order_no)
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Could not open the label')
     } finally {
@@ -644,13 +644,28 @@ function ShadowfaxDetails({ orderId, onSynced }: { orderId: string; onSynced: (r
 /** Shadowfax makes the label only until the rider has picked the box up. */
 const labelReady = (o: Row) => shippable(o) && o.courier === 'Shadowfax' && !!o.tracking_no && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed')
 
-/** The courier's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
-async function openShippingLabel(orderId: string) {
-  const tab = window.open('', '_blank')
+/**
+ * The courier's shipping label, shown in a new tab ready to print. The tab opens on the click, so pop-up
+ * blockers allow it. Browsers that can't show a PDF (most phones) get the file as a download instead.
+ */
+async function openShippingLabel(orderId: string, orderNo: string) {
+  const tab = navigator.pdfViewerEnabled ? window.open('', '_blank') : null
+  if (tab) {
+    tab.document.title = `Label ${orderNo}`
+    tab.document.body.textContent = 'Opening the label…'
+    tab.document.body.style.cssText = 'font:600 16px sans-serif;padding:32px'
+  }
   try {
-    const { url } = await adminJson<{ url: string }>(`/api/admin/orders/${orderId}/label`, { method: 'POST' })
-    if (tab) tab.location.href = url
-    else window.location.href = url
+    const pdf = await (await adminFetch(`/api/admin/orders/${orderId}/label`, { method: 'POST' })).blob()
+    const url = URL.createObjectURL(pdf)
+    if (tab) tab.location.replace(url)
+    else {
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `label-${orderNo}.pdf`
+      a.click()
+    }
+    window.setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000)
   } catch (err) {
     tab?.close()
     throw err
@@ -732,7 +747,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
     if (!d) return
     setBusy('label')
     try {
-      await openShippingLabel(d.order.id)
+      await openShippingLabel(d.order.id, d.order.order_no)
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Could not open the label')
     } finally {

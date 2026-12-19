@@ -253,6 +253,16 @@ export async function shadowfaxLabel(awb: string, opts: Opts = {}) {
   return url
 }
 
+/** The label file itself. Shadowfax's link downloads instead of opening, so the admin gets the PDF from us. */
+export async function shadowfaxLabelPdf(awb: string, opts: Opts = {}) {
+  const url = await shadowfaxLabel(awb, opts)
+  const res = await (opts.fetchImpl ?? fetch)(url, { signal: AbortSignal.timeout(20_000) })
+  const pdf = new Uint8Array(await res.arrayBuffer())
+  // "%PDF" — anything else is an error page, not a label.
+  if (!res.ok || String.fromCharCode(...pdf.subarray(0, 4)) !== '%PDF') throw new Error(`Shadowfax’s label file could not be opened (${res.status}). Please try again.`)
+  return pdf
+}
+
 const event = async (orderId: string, type: string, source: 'system' | 'admin', detail: Record<string, unknown>, actor?: string) =>
   must(await db().from('order_events').insert({ order_id: orderId, type, source, actor: actor ?? null, detail }), 'insert event')
 
