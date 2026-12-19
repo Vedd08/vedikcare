@@ -267,7 +267,7 @@ export const pages = {
         },
         {
           q: 'How do I track my order?',
-          a: 'Use the link in your confirmation email, or enter your order number and email / mobile on the Track order page.',
+          a: 'Open Track order and sign in with the email you used at checkout: all your orders are there, no order number needed. The link in your confirmation email works too.',
         },
       ],
       more: { label: 'Still have a question? Contact us →', href: '/contact' },
@@ -291,7 +291,7 @@ export const pages = {
       person: 'Your contact',
       phone: 'Call or WhatsApp',
       address: 'Registered office',
-      track: { title: 'Where’s my order?', text: 'Find your order with its number and your email or mobile.', cta: 'Track order →' },
+      track: { title: 'Where’s my order?', text: 'Sign in with your email to see where your box is. No order number needed.', cta: 'Track order →' },
     },
     form: {
       title: 'Send us a message',

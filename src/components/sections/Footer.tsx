@@ -9,7 +9,9 @@ import { useAdCookies } from '../../lib/metaPixel'
 import { emailAltHref, emailHref, whatsappHref } from '../../lib/contact'
 import './footer.css'
 
-const { footer, company, contact, socials, policies } = site
+const { footer, company, contact, policies } = site
+/** Only icons that lead somewhere: WhatsApp uses the contact number, the others appear once their link is in site.ts. */
+const socials = site.socials.map((s) => (s.id === 'whatsapp' && whatsappHref ? { ...s, href: whatsappHref } : s)).filter((s) => s.href !== '#')
 const d = (s: number) => ({ ['--d' as string]: `${s}s` })
 
 /** Serrated sachet edge as an SVG path (n teeth across a 1440×18 box). */
@@ -131,7 +133,6 @@ export function Footer() {
                     <a
                       href={s.href}
                       aria-label={s.label}
-                      onClick={(e) => s.href === '#' && e.preventDefault()}
                       className="seal-soc inline-flex size-11 items-center justify-center rounded-full bg-[rgba(255,243,218,.08)]"
                       {...(s.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                     >
