@@ -11,6 +11,10 @@
  * Adding a route = add the file under routes/ and a line below (tests/unit/router.test.ts fails
  * if a file is missing from the table).
  */
+import * as accountCode from '../routes/account/code.js'
+import * as account from '../routes/account/index.js'
+import * as accountOrders from '../routes/account/orders.js'
+import * as accountVerify from '../routes/account/verify.js'
 import * as adminCouponsId from '../routes/admin/coupons/[id].js'
 import * as adminCoupons from '../routes/admin/coupons/index.js'
 import * as adminDashboard from '../routes/admin/dashboard.js'
@@ -48,6 +52,10 @@ type RouteModule = Partial<Record<string, unknown>>
 
 /** Route pattern (path under /api, as in routes/**) → its module. */
 export const ROUTES: Record<string, RouteModule> = {
+  account: account,
+  'account/code': accountCode,
+  'account/orders': accountOrders,
+  'account/verify': accountVerify,
   'admin/coupons': adminCoupons,
   'admin/coupons/[id]': adminCouponsId,
   'admin/dashboard': adminDashboard,

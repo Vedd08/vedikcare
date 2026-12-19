@@ -58,6 +58,7 @@ export const privacy: LegalDoc = {
             'Delivery status from our courier — to show you where your parcel is.',
           ],
         },
+        'When you sign in: your email address, to send you a one-time code and show you your own orders. There is no password.',
         'We never see or store your card, UPI or bank details: you enter them on Razorpay’s secure payment page, and Razorpay handles them under its own privacy policy.',
         ...(GUJARAT_ONLY
           ? ['When you send us an order request on WhatsApp from outside Gujarat: your name, mobile number, email address, delivery address and how many boxes you want — only to reply to you about that request. You send this message yourself, through WhatsApp.']
@@ -172,7 +173,7 @@ export const privacy: LegalDoc = {
         PIXEL
           ? 'If you tap “Allow”, we use Meta’s advertising cookies (_fbp and _fbc) as described in section 2. Until then, or if you tap “No thanks”, these cookies are not set and nothing is sent to Meta for ads. To change your choice, tap “Ad cookies” at the bottom of the page. We use no other advertising, analytics or tracking cookies.'
           : 'We do not use advertising, analytics or tracking cookies.',
-        'Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. Our team’s admin area uses a sign-in session.',
+        'Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. When you sign in, a cookie that is needed for this keeps you signed in for up to 60 days, or until you sign out. Our team’s admin area uses a sign-in session.',
         ...(WA ? ['If you ask for a cart reminder, your browser also remembers that you did (with the last four digits of the number), so you can cancel it.'] : []),
       ],
     },

@@ -61,11 +61,20 @@ export default function AdminShell() {
       </div>
     )
 
+  // Nothing of the admin is drawn until there is a session (the server checks every request anyway).
+  if (!ctx)
+    return (
+      <div className="admin min-h-svh bg-cream text-ink">
+        <meta name="robots" content="noindex" />
+        <p className="p-8 text-sm text-muted">Loading…</p>
+      </div>
+    )
+
   return (
     <div className="admin flex min-h-svh flex-col bg-cream text-ink lg:flex-row">
       <meta name="robots" content="noindex" />
       <Sidebar toPack={toPack} email={email} whatsapp={whatsapp} emailService={emailService} />
-      <div className="flex min-w-0 flex-1 flex-col">{ctx ? <Outlet context={ctx} /> : <p className="p-8 text-sm text-muted">Loading…</p>}</div>
+      <div className="flex min-w-0 flex-1 flex-col"><Outlet context={ctx} /></div>
       <div aria-live="polite" className="pointer-events-none fixed bottom-5 left-1/2 z-[80] -translate-x-1/2">
         {toast && <div className="rounded-full bg-cocoa-deep px-5 py-3 text-sm font-bold text-[#FFF3DA] shadow-[0_12px_30px_rgba(0,0,0,.25)]">{toast}</div>}
       </div>

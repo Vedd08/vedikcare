@@ -206,3 +206,13 @@ ${one ? button(url(first), 'View your order') : ''}
   const text = `Your VedikCare ${one ? 'order' : 'orders'}:\n${orders.map((o) => `${o.order_no} (${date(o.created_at)}, ${rs(o.total_paise)}): ${url(o)}`).join('\n')}`
   return { subject, text, html: layout(cfg, { preheader: orders.map((o) => o.order_no).join(', '), heading: one ? 'Your order number' : 'Your orders', body, test: orders.every((o) => o.is_test) }) }
 }
+
+/** Sign-in code for the shop (routes/account/code.ts). */
+export function loginCode(code: string, cfg: Config): EmailContent {
+  const body = `<p style="margin:0;">Enter this code on the VedikCare website to sign in. It works for 10 minutes.</p>
+<p style="margin:18px 0;font:800 34px/1.2 ${FONT};letter-spacing:.22em;color:${C.ink};">${esc(code)}</p>
+<p style="margin:14px 0 0;font-size:13px;color:${C.muted};">Never share this code, not even with us or the courier. If you didn’t ask for it, ignore this email.</p>`
+  const text = `Your VedikCare sign-in code is ${code}. It works for 10 minutes.\nNever share this code. If you didn’t ask for it, ignore this email.`
+  // The code stays out of the subject: subjects are logged (server/mail.ts).
+  return { subject: 'Your VedikCare sign-in code', text, html: layout(cfg, { preheader: `${code} is your sign-in code`, heading: 'Your sign-in code', body, test: false }) }
+}

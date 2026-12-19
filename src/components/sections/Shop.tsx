@@ -3,6 +3,7 @@ import { useParallax, useSectionReveal } from '../../animations'
 import { assets, formatPaise, MAX_QTY, MRP_PAISE, PRICE_PAISE, SACHETS_PER_BOX, SAVE_PAISE, site } from '../../content/site'
 import { useNavigate } from 'react-router'
 import { selectCount, useCart } from '../../store/cart'
+import { useAccount } from '../../store/account'
 import { useUi } from '../../store/ui'
 import { Button } from '../ui/Button'
 import { SectionHeading } from '../ui/SectionHeading'
@@ -39,6 +40,7 @@ export function Shop({ page = false }: { page?: boolean }) {
   const setCartQty = useCart((s) => s.setCartQty)
   const openCart = useUi((s) => s.openCart)
   const navigate = useNavigate()
+  const requireLogin = useAccount((s) => s.requireLogin)
   useSectionReveal(root)
   useParallax(root)
 
@@ -50,21 +52,21 @@ export function Shop({ page = false }: { page?: boolean }) {
 
   const boxes = (n: number) => `${n} ${n === 1 ? 'box' : 'boxes'}`
 
-  const onAdd = () => {
+  const onAdd = () => requireLogin(() => {
     add(qty)
     trackAddToCart(qty)
     const count = selectCount(useCart.getState())
     setFlash('add')
     setStatus(`Added ${boxes(qty)} to your cart. Cart now has ${boxes(count)}.`)
     openCart()
-  }
+  })
 
   /** Buy now: the cart becomes this quantity (single product), then straight to checkout. */
-  const onBuy = () => {
+  const onBuy = () => requireLogin(() => {
     setCartQty(qty)
     trackAddToCart(qty)
     navigate('/checkout')
-  }
+  })
 
   return (
     <section ref={root} id={shop.id} aria-labelledby="h-shop" className={`relative overflow-hidden bg-cream ${page ? 'pb-20 pt-6 md:pb-24 md:pt-10' : 'pb-24 pt-20 md:pb-[130px] md:pt-[120px]'}`}>
