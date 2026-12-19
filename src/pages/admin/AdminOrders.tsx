@@ -256,6 +256,18 @@ export default function AdminOrders() {
     }
   }
 
+  const [printing, setPrinting] = useState<string | null>(null)
+  const printLabel = async (o: Row) => {
+    setPrinting(o.id)
+    try {
+      await openShippingLabel(o.id)
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not open the label')
+    } finally {
+      setPrinting(null)
+    }
+  }
+
   const s = list?.stats
   // ≥1280px the detail panel sits beside the table: drop City (it's in the panel) so every
   // column fits. Below that the panel overlays the page and City stays.
@@ -422,6 +434,17 @@ export default function AdminOrders() {
                           <span className="mt-0.5 block text-[11.5px] font-semibold text-muted" title={o.courier ? `${o.courier} AWB` : 'AWB'}>
                             {o.tracking_no}
                           </span>
+                        )}
+                        {labelReady(o) && (
+                          <button
+                            type="button"
+                            disabled={!!printing}
+                            onClick={() => printLabel(o)}
+                            aria-label={`Print label for ${o.order_no}`}
+                            className="mt-1.5 block cursor-pointer rounded-full border border-gold-text/40 bg-transparent px-3 py-1.5 text-xs font-bold text-brown disabled:opacity-60"
+                          >
+                            {printing === o.id ? 'Opening…' : 'Print label'}
+                          </button>
                         )}
                       </td>
                       <td className="adm-td text-muted">{fmtDate(o.created_at)}</td>
@@ -618,6 +641,22 @@ function ShadowfaxDetails({ orderId, onSynced }: { orderId: string; onSynced: (r
   )
 }
 
+/** Shadowfax makes the label only until the rider has picked the box up. */
+const labelReady = (o: Row) => shippable(o) && o.courier === 'Shadowfax' && !!o.tracking_no && (o.fulfilment_status === 'new' || o.fulfilment_status === 'packed')
+
+/** The courier's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
+async function openShippingLabel(orderId: string) {
+  const tab = window.open('', '_blank')
+  try {
+    const { url } = await adminJson<{ url: string }>(`/api/admin/orders/${orderId}/label`, { method: 'POST' })
+    if (tab) tab.location.href = url
+    else window.location.href = url
+  } catch (err) {
+    tab?.close()
+    throw err
+  }
+}
+
 // ── Order detail panel ───────────────────────────────────────────────────────
 function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id: string; whatsapp: boolean; onClose: () => void; onChanged: (m: string) => void; onError: (m: string) => void; notify: (m: string) => void }) {
   const [d, setD] = useState<Detail | null>(null)
@@ -689,17 +728,12 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
     }
   }
 
-  /** The courier's shipping label (PDF) in a new tab. The tab opens on the click, so pop-up blockers allow it. */
   const openLabel = async () => {
     if (!d) return
-    const tab = window.open('', '_blank')
     setBusy('label')
     try {
-      const { url } = await adminJson<{ url: string }>(`/api/admin/orders/${d.order.id}/label`, { method: 'POST' })
-      if (tab) tab.location.href = url
-      else window.location.href = url
+      await openShippingLabel(d.order.id)
     } catch (err) {
-      tab?.close()
       onError(err instanceof Error ? err.message : 'Could not open the label')
     } finally {
       setBusy(null)
@@ -905,7 +939,7 @@ function OrderPanel({ id, whatsapp, onClose, onChanged, onError, notify }: { id:
                       )}
                       {canLabel && (
                         <button type="button" className="adm-btn adm-btn-outline !px-3.5 !py-2.5" disabled={!!busy} onClick={openLabel}>
-                          {busy === 'label' ? 'Opening…' : 'Shipping label (PDF)'}
+                          {busy === 'label' ? 'Opening…' : 'Print label'}
                         </button>
                       )}
                     </span>
