@@ -12,7 +12,7 @@
  * optional cash on delivery, /track).
  * TODO (client): review with their advisor; add the grievance officer's phone once supplied.
  */
-import { COD_ENABLED, GUJARAT_ONLY, WHATSAPP_ENABLED } from '../lib/features.js'
+import { COD_ENABLED, GUJARAT_ONLY, META_PIXEL_ID, WHATSAPP_ENABLED } from '../lib/features.js'
 import { COD_FEE_PAISE, formatPaise, site } from './site.js'
 
 export type LegalBlock = string | { list: string[] }
@@ -23,6 +23,8 @@ const company = site.company.marketedBy
 const email = site.contact.email
 const officer = site.contact.person
 const WA = WHATSAPP_ENABLED
+/** Advertising cookies (Meta Pixel): described only while a Pixel ID is set. */
+const PIXEL = META_PIXEL_ID !== ''
 /** Shown only once a real number is set in site.ts. */
 const phone = /^\[.*\]$/.test(site.contact.phone.trim()) ? null : site.contact.phone
 
@@ -30,10 +32,10 @@ export const privacy: LegalDoc = {
   path: site.policies.privacy,
   title: 'Privacy notice',
   description: `How ${site.brand.name} collects, uses, shares and protects your personal data, and your rights under India’s Digital Personal Data Protection Act, 2023.`,
-  updated: WA ? '15 December 2026' : '10 December 2026',
+  updated: PIXEL ? '18 December 2026' : WA ? '15 December 2026' : '10 December 2026',
   intro: [
     `${company.name} (“${site.brand.name}”, “we”, “us”) runs this website and sells ${site.product.name}. This notice explains, in plain words, what personal data we collect when you use the website, why, who we share it with, how long we keep it, and how you can exercise your rights under the Digital Personal Data Protection Act, 2023 (“DPDP Act”) and the rules made under it.`,
-    `We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, we do not use advertising or tracking cookies, and ${WA ? 'the only marketing message we send is a WhatsApp reminder about your cart, and only if you ask for it' : 'we do not send marketing messages'}.`,
+    `We collect only what we need to sell and deliver your order and to answer your questions. We do not sell your data, ${PIXEL ? 'we use advertising cookies only if you allow them' : 'we do not use advertising or tracking cookies'}, and ${WA ? 'the only marketing message we send is a WhatsApp reminder about your cart, and only if you ask for it' : 'we do not send marketing messages'}.`,
   ],
   sections: [
     {
@@ -63,6 +65,11 @@ export const privacy: LegalDoc = {
               'When you ask for a cart reminder (“Remind me” in the cart): your WhatsApp number, how many boxes are in your cart, and when you agreed and to what — only to send you one WhatsApp reminder about that cart. If you order before then, we send nothing.',
             ]
           : []),
+        ...(PIXEL
+          ? [
+              'If you allow ad cookies: which shop pages you open, whether you add our product to your cart, start checkout or order, the order number and value, and technical details such as your IP address, browser and Meta’s cookie ID — to measure our Facebook and Instagram ads and show our ads to people likely to be interested. We do not send Meta your name, mobile number, email or address this way.',
+            ]
+          : []),
         'When you check delivery for a pincode: the pincode only, to show whether we deliver there and when. It is not linked to you.',
         'To keep the website safe, our servers briefly record technical details such as your IP address to stop abuse (for example, too many attempts in a short time). These records are stored in a form that does not reveal the address and are deleted within two days.',
       ],
@@ -72,6 +79,9 @@ export const privacy: LegalDoc = {
       heading: '3. Why we are allowed to use it',
       body: [
         'You give us your details yourself so that we can sell and deliver your order or answer your message. Under the DPDP Act we may use them for that purpose (Section 7(a)), and to meet legal obligations such as keeping tax and accounting records (Section 7).',
+        ...(PIXEL
+          ? ['Ad cookies are used only with your consent (Section 6), which you give by tapping “Allow”. You can withdraw it at any time, as easily: tap “Ad cookies” at the bottom of the page, then “No thanks”. The shop works the same without them.']
+          : []),
         ...(WA
           ? [
               'The WhatsApp cart reminder is sent only with your consent (Section 6), which you give by tapping “Remind me” in the cart. You can withdraw it at any time, as easily: tap “Don’t remind me” in the cart, stop or block messages from VedikCare in WhatsApp, or write to us. Order updates on WhatsApp are part of delivering your order.',
@@ -96,6 +106,7 @@ export const privacy: LegalDoc = {
             'Our email provider — our team’s inbox, where contact-form messages arrive.',
           ],
         },
+        ...(PIXEL ? ['If you allow ad cookies, Meta Platforms (Facebook and Instagram) also receives the details listed for them in section 2. Meta uses them under its own privacy policy as well.'] : []),
         'We may also disclose data when the law requires it, for example to tax authorities or under a court or government order. We never sell or rent your personal data.',
         'Some providers may process data on servers outside India. We use only providers that protect data with security safeguards, and we do not transfer data to any country the Government of India restricts.',
       ],
@@ -110,6 +121,7 @@ export const privacy: LegalDoc = {
             'Orders that were never paid (payment failed or abandoned): deleted automatically after 90 days.',
             'Contact-form messages: until your request is resolved, and no longer than 12 months after that.',
             ...(WA ? ['Cart reminders: your WhatsApp number and cart are deleted automatically 30 days after you saved the cart.'] : []),
+            ...(PIXEL ? ['Ad cookies: Meta’s cookies stay in your browser for up to 90 days, and are deleted when you tap “No thanks”. Your choice stays in your browser until you change it.'] : []),
             'Technical security records (see section 2): up to 2 days.',
           ],
         },
@@ -154,7 +166,10 @@ export const privacy: LegalDoc = {
       id: 'cookies',
       heading: '9. Cookies and tracking',
       body: [
-        'We do not use advertising, analytics or tracking cookies. Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. Our team’s admin area uses a sign-in session.',
+        PIXEL
+          ? 'If you tap “Allow”, we use Meta’s advertising cookies (_fbp and _fbc) as described in section 2. Until then, or if you tap “No thanks”, these cookies are not set and nothing is sent to Meta for ads. To change your choice, tap “Ad cookies” at the bottom of the page. We use no other advertising, analytics or tracking cookies.'
+          : 'We do not use advertising, analytics or tracking cookies.',
+        'Your browser keeps your checkout details for the open tab only (so you don’t lose them if you go back), and they disappear when you close the tab. Our team’s admin area uses a sign-in session.',
         ...(WA ? ['If you ask for a cart reminder, your browser also remembers that you did (with the last four digits of the number), so you can cancel it.'] : []),
       ],
     },

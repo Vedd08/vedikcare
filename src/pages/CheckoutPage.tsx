@@ -5,6 +5,7 @@ import { AnimatedAmount } from '../components/checkout/motion'
 import { useGlide } from '../components/checkout/useGlide'
 import { Logo } from '../components/ui/Logo'
 import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
+import { trackPurchase } from '../lib/metaPixel'
 import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
 import { deliveryLabel, etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote, type QuoteState } from '../lib/shipping'
 import { checkoutSchema, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
@@ -298,7 +299,8 @@ export default function CheckoutPage() {
   }
 
   /** Leave checkout for the order page (the confirmation), then empty the cart. */
-  const done = (token: string) => {
+  const done = (token: string, orderNo: string, totalPaise: number) => {
+    trackPurchase(orderNo, qty, totalPaise) // before navigate(): the order page's address must not reach Meta
     created.current = null
     try {
       sessionStorage.removeItem(DRAFT_KEY)
@@ -315,8 +317,8 @@ export default function CheckoutPage() {
     setPayError(null)
     setPay({ phase: 'busy', label: 'Placing your order…', overlay: true })
     try {
-      const { token } = await postJson<{ cod: true; orderNo: string; token: string }>('/api/orders/create', orderInput())
-      done(token)
+      const { token, orderNo } = await postJson<{ cod: true; orderNo: string; token: string }>('/api/orders/create', orderInput())
+      done(token, orderNo, totals!.totalPaise)
     } catch (err) {
       createFailed(err)
     }
@@ -358,7 +360,7 @@ export default function CheckoutPage() {
         notes: { order_no: order.orderNo },
         theme: { color: '#4A2416' },
         retry: { enabled: true },
-        handler: (res) => void verifyPayment(res),
+        handler: (res) => void verifyPayment(res, order.amount),
         modal: {
           confirm_close: true,
           ondismiss: () => {
@@ -375,11 +377,11 @@ export default function CheckoutPage() {
     )
   }
 
-  const verifyPayment = async (res: RazorpaySuccess) => {
+  const verifyPayment = async (res: RazorpaySuccess, amountPaise: number) => {
     setPay({ phase: 'busy', label: 'Confirming your payment…', overlay: true })
     try {
-      const { token } = await postJson<{ status: 'paid'; orderNo: string; token: string }>('/api/orders/verify', res)
-      done(token)
+      const { token, orderNo } = await postJson<{ status: 'paid'; orderNo: string; token: string }>('/api/orders/verify', res)
+      done(token, orderNo, amountPaise)
     } catch (err) {
       setPay({ phase: 'idle' })
       setPayError(`${err instanceof Error ? err.message : 'We couldn’t confirm your payment.'} Payment ID: ${res.razorpay_payment_id}`)

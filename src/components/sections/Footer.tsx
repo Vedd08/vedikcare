@@ -4,6 +4,8 @@ import { assets, site } from '../../content/site'
 import { Img } from '../ui/Img'
 import { SiteLink } from '../ui/SiteLink'
 import { Swoosh } from '../ui/Swoosh'
+import { META_PIXEL_ID } from '../../lib/features'
+import { useAdCookies } from '../../lib/metaPixel'
 import { emailAltHref, emailHref, whatsappHref } from '../../lib/contact'
 import './footer.css'
 
@@ -51,6 +53,7 @@ function FooterLink({ href, children, className = linkCls }: { href?: string; ch
 /** Footer — "Sachet Seal": serrated edge + crimp, tear line, CTA + tear-off ticket, link columns, trust, legal. */
 export function Footer() {
   const root = useRef<HTMLElement>(null)
+  const askAdCookies = useAdCookies((s) => s.ask)
   useSectionReveal(root)
 
   return (
@@ -218,6 +221,11 @@ export function Footer() {
         <div className="bg-cocoa-dark">
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-[6%] py-[18px] text-[12.5px] font-medium text-[#B89C76]">
             <span>{footer.copyright}</span>
+            {META_PIXEL_ID && (
+              <button type="button" onClick={askAdCookies} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] font-bold text-gold-light hover:text-[#FFF3DA]">
+                Ad cookies
+              </button>
+            )}
             <FooterLink href="#top" className="text-[13px] font-bold text-gold-light no-underline hover:text-[#FFF3DA]">
               {footer.backToTop}
             </FooterLink>

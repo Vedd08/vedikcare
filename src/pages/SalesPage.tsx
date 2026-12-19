@@ -7,6 +7,7 @@ import { Logo } from '../components/ui/Logo'
 import '../components/sales/sales.css'
 import { DISCOUNT_PERCENT, formatPaise, PRICE_PAISE, SACHETS_PER_BOX, site } from '../content/site'
 import { sales } from '../content/sales'
+import { trackAddToCart } from '../lib/metaPixel'
 import { HOME_PATH } from '../lib/paths'
 import { computeTotals, FREE_DELIVERY, shippingLabel } from '../shared/pricing'
 import { useCart } from '../store/cart'
@@ -42,10 +43,12 @@ export default function SalesPage() {
   /** Buy now: the cart becomes this quantity (single product), then straight to checkout. */
   const buy = () => {
     setCartQty(qty)
+    trackAddToCart(qty)
     void navigate('/checkout')
   }
   const addToCart = () => {
     add(qty)
+    trackAddToCart(qty)
     setStatus(`Added ${order.boxes(qty)} to your cart.`)
     openCart()
   }
