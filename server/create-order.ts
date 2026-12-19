@@ -47,7 +47,11 @@ export async function insertOrder(input: CheckoutData, cfg: Config = loadConfig(
     total_paise: t.totalPaise,
     currency: 'INR',
   }
-  const order = must(await db().from('orders').insert(row).select('*').single(), 'insert order') as OrderRow
+  // Numbering was restarted at VC-000001 while later numbers (VC-000104…) are kept. Each try takes the
+  // next number, so one that is already in use is skipped instead of failing the customer's order.
+  let res = await db().from('orders').insert(row).select('*').single()
+  for (let i = 0; i < 20 && res.error?.code === '23505' && /order_no/.test(res.error.message); i++) res = await db().from('orders').insert(row).select('*').single()
+  const order = must(res, 'insert order') as OrderRow
   must(await db().from('order_events').insert({ order_id: order.id, type: 'created', source: 'checkout', detail: { qty: t.qty, total_paise: t.totalPaise, coupon: coupon?.code ?? null, method: input.paymentMethod } }), 'insert event')
   return order
 }
