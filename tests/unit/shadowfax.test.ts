@@ -15,6 +15,7 @@ import {
   resetShadowfaxCache,
   shadowfaxConfig,
   shadowfaxLabel,
+  shadowfaxLabelPdf,
   shadowfaxOrderBody,
   shadowfaxStatus,
   shadowfaxTrackingUrl,
@@ -186,6 +187,13 @@ describe('booking', () => {
     expect(ok.calls[0].body).toEqual({ awb_number: 'SF123', file_type: 'pdf' })
     const late = fake({ generate_label: { status: 400, body: { message: 'Label can not be requested if order is picked/cancelled' } } })
     await expect(shadowfaxLabel('SF123', { cfg, fetchImpl: late.fetchImpl })).rejects.toThrow(/picked\/cancelled/)
+  })
+
+  it('gets the label file, and refuses anything that is not a PDF', async () => {
+    const answer = (file: string) => (async (u: unknown) =>
+      String(u).includes('generate_label') ? Response.json({ data: { label_url: 'https://storage.example/SF123.pdf' } }) : new Response(file)) as typeof fetch
+    expect(new TextDecoder().decode(await shadowfaxLabelPdf('SF123', { cfg, fetchImpl: answer('%PDF-1.4 label') }))).toBe('%PDF-1.4 label')
+    await expect(shadowfaxLabelPdf('SF123', { cfg, fetchImpl: answer('<html>expired') })).rejects.toThrow(/could not be opened/)
   })
 
   it('books paid orders automatically; test orders only on the staging server', () => {
