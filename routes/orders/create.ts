@@ -2,6 +2,7 @@ import { loadConfig, type Config } from '../../server/config.js'
 import { checkCoupon } from '../../server/coupons.js'
 import { insertOrder, setRazorpayOrderId, type AppliedCoupon } from '../../server/create-order.js'
 import { db, must } from '../../server/db.js'
+import { customerEmail } from '../../server/customer-auth.js'
 import { json, log } from '../../server/http.js'
 import { runPostPayment } from '../../server/orders.js'
 import { allow, clientIp } from '../../server/rate-limit.js'
@@ -12,6 +13,7 @@ import { computeTotals, FREE_DELIVERY } from '../../src/shared/pricing.js'
 
 /**
  * POST /api/orders/create — body: the checkout form (src/shared/checkout.ts) + qty.
+ * Only for a signed-in customer (server/customer-auth.ts): the order always goes to that email.
  * Validates it again (and the coupon, if any — 400 { coupon: message } when it no longer applies),
  * saves the order with amounts computed here (never from the client),
  * creates the Razorpay order (receipt = our order number) and returns what Checkout needs:
@@ -20,7 +22,7 @@ import { computeTotals, FREE_DELIVERY } from '../../src/shared/pricing.js'
  * Cash on delivery (paymentMethod 'cod', on unless COD_ENABLED=false): no Razorpay — the order is confirmed
  * at once (invoice, emails, courier booking) and the customer goes straight to their order page.
  *   200 { orderNo, razorpayOrderId, amount, currency, keyId, test }  |  COD: { cod: true, orderNo, token }
- *   400 invalid details / pincode not serviceable · 401 Razorpay rejected our keys
+ *   400 invalid details / pincode not serviceable · 401 { signIn: true } not signed in · 401 Razorpay rejected our keys
  *   429 too many attempts
  *   500 Razorpay or database error · 503 payments or the courier check not available
  * An order whose Razorpay call fails stays "created" and is abandoned by the cron job.
@@ -39,7 +41,10 @@ export async function POST(request: Request) {
       return json({ error: 'Too many attempts. Please wait a few minutes and try again.' }, { status: 429 })
     }
 
-    const parsed = checkoutSchema.safeParse(await request.json().catch(() => null))
+    const email = customerEmail(request)
+    if (!email) return json({ error: 'Please sign in with your email to order.', signIn: true }, { status: 401 })
+    const input: unknown = await request.json().catch(() => null)
+    const parsed = checkoutSchema.safeParse(input && typeof input === 'object' ? { ...input, email } : null)
     if (!parsed.success) return json({ error: 'Please check the highlighted details.', fields: fieldErrors(parsed.error) }, { status: 400 })
     const cod = parsed.data.paymentMethod === 'cod'
     if (!deliversTo(!cfg.gst.registered, parsed.data.pincode, parsed.data.state)) {

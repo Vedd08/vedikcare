@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useMemo, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, site } from '../content/site'
 import { AnimatedAmount } from '../components/checkout/motion'
 import { useGlide } from '../components/checkout/useGlide'
+import { LoginForm } from '../components/account/LoginForm'
 import { Logo } from '../components/ui/Logo'
 import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
 import { whatsappHref, whatsappRequestHref } from '../lib/contact'
@@ -14,6 +15,7 @@ import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from 
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
 import { PRODUCT_SKU, useCart } from '../store/cart'
+import { useAccount } from '../store/account'
 import { useUi } from '../store/ui'
 import './checkout.css'
 
@@ -51,6 +53,8 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
       coupon: (data as { coupon?: string }).coupon,
       // 400: no courier collects cash on delivery at this pincode.
       codUnavailable: (data as { codUnavailable?: boolean }).codUnavailable === true,
+      // 401: the sign-in ended (60 days, or signed out in another tab).
+      signIn: (data as { signIn?: boolean }).signIn === true,
     })
   return data
 }
@@ -136,14 +140,19 @@ const CashIcon = () => (
   </svg>
 )
 
-/** Guest checkout (Checkout.dc.html). */
+/** Checkout (Checkout.dc.html), for a signed-in customer: the order goes to the email they signed in with. */
 export default function CheckoutPage() {
   const line = useCart((s) => s.items.find((i) => i.sku === PRODUCT_SKU))
   const clearCart = useCart((s) => s.clear)
   const navigate = useNavigate()
   const openCart = useUi((s) => s.openCart)
   const [{ form: initialForm }] = useState(loadDraft)
-  const [form, setForm] = useState<Form>(initialForm)
+  const [typed, setForm] = useState<Form>(initialForm)
+  // Signed in: the order uses that email, so it shows up under "Your orders" on /track.
+  const account = useAccount((s) => s.email)
+  const signOut = useAccount((s) => s.signOut)
+  const form = useMemo(() => (account ? { ...typed, email: account } : typed), [typed, account])
+  useEffect(() => void useAccount.getState().load(), [])
   // The "GST invoice for my business" option is off the checkout: every order is a B2C
   // invoice (no GSTIN). The schema and server still support it if it comes back.
   const wantsGst = false
@@ -294,6 +303,10 @@ export default function CheckoutPage() {
   /** /api/orders/create refused: show why, and fix up whatever changed (coupon, COD). */
   const createFailed = (err: unknown) => {
     setPay({ phase: 'idle' })
+    if ((err as { signIn?: boolean }).signIn) {
+      useAccount.setState({ email: null }) // shows the sign-in form; what they typed is kept
+      return
+    }
     const fields = (err as { fields?: Partial<Record<CheckoutField, string>> }).fields
     const couponError = (err as { coupon?: string }).coupon
     // No courier collects cash at this pincode: switch back to paying online.
@@ -401,6 +414,7 @@ export default function CheckoutPage() {
   }
 
   if (!line || !totals) return <EmptyCheckout />
+  if (!account) return <CheckoutLogin loading={account === undefined} />
 
   return (
     <div className="checkout min-h-svh text-ink">
@@ -415,7 +429,7 @@ export default function CheckoutPage() {
         </button>
         <h1 className="mt-2.5 font-display text-[clamp(34px,3.4vw,48px)] font-extrabold leading-[1.05]">Almost there.</h1>
         <p className="mt-2 text-base font-medium text-body">
-          No account needed — we’ll send your order updates and {INVOICE_NAME} to your email{WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.
+          We’ll send your order updates and {INVOICE_NAME} to your email{WHATSAPP_ENABLED ? ' and WhatsApp' : ''}.
         </p>
 
         <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-[30px] flex flex-col gap-8 lg:flex-row lg:items-start">
@@ -426,7 +440,15 @@ export default function CheckoutPage() {
                 <span className="co-num">1</span>Contact
               </h2>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <Field id="email" label="Email" error={errors.email} hint={`Your ${INVOICE_NAME} is emailed here.`}>
+                <Field id="email" label="Email" error={errors.email} hint={
+                    <>
+                      Your {INVOICE_NAME} is emailed here. Not you?{' '}
+                      <button type="button" disabled={pay.phase !== 'idle'} onClick={() => void signOut().catch(() => {})} className="cursor-pointer border-0 bg-transparent p-0 font-bold text-brown underline">
+                        Sign out
+                      </button>
+                    </>
+                  }
+                >
                   {(a) => (
                     <input
                       {...a}
@@ -437,8 +459,7 @@ export default function CheckoutPage() {
                       placeholder="you@example.com"
                       className="co-inp"
                       value={form.email}
-                      onChange={(e) => set('email', e.target.value)}
-                      onBlur={() => blur('email')}
+                      readOnly
                     />
                   )}
                 </Field>
@@ -594,6 +615,31 @@ export default function CheckoutPage() {
       </main>
 
       {pay.phase === 'busy' && pay.overlay && <PaymentBusy label={pay.label} />}
+    </div>
+  )
+}
+
+/** Checkout opened without signing in (a saved cart, a shared link): sign in first, the cart is kept. */
+function CheckoutLogin({ loading }: { loading: boolean }) {
+  return (
+    <div className="checkout min-h-svh text-ink">
+      <title>Checkout · VedikCare</title>
+      <meta name="robots" content="noindex" />
+      <CheckoutHeader />
+      <main className="mx-auto max-w-[480px] px-[5%] pb-20 pt-11 max-sm:pt-7">
+        {loading ? (
+          <p role="status" className="text-center font-semibold text-muted">
+            One moment…
+          </p>
+        ) : (
+          <>
+            <h1 className="mb-6 text-center font-display text-[clamp(30px,3.4vw,42px)] font-extrabold leading-[1.05]">Sign in to order</h1>
+            <div className="co-card">
+              <LoginForm />
+            </div>
+          </>
+        )}
+      </main>
     </div>
   )
 }

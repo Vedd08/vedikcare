@@ -14,7 +14,7 @@ This is an internal checklist, not legal advice. Have a lawyer or CA review the 
 
 - **Privacy notice.** At `/privacy-policy`, written in [src/content/legal.ts](../src/content/legal.ts). It says what we collect, why, who receives it, how long we keep it, the customer's rights, and who the Grievance Officer is.
 - **Notice where data is collected.** Both checkout and the contact form link to the notice. At checkout the customer also confirms they are 18 or older.
-- **Collect only what is needed.** We take name, mobile, email and delivery address. There are no accounts, no analytics, no advertising cookies without consent (see Meta Pixel below), and no payment-card data (Razorpay handles all card details).
+- **Collect only what is needed.** We take name, mobile, email and delivery address. Customers sign in with a one-time code sent to their email (no password, no separate account record: server/customer-auth.ts). There are no analytics, no advertising cookies without consent (see Meta Pixel below), and no payment-card data (Razorpay handles all card details).
 - **Lawful basis.** Order data is used for the purpose the customer gave it for, which is a "legitimate use" under Section 7(a). This includes order updates on WhatsApp.
 - **Consent (marketing).** The WhatsApp cart reminder is the only marketing message we send ([whatsapp.md](whatsapp.md)). It needs consent under Section 6:
   - The shopper types their number in the cart and taps **Remind me**, next to the consent words.

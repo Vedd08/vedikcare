@@ -1,22 +1,28 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { LoginForm } from '../components/account/LoginForm'
+import { MyOrders } from '../components/account/MyOrders'
 import { PageHeader } from '../components/layout/PageHeader'
 import { site } from '../content/site'
 import { ORDER_REF_ERRORS, parseOrderRef } from '../shared/order-ref'
+import { useAccount } from '../store/account'
 import './checkout.css'
 import './order.css'
 
 type Field = 'orderNo' | 'contact'
 
 /**
- * /track — a customer finds their order with the order number (or the courier tracking number) + the
+ * /track — signed in, a customer sees their orders and where each one is (MyOrders). Without
+ * signing in they can still find one order with the order number (or the courier tracking number) + the
  * email or mobile used at checkout, then lands on their order page (/order/:token).
  * "Forgot your order number?" emails the links to the address used at checkout (/api/order/remind).
  * Linked from the footer and page header.
  */
 export default function TrackOrderPage() {
   const navigate = useNavigate()
-  const [mode, setMode] = useState<'find' | 'forgot'>('find')
+  const [mode, setMode] = useState<'mine' | 'find' | 'forgot'>('mine')
+  const account = useAccount((s) => s.email)
+  useEffect(() => void useAccount.getState().load(), [])
   const [orderNo, setOrderNo] = useState('')
   const [contact, setContact] = useState('')
   const [error, setError] = useState<{ text: string; field?: Field } | null>(null)
@@ -124,12 +130,32 @@ export default function TrackOrderPage() {
           Where’s my box?
         </h1>
         <p className="order-rise mt-3 max-w-[520px] text-center text-[16px] font-medium leading-[1.6] text-body" style={{ animationDelay: '.16s' }}>
-          {mode === 'find'
+          {mode === 'mine'
+            ? account
+              ? 'Here is where your orders are right now.'
+              : 'Sign in with the email you used at checkout to see your orders. No order number needed.'
+            : mode === 'find'
             ? 'Enter your order number (it starts with VC-) and the email or mobile number you used at checkout.'
             : 'Enter the email or mobile number you used at checkout. We’ll email your order numbers and links to the email address on your order.'}
         </p>
 
-        {mode === 'find' ? (
+        {mode === 'mine' ? (
+          account ? (
+            <MyOrders />
+          ) : (
+            account === null && (
+              <div className="order-card mt-9 w-full max-w-[460px]">
+                <LoginForm />
+                <p className="m-0 mt-5 border-t border-gold/25 pt-4 text-center text-[13.5px] font-medium text-muted">
+                  Have an order number?{' '}
+                  <button type="button" className={linkBtn} onClick={() => switchMode('find')}>
+                    Track without signing in
+                  </button>
+                </p>
+              </div>
+            )
+          )
+        ) : mode === 'find' ? (
           <form onSubmit={find} noValidate className="order-card order-rise mt-9 flex w-full max-w-[460px] flex-col gap-4" style={{ animationDelay: '.24s' }} aria-describedby={error ? ids.err : undefined}>
             <div>
               <label htmlFor={ids.order} className="co-lbl">
@@ -155,6 +181,10 @@ export default function TrackOrderPage() {
               No order number?{' '}
               <button type="button" className={linkBtn} onClick={() => switchMode('forgot')}>
                 Email it to me
+              </button>
+              {' · '}
+              <button type="button" className={linkBtn} onClick={() => switchMode('mine')}>
+                Sign in instead
               </button>
             </p>
           </form>

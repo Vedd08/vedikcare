@@ -46,3 +46,12 @@ export type OrderStatusView = {
   /** Null until the order is paid. Download: /api/order/:token/invoice (once `ready`). */
   invoice: { number: string; ready: boolean; draft: boolean } | null
 }
+
+/** One order in the signed-in customer's list (GET /api/account/orders → /track). */
+export type MyOrder = Pick<OrderStatusView, 'orderNo' | 'createdAt' | 'qty' | 'totalPaise' | 'fulfilmentStatus' | 'packedAt' | 'shippedAt' | 'deliveredAt' | 'courierStatus' | 'courierEtd'> & {
+  /** Opens the order page: /order/:token */
+  token: string
+  paymentStatus: 'paid' | 'cod' | 'refunded' | 'partially_refunded'
+  /** The courier reported a problem (returned, cancelled, lost…): the team follows up */
+  problem: boolean
+}

@@ -1,35 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
-import { getLenis } from '../../animations'
 import { assets, COD_FEE_PAISE, DISCOUNT_PERCENT, formatPaise, MAX_QTY, PRICE_PAISE, site } from '../../content/site'
 import { COD_ENABLED, WHATSAPP_ENABLED } from '../../lib/features'
+import { lockScroll } from '../../lib/lockScroll'
 import { computeTotals, FREE_DELIVERY } from '../../shared/pricing'
 import { trackAddToCart } from '../../lib/metaPixel'
 import { PRODUCT_SKU, selectCount, useCart } from '../../store/cart'
+import { useAccount } from '../../store/account'
 import { useUi } from '../../store/ui'
 import CartReminder from './CartReminder'
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
-/** Lock page scroll (Lenis + native) without the page jumping when the scrollbar disappears. */
-function lockScroll(lock: boolean) {
-  const html = document.documentElement
-  if (lock) {
-    const gap = window.innerWidth - html.clientWidth
-    html.style.overflow = 'hidden'
-    if (gap > 0) html.style.paddingRight = `${gap}px`
-    getLenis()?.stop()
-  } else {
-    html.style.overflow = ''
-    html.style.paddingRight = ''
-    getLenis()?.start()
-  }
-}
-
 /** Slide-in cart (CartDrawer.dc.html): dialog with focus trap, Esc to close, page scroll paused. */
 export default function CartDrawer() {
   const open = useUi((s) => s.cartOpen)
   const close = useUi((s) => s.closeCart)
+  const openCart = useUi((s) => s.openCart)
   const line = useCart((s) => s.items.find((i) => i.sku === PRODUCT_SKU))
   const count = useCart(selectCount)
   const setQty = useCart((s) => s.setQty)
@@ -198,8 +185,15 @@ export default function CartDrawer() {
             <button
               type="button"
               onClick={() => {
-                add(1)
-                trackAddToCart(1)
+                const addBox = () => {
+                  add(1)
+                  trackAddToCart(1)
+                  openCart()
+                }
+                // Not signed in: the sign-in window takes the cart's place, and the cart comes back after it.
+                const { email, requireLogin } = useAccount.getState()
+                if (!email) close()
+                requireLogin(addBox)
               }}
               className="mt-[22px] cursor-pointer rounded-full border-0 bg-brown px-7 py-4 text-[15px] font-extrabold text-[#FFF3DA] hover:bg-cocoa-deep"
             >
