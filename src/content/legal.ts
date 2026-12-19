@@ -59,6 +59,9 @@ export const privacy: LegalDoc = {
           ],
         },
         'We never see or store your card, UPI or bank details: you enter them on Razorpay’s secure payment page, and Razorpay handles them under its own privacy policy.',
+        ...(GUJARAT_ONLY
+          ? ['When you send us an order request on WhatsApp from outside Gujarat: your name, mobile number, email address, delivery address and how many boxes you want — only to reply to you about that request. You send this message yourself, through WhatsApp.']
+          : []),
         'When you use the contact form: your name, email address, optional mobile number and order number, and your message — only to reply to you and help with your request.',
         ...(WA
           ? [

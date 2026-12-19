@@ -363,7 +363,7 @@ export const site = {
 
   /*
    * Client details (emails and contact person supplied 8 Dec 2026).
-   * TODO: phone/WhatsApp number and social URLs are still placeholders.
+   * TODO: social URLs are still placeholders.
    */
   contact: {
     /** Main address: invoices, footer, Contact page. */
@@ -371,7 +371,7 @@ export const site = {
     /** Second address, shown beside the main one on the Contact page and in the footer. */
     emailAlt: 'info.vedikcare@gmail.com',
     person: { name: 'Sakshi Singla', role: 'Founder, VedikCare' },
-    phone: '[PHONE / WHATSAPP]',
+    phone: '82388 77333',
     city: 'Surat, Gujarat',
   },
   socials: [
