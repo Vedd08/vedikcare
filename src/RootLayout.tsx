@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
 import { markFirstPaintSoon } from './animations'
 import { MetaPixel } from './components/layout/MetaPixel'
+import { WhatsAppButton } from './components/layout/WhatsAppButton'
 import { HOME_PATH } from './lib/paths'
 import { useUi } from './store/ui'
 
@@ -33,6 +34,7 @@ export function RootLayout() {
   return (
     <>
       <Outlet />
+      <WhatsAppButton />
       <MetaPixel />
       {drawerReady && (
         <Suspense fallback={null}>

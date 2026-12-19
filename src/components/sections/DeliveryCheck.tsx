@@ -1,8 +1,9 @@
 import { useId, useState, type FormEvent } from 'react'
 import { COD_FEE_PAISE, formatPaise } from '../../content/site'
 import { COD_ENABLED, GUJARAT_ONLY } from '../../lib/features'
-import { GUJARAT_ONLY_TEXT } from '../../shared/checkout'
+import { deliversTo, GUJARAT_ONLY_TEXT } from '../../shared/checkout'
 import { etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote } from '../../lib/shipping'
+import { OutsideGujarat } from '../ui/OutsideGujarat'
 
 function remembered() {
   try {
@@ -94,6 +95,7 @@ export function DeliveryCheck({ qty }: { qty: number }) {
         {!invalid && quote.status === 'unavailable' && <span className="text-muted">Couldn’t check right now — please try again.</span>}
         {!invalid && quote.status === 'idle' && <span className="text-muted">Free delivery — check whether we deliver to your pincode and by when.</span>}
       </p>
+      {!invalid && quote.status === 'not_serviceable' && !deliversTo(GUJARAT_ONLY, pincode) && <OutsideGujarat pincode={pincode} qty={qty} className="mt-3" />}
     </div>
   )
 }

@@ -5,10 +5,11 @@ import { AnimatedAmount } from '../components/checkout/motion'
 import { useGlide } from '../components/checkout/useGlide'
 import { Logo } from '../components/ui/Logo'
 import { COD_ENABLED, COURIER_SERVICEABILITY, GUJARAT_ONLY, INVOICE_NAME, WHATSAPP_ENABLED } from '../lib/features'
+import { whatsappHref, whatsappRequestHref } from '../lib/contact'
 import { trackPurchase } from '../lib/metaPixel'
 import { loadRazorpay, openRazorpay, type CreatedOrder, type RazorpaySuccess } from '../lib/razorpay'
 import { deliveryLabel, etaText, LIVE_SHIPPING, PINCODE_KEY, useShippingQuote, type QuoteState } from '../lib/shipping'
-import { checkoutSchema, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
+import { checkoutSchema, deliversTo, fieldErrors, GUJARAT, GUJARAT_ONLY_TEXT, normalizeMobile, type CheckoutField } from '../shared/checkout'
 import { computeTotals, FREE_DELIVERY, type PaymentMethod, type Shipping } from '../shared/pricing'
 import { COUPON_PREFILL_KEY } from '../shared/promos'
 import { STATE_NAMES } from '../shared/states'
@@ -33,7 +34,7 @@ type Applied = { code: string; discountPaise: number; summary: string }
  * Delivery as the summary shows it: the amount counted in the total (always free), its label, the
  * delivery estimate, and the payment method (cash on delivery adds the COD charge).
  */
-type Ship = { shipping: Shipping; label: string; eta: string | null; method: PaymentMethod }
+type Ship = { shipping: Shipping; label: string; eta: string | null; method: PaymentMethod; /** outside Gujarat: a WhatsApp request, nothing to pay */ request: boolean }
 
 /** fetch + JSON; a non-2xx response throws its { error } message (and carries field errors). */
 async function postJson<T>(url: string, body: unknown): Promise<T> {
@@ -175,17 +176,22 @@ export default function CheckoutPage() {
   const [quoteRefresh, setQuoteRefresh] = useState(0)
   const quote = useShippingQuote(form.pincode, qty, quoteRefresh)
   const shipping: Shipping = FREE_DELIVERY
+  // A complete pincode or a chosen state that the site can't sell to yet: the details go to the seller
+  // as a WhatsApp message instead. No order is created and nothing is paid.
+  const outsideGujarat =
+    whatsappHref !== undefined &&
+    (/^[1-9]\d{5}$/.test(form.pincode) ? !deliversTo(GUJARAT_ONLY, form.pincode, form.state || undefined) : GUJARAT_ONLY && form.state !== '' && form.state !== GUJARAT)
   // Cash on delivery: switched on, and (with live shipping) a courier to this pincode collects cash.
   const codHere = COD_ENABLED && !(LIVE_SHIPPING && quote.status === 'ok' && !quote.cod)
-  const payMethod: PaymentMethod = method === 'cod' && codHere ? 'cod' : 'online'
-  const ship: Ship = { shipping, label: deliveryLabel(quote), eta: etaText(quote), method: payMethod }
+  const payMethod: PaymentMethod = method === 'cod' && codHere && !outsideGujarat ? 'cod' : 'online'
+  const ship: Ship = { shipping, label: outsideGujarat ? 'We’ll confirm' : deliveryLabel(quote), eta: etaText(quote), method: payMethod, request: outsideGujarat }
   const totals = qty ? computeTotals(qty, shipping, coupon?.discountPaise ?? 0, payMethod) : null
 
   const validate = (next: Form, gst: boolean) => {
     const r = checkoutSchema.safeParse({ ...next, wantsGst: gst, qty: Math.max(qty, 1) })
     const errs: Partial<Record<CheckoutField, string>> = r.success ? {} : fieldErrors(r.error)
     // No GSTIN: delivery within Gujarat only (the server checks the pincode too).
-    if (GUJARAT_ONLY && next.state && next.state !== GUJARAT && !errs.state) errs.state = GUJARAT_ONLY_TEXT
+    if (GUJARAT_ONLY && !whatsappHref && next.state && next.state !== GUJARAT && !errs.state) errs.state = GUJARAT_ONLY_TEXT
     return errs
   }
 
@@ -253,6 +259,12 @@ export default function CheckoutPage() {
     setErrors(errs)
     setTouched(Object.fromEntries(FIELD_ORDER.map((f) => [f, true])))
     if (focusFirstError(errs)) return
+    if (outsideGujarat) {
+      // Same tab: in-app browsers (Instagram, Facebook) often block new ones. Cart and details are kept.
+      const href = whatsappRequestHref({ ...form, mobile: normalizeMobile(form.mobile), qty, coupon: coupon?.code })
+      if (href) location.assign(href)
+      return
+    }
     // Live shipping: never take an order before the courier confirms this pincode.
     if (LIVE_SHIPPING && quote.status !== 'ok') {
       setPayError(
@@ -478,7 +490,7 @@ export default function CheckoutPage() {
                     <input {...a} name="landmark" autoComplete="address-line3" className="co-inp" value={form.landmark} onChange={(e) => set('landmark', e.target.value)} onBlur={() => blur('landmark')} />
                   )}
                 </Field>
-                <Field id="pincode" label="Pincode" error={errors.pincode} hint={<PinHint state={pin} quote={quote} onRetry={() => setQuoteRefresh((n) => n + 1)} />}>
+                <Field id="pincode" label="Pincode" error={errors.pincode} hint={<PinHint outside={outsideGujarat} state={pin} quote={quote} onRetry={() => setQuoteRefresh((n) => n + 1)} />}>
                   {(a) => (
                     <input
                       {...a}
@@ -496,7 +508,7 @@ export default function CheckoutPage() {
                 <Field id="city" label="City" error={errors.city}>
                   {(a) => <input {...a} name="city" autoComplete="address-level2" className="co-inp" value={form.city} onChange={(e) => set('city', e.target.value)} onBlur={() => blur('city')} />}
                 </Field>
-                <Field id="state" label="State" error={errors.state} hint={GUJARAT_ONLY ? GUJARAT_ONLY_TEXT : undefined}>
+                <Field id="state" label="State" error={errors.state} hint={GUJARAT_ONLY && !outsideGujarat ? GUJARAT_ONLY_TEXT : undefined}>
                   {(a) => (
                     <select {...a} name="state" autoComplete="address-level1" className="co-inp co-select" value={form.state} onChange={(e) => set('state', e.target.value)} onBlur={() => blur('state')}>
                       <option value="">Select state</option>
@@ -511,7 +523,10 @@ export default function CheckoutPage() {
               </div>
             </section>
 
-            {/* 3 · Payment */}
+            {/* 3 · Payment, or the WhatsApp request outside Gujarat */}
+            {outsideGujarat ? (
+              <WhatsAppRequest />
+            ) : (
             <section className="co-card" aria-labelledby="sec-pay">
               <h2 className="co-h" id="sec-pay">
                 <span className="co-num">3</span>Payment
@@ -571,6 +586,7 @@ export default function CheckoutPage() {
                 .
               </p>
             </section>
+            )}
           </div>
 
           <OrderSummary qty={qty} coupon={coupon} ship={ship} />
@@ -579,6 +595,33 @@ export default function CheckoutPage() {
 
       {pay.phase === 'busy' && pay.overlay && <PaymentBusy label={pay.label} />}
     </div>
+  )
+}
+
+/** Section 3 outside Gujarat: the form's submit button opens WhatsApp instead of taking payment. */
+function WhatsAppRequest() {
+  return (
+    <section className="co-card" aria-labelledby="sec-request">
+      <h2 className="co-h" id="sec-request">
+        <span className="co-num">3</span>Send your request
+      </h2>
+      <p className="mt-3 text-sm font-medium leading-[1.6] text-body">
+        We don’t take online orders outside Gujarat yet. Send us your request on WhatsApp and we’ll reply about delivery to your address. <strong className="text-ink">You pay nothing now.</strong>
+      </p>
+      <button
+        type="submit"
+        className="mt-[22px] min-h-[62px] w-full cursor-pointer rounded-full border-0 bg-brown px-5 text-lg font-extrabold text-[#FFF3DA] shadow-[0_14px_30px_rgba(74,36,22,.25)] transition-colors hover:bg-cocoa-deep"
+      >
+        Send request on WhatsApp
+      </button>
+      <p className="co-hint mt-3 text-center">
+        WhatsApp opens with your name, contact details, address and quantity typed in. We get them only when you press Send there. See our{' '}
+        <Link to={site.policies.privacy} className="text-brown underline">
+          Privacy notice
+        </Link>
+        .
+      </p>
+    </section>
   )
 }
 
@@ -624,7 +667,8 @@ function Field({
   )
 }
 
-function PinHint({ state, quote, onRetry }: { state: PinState; quote: QuoteState; onRetry: () => void }) {
+function PinHint({ outside, state, quote, onRetry }: { outside: boolean; state: PinState; quote: QuoteState; onRetry: () => void }) {
+  if (outside) return <span aria-live="polite">Outside Gujarat: fill in your details and send us your order request on WhatsApp.</span>
   if (LIVE_SHIPPING && quote.status !== 'idle') return <QuoteHint quote={quote} onRetry={onRetry} cityFilled={state === 'found' || state === 'found-nodelivery'} />
   if (state === 'loading') return <span aria-live="polite">Looking up your pincode…</span>
   // "Delivery available" only once a real courier serviceability check exists (COURIER_SERVICEABILITY).
@@ -754,7 +798,7 @@ function SummaryBody({ qty, coupon, ship }: { qty: number; coupon: Applied | nul
           <dt className="text-lg font-extrabold text-ink">
             <span className="co-in">
               <span key={ship.method} className="co-swap">
-                {cod ? 'To pay on delivery' : 'To pay'}
+                {cod ? 'To pay on delivery' : ship.request ? 'Order value' : 'To pay'}
               </span>
             </span>
           </dt>
